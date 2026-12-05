@@ -1,0 +1,13 @@
+node_modules/
+dist/
+*.map
+.env*
+config.json
+robot_secrets.json
+api_token*
+maps/
+*.log
+.venv/
+__pycache__/
+.DS_Store
+privat/

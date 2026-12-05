@@ -1,0 +1,2 @@
+[functions.billing-webhook]
+verify_jwt = false
