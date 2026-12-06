@@ -291,6 +291,63 @@ const JSON_LD = {
   offers: PLANS.map((p) => ({ '@type': 'Offer', name: p.name, price: String(p.price), priceCurrency: 'EUR' })),
 }
 
+/**
+ * Vorher-Nachher (Runde 15): Die Platte zeichnet erst den Grundriss und baut das
+ * Haus daraus auf (Intro wie bisher). Danach wird sie zum Vergleich — ein Regler
+ * schiebt die Grenze zwischen Plan und 3D. Bedienung: ziehen, tippen oder Pfeiltasten
+ * (natives Range-Element, daher Tastatur und Screenreader ohne Zusatzlogik).
+ */
+function ComparePlate() {
+  const reduced = useReducedMotion()
+  const [compare, setCompare] = useState(reduced)
+  const [split, setSplit] = useState(reduced ? 50 : 100)
+  /** Nur das einmalige Aufziehen des Reglers ist animiert — beim Ziehen folgt die Kante dem Finger direkt. */
+  const [revealing, setRevealing] = useState(false)
+  const fig = useRef<HTMLElement>(null)
+  useEffect(() => {
+    if (reduced) { setCompare(true); setSplit(50); return }
+    const el = fig.current
+    if (!el) return
+    // Start erst, wenn das Intro tatsächlich gelaufen ist (die Platte pausiert außerhalb des Sichtfelds).
+    const plan = el.querySelector('.lp-plate-plan:not(.lp-cmp-plan)')
+    const timers: number[] = []
+    // animationend bubbelt auch von den Wandlinien hoch — nur das Ende des Plan-Schrumpfens zählt.
+    const go = (e: Event) => {
+      if (e.target !== plan || (e as AnimationEvent).animationName !== 'lp-key') return
+      plan?.removeEventListener('animationend', go)
+      setCompare(true); setRevealing(true)
+      timers.push(window.setTimeout(() => setSplit((v) => (v === 100 ? 50 : v)), 60))
+      timers.push(window.setTimeout(() => setRevealing(false), 60 + 400))
+    }
+    plan?.addEventListener('animationend', go)
+    return () => { plan?.removeEventListener('animationend', go); timers.forEach((t) => window.clearTimeout(t)) }
+  }, [reduced])
+  // Klassen am Rahmen, nicht an der figure: useReveal setzt dort `is-in` imperativ, React würde es beim Re-Render löschen.
+  return (
+    <figure ref={fig} className="lp-plate lp-rv">
+      <div className={`lp-plate-frame${compare ? ' is-compare' : ''}${revealing ? ' is-revealing' : ''}`} style={{ ['--split' as string]: `${split}%` } as CSSProperties}>
+        <Picture name="haus-tag" className="lp-plate-render" alt="Dasselbe Haus als 3D-Puppenhaus bei Tageslicht in OmegaAtelier" />
+        <PlanDrawing className="lp-plate-plan" />
+        {compare && (
+          <>
+            <div className="lp-cmp-clip" aria-hidden="true"><PlanDrawing className="lp-plate-plan lp-cmp-plan" /></div>
+            <span className="lp-cmp-tag lp-cmp-tag--a" aria-hidden="true">Grundriss</span>
+            <span className="lp-cmp-tag lp-cmp-tag--b" aria-hidden="true">3D</span>
+            <span className="lp-cmp-handle" aria-hidden="true"><i /></span>
+            <input
+              className="lp-cmp-range" type="range" min={0} max={100} step={1} value={split}
+              onChange={(e) => setSplit(Number(e.target.value))}
+              aria-label="Vergleich Grundriss und 3D-Ansicht"
+              aria-valuetext={`${split} % Grundriss`}
+            />
+          </>
+        )}
+      </div>
+      <figcaption><span>Grundriss · Bungalow 142 m²</span><span>{compare ? 'Regler ziehen · Plan ↔ 3D' : '→ 3D-Puppenhaus · 15:00'}</span></figcaption>
+    </figure>
+  )
+}
+
 export function LandingPage() {
   const root = useRef<HTMLDivElement>(null)
   useReveal(root)
@@ -351,13 +408,7 @@ export function LandingPage() {
                 ))}
               </ol>
             </div>
-            <figure className="lp-plate lp-rv">
-              <div className="lp-plate-frame">
-                <Picture name="haus-tag" className="lp-plate-render" alt="Dasselbe Haus als 3D-Puppenhaus bei Tageslicht in OmegaAtelier" />
-                <PlanDrawing className="lp-plate-plan" />
-              </div>
-              <figcaption><span>Grundriss · Bungalow 142 m²</span><span>→ 3D-Puppenhaus · 15:00</span></figcaption>
-            </figure>
+            <ComparePlate />
           </div>
         </section>
 

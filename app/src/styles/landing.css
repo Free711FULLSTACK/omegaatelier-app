@@ -240,3 +240,25 @@
   .lp-facade .lp-light-veil,.lp-facade.lp-light--tag .lp-light-veil{background:linear-gradient(0deg,#0d0d0e 0%,rgba(13,13,14,0) 34%)}
   .lp-facade .lp-light-copy{padding-top:22px}
 }
+
+/* Runde 15 · Vorher-Nachher auf der Platte: Plan ↔ 3D per Regler */
+.lp-plate-frame.is-compare .lp-plate-plan:not(.lp-cmp-plan){opacity:0;transition:opacity .2s var(--lp-ease)}
+.lp-cmp-clip{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split,50%)) 0 0)}
+.lp-cmp-plan{animation:none!important;transform:none!important;border-radius:0!important;box-shadow:none!important}
+.lp-cmp-plan .lp-wall{animation:none;stroke-dashoffset:0}
+.lp-cmp-plan .lp-room{animation:none;opacity:1}
+.lp-cmp-handle{position:absolute;top:0;bottom:0;left:var(--split,50%);width:0;pointer-events:none}
+.lp-cmp-handle:before{content:"";position:absolute;top:0;bottom:0;left:-.5px;width:1px;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(20,19,15,.18)}
+.lp-cmp-handle i{position:absolute;top:50%;left:-22px;width:44px;height:44px;margin-top:-22px;border-radius:50%;background:rgba(247,244,238,.94);box-shadow:0 8px 24px rgba(20,19,15,.22),0 0 0 1px rgba(20,19,15,.12)}
+.lp-cmp-handle i:before,.lp-cmp-handle i:after{content:"";position:absolute;top:50%;width:7px;height:7px;margin-top:-3.5px;border:solid #26241f;border-width:0 0 1.5px 1.5px}
+.lp-cmp-handle i:before{left:12px;transform:rotate(45deg)}
+.lp-cmp-handle i:after{right:12px;transform:rotate(-135deg)}
+.lp-cmp-tag{position:absolute;top:14px;padding:6px 10px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;background:rgba(247,244,238,.9);color:#26241f;border-radius:2px;pointer-events:none}
+.lp-cmp-tag--a{left:14px}
+.lp-cmp-tag--b{right:14px}
+.lp-cmp-range{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize;-webkit-appearance:none;appearance:none;background:transparent;touch-action:pan-y}
+.lp-cmp-range::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:100vh;cursor:ew-resize}
+.lp-cmp-range::-moz-range-thumb{width:44px;height:100vh;border:0;cursor:ew-resize}
+.lp-plate-frame.is-compare:has(.lp-cmp-range:focus-visible){outline:2px solid var(--lp-bronze);outline-offset:4px}
+.lp-plate-frame.is-revealing .lp-cmp-clip{transition:clip-path .32s cubic-bezier(.25,1,.5,1)}
+.lp-plate-frame.is-revealing .lp-cmp-handle{transition:left .32s cubic-bezier(.25,1,.5,1)}
