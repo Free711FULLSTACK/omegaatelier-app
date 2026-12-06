@@ -34,6 +34,14 @@ FAN_LEVELS = ["quiet", "normal", "strong", "max"]
 WATER_LEVELS = ["low", "middle", "high", "closed"]
 
 
+def _schema_values(name, default):
+    """Stufen aus dp_schema.json; fehlt die Datei (vor „./homerun key“) oder der Eintrag,
+    gelten die Standardstufen. Vorher: KeyError → HTTP 500 ohne CORS → „Failed to fetch“."""
+    e = SCHEMA.get(name)
+    v = e.get("values") if isinstance(e, dict) else None
+    return list(v) if isinstance(v, (list, tuple)) and v else list(default)
+
+
 def _schema_dp(name):
     e = SCHEMA.get(name)
     return e.get("dp") if isinstance(e, dict) else None
@@ -50,7 +58,7 @@ class BaseBackend:
         if self.profile == "xu7100":
             features.extend(["map", "rooms", "goto", "mapping"])
         return {"model": self.model, "profile": self.profile, "features": features,
-                "fan_levels": SCHEMA["fan"]["values"], "water_levels": SCHEMA["water"]["values"]}
+                "fan_levels": _schema_values("fan", FAN_LEVELS), "water_levels": _schema_values("water", WATER_LEVELS)}
 
     def __init__(self):
         self._lock = threading.Lock()

@@ -74,6 +74,17 @@ except FileNotFoundError:
     config = {}
 
 
+@app.errorhandler(Exception)
+def _json_error(e):
+    """Jeder Fehler als JSON *mit* CORS-Headern. Ein unbehandelter Absturz lief sonst an
+    after_request vorbei: der Browser sah keine CORS-Freigabe und meldete nur „Failed to fetch“."""
+    from werkzeug.exceptions import HTTPException
+    if isinstance(e, HTTPException):
+        return jsonify({"ok": False, "error": e.description}), e.code
+    app.logger.exception("Unbehandelter Fehler auf %s", request.path)
+    return jsonify({"ok": False, "error": f"Bridge-Fehler: {type(e).__name__}: {e}"}), 500
+
+
 @app.after_request
 def _cors(resp):
     # LAN tool: let the Home Assistant custom Lovelace card (served from :8123)
@@ -85,12 +96,20 @@ def _cors(resp):
         resp.vary.add("Origin")
         origin = request.headers.get("Origin")
         if origin not in origins:
+            if origin:
+                # Sichtbar machen statt still blockieren: im Browser erscheint sonst nur „Failed to fetch“.
+                print(f"[cors] abgelehnt: {origin} fehlt in cors_origins {origins}", flush=True)
             return resp
         resp.headers["Access-Control-Allow-Origin"] = origin
-        if request.headers.get("Access-Control-Request-Private-Network") == "true":
-            resp.headers["Access-Control-Allow-Private-Network"] = "true"
+    # Chrome: Zugriff einer öffentlichen HTTPS-Seite auf localhost/LAN braucht diese Freigabe
+    # im Preflight — vorher nur gesetzt, wenn cors_origins konfiguriert war.
+    if request.headers.get("Access-Control-Request-Private-Network") == "true":
+        resp.headers["Access-Control-Allow-Private-Network"] = "true"
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
-    resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
+    # OmegaAtelier sendet „Authorization: Bearer …“, sobald ein Token eingetragen ist.
+    # Fehlte der Header hier, blockierte der Browser jede Anfrage („Failed to fetch“).
+    resp.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    resp.headers["Access-Control-Max-Age"] = "600"
     return resp
 
 

@@ -104,6 +104,33 @@ function netHint(url: string) {
   return `Keine Verbindung zu ${url}. Läuft „./homerun start“? Steht ${page || 'diese Seite'} in „cors_origins“ der config.json? Im Browser die Nachfrage nach Zugriff aufs lokale Netzwerk erlauben.`
 }
 
+/**
+ * „Failed to fetch“ sagt nicht, *warum*. Eine Probe ohne CORS (`no-cors`) trennt die
+ * beiden häufigsten Fälle: Antwortet die Bridge überhaupt (dann blockiert CORS diese
+ * Seite) oder ist sie gar nicht erreichbar (läuft nicht, falsche Adresse, Safari
+ * blockiert HTTP von einer HTTPS-Seite)? Runde 15.
+ */
+async function diagnose(url: string): Promise<string> {
+  const page = typeof location !== 'undefined' ? location.origin : ''
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const safari = /Safari\//.test(ua) && !/Chrome|Chromium|CriOS|Edg|Android/.test(ua)
+  // Auf dem Handy ist „localhost“ das Handy selbst — das ist dann die eigentliche Ursache.
+  if (/iPhone|iPad|iPod|Android/i.test(ua) && /^http:\/\/(localhost|127\.|\[::1\])/i.test(url)) return netHint(url)
+  if (safari && page.startsWith('https:') && url.startsWith('http:')) {
+    return `Safari blockiert von ${page} jede unverschlüsselte Verbindung zu ${url} – auch zu localhost. Öffne OmegaAtelier für die Bridge in Chrome auf dem Mac, oder nutze die lokale Vorschau (http://localhost:5173).`
+  }
+  let reachable = false
+  try {
+    const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 2500)
+    await fetch(url + '/api/health', { mode: 'no-cors', cache: 'no-store', signal: ac.signal })
+    clearTimeout(t); reachable = true
+  } catch { /* nicht erreichbar */ }
+  if (reachable) {
+    return `Die Bridge unter ${url} läuft, lässt diese Seite aber nicht zu. Trage in der config.json unter „cors_origins“ exakt „${page}“ ein (mit/ohne www genau so) und starte „./homerun start“ neu. Abgelehnte Adressen stehen jetzt im Bridge-Terminal.`
+  }
+  return netHint(url)
+}
+
 export class HomeRun {
   constructor(readonly cfg: HrConfig) {}
 
@@ -123,7 +150,7 @@ export class HomeRun {
       })
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') throw e
-      throw new HrError(netHint(this.cfg.url), 'network')
+      throw new HrError(await diagnose(this.cfg.url), 'network')
     }
     if (r.status === 401 || r.status === 403) throw new HrError('Das Backend verlangt ein Token (Datei „api_token“ neben der config.json).', 'auth', r.status)
     let data: unknown = null
@@ -207,7 +234,7 @@ export class HomeRun {
           throw new HrError('Ereignisstrom beendet', 'network')
         } catch (e) {
           if (stop || (e as Error)?.name === 'AbortError') return
-          onLink(false, e instanceof HrError ? e : new HrError(netHint(this.cfg.url), 'network'))
+          onLink(false, e instanceof HrError ? e : new HrError(await diagnose(this.cfg.url), 'network'))
           await new Promise((res) => setTimeout(res, wait))
           wait = Math.min(15000, wait * 1.7)
         }
