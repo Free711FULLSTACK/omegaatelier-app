@@ -5,6 +5,8 @@
 
 import { create } from 'zustand'
 import { uuid } from '@/lib/utils'
+import { armPlanMorph, disarmPlanMorph } from '@/lib/viewMorph'
+import { usePlanStore } from '@/store/usePlanStore'
 
 export type LibraryTab = 'devices' | 'furniture' | 'templates'
 export type PanelKey = 'library' | 'modes' | 'properties' | 'layers' | 'comments'
@@ -116,7 +118,13 @@ export const useUIStore = create<UIState>((set, get) => ({
     const next = get().theme === 'dark' ? 'light' : 'dark'
     applyTheme(next, true); set({ theme: next })
   },
-  setViewMode: (m) => set({ viewMode: m }),
+  setViewMode: (m) => {
+    // Übergang 2D → 3D (Runde 15): Ausschnitt des Grundrisses für die Kamera merken.
+    const prev = get().viewMode
+    if (prev === '2d' && m === '3d') armPlanMorph(usePlanStore.getState().viewport)
+    else if (m !== '3d') disarmPlanMorph()
+    set({ viewMode: m })
+  },
   setTimeOfDay: (h) => set({ timeOfDay: h }),
 
   openMobilePanel: (p) => set({ mobilePanel: p }),
