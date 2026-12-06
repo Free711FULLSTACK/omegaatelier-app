@@ -1,0 +1,91 @@
+.oh-tabs{display:flex;gap:.3rem;flex-wrap:wrap;margin:.6rem 0 1rem}
+.oh-tabs button{border:1px solid var(--border,#77818a);border-radius:1.5rem;padding:.45rem .9rem;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.oh-tabs button[aria-pressed=true]{color:white;background:#334c52;border-color:#334c52}
+.oh-model,.oh-plan{height:clamp(240px,48vh,480px);width:100%;overflow:hidden;border-radius:.9rem;margin-bottom:.75rem}
+.oh-plan svg{width:100%;height:100%}
+.oh .rm-floor{max-width:680px;margin:0 auto 1rem}
+.oh-file{position:relative;cursor:pointer}
+.oh-file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.oh-file:focus-within{outline:2px solid currentColor}
+
+/* Runde 15 (Claude): Tresor-Status, KI-Saugzentrale, 3D-Ebenen, Geräte */
+.oh-source,.oh-sub,.ai-sub{font-size:.82rem;opacity:.75;margin:.15rem 0 .6rem}
+.oh-model-xl{height:clamp(300px,62vh,640px)}
+.oh-layer-row{display:flex;flex-wrap:wrap;gap:.35rem;margin:.2rem 0 .8rem}
+.oh-layer-row button{border:1px solid var(--border,#77818a);border-radius:1.5rem;padding:.38rem .8rem;background:transparent;color:inherit;font:inherit;font-size:.82rem;cursor:pointer}
+.oh-layer-row button[aria-pressed=true]{color:#fff;background:#2c5b5a;border-color:#2c5b5a}
+.oh-tag{display:flex;flex-direction:column;align-items:center;gap:1px;padding:3px 8px;border-radius:10px;background:rgba(14,24,32,.82);color:#eef6f7;font:600 11px/1.2 system-ui,sans-serif;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.oh-tag small{font-weight:500;opacity:.75;font-size:10px}
+.oh-tag-device{background:rgba(66,42,12,.86);color:#ffe2c0}
+.oh-tag-warn{background:rgba(120,20,34,.9)}
+.oh-tag-robot{background:rgba(10,56,64,.9);color:#bdf3ff}
+.ai-panel h3{font-size:.95rem;margin:.9rem 0 .4rem}
+.ai-map{width:100%;max-height:420px;background:#13212b;border-radius:.9rem;display:block}
+.ai-legend{display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;font-size:.78rem;opacity:.85;margin:.45rem 0 0}
+.ai-legend span{display:inline-block;width:.85rem;height:.85rem;border-radius:.2rem}
+.ai-legend .ai-dot{background:#7ce0d0;border-radius:50%}
+.ai-legend b{display:inline-grid;place-items:center;width:1rem;height:1rem;border-radius:50%;background:#e0485a;color:#fff;font-size:.7rem}
+.ai-grid{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:.6rem}
+.ai-rank{list-style:none;padding:0;margin:0;display:grid;gap:.55rem}
+.ai-rank li div{display:flex;justify-content:space-between;gap:.5rem}
+.ai-rank li span{font-variant-numeric:tabular-nums;opacity:.8}
+.ai-rank li i{display:block;height:.32rem;border-radius:1rem;background:linear-gradient(90deg,#7ce0d0,#f0a33c,#e0485a);margin:.2rem 0}
+.ai-rank small,.ai-cov small,.ai-pinch small,.ai-names small{display:block;font-size:.76rem;opacity:.72}
+.ai-route{font-weight:650}
+.ai-cov,.ai-names,.ai-pinch,.ai-plan{list-style:none;padding:0;margin:0;display:grid;gap:.35rem}
+.ai-cov li{display:grid;grid-template-columns:1fr auto;column-gap:.5rem}
+.ai-cov small{grid-column:1/-1}
+.ai-names span{opacity:.7}
+.ai-names small{display:inline;margin-left:.35rem}
+.ai-pinch li{border-left:3px solid #f0a33c;padding-left:.5rem}
+.ai-pinch li.bad{border-color:#e0485a}
+.ai-order{margin-top:1rem}
+.ai-presets{display:flex;flex-wrap:wrap;gap:.35rem;margin-bottom:.5rem}
+.ai-presets button[aria-pressed=true]{background:#2c5b5a;color:#fff}
+.ai-order textarea{width:100%;margin-bottom:.4rem}
+.ai-plan li{font-size:.85rem}
+.oh-conns{display:grid;gap:1rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))}
+.oh-conn{border:1px solid var(--border,#3d4852);border-radius:.9rem;padding:.9rem}
+.oh-conn h3{margin:0 0 .3rem;display:flex;align-items:center;gap:.5rem}
+.oh-ok{font-size:.72rem;font-weight:600;padding:.12rem .5rem;border-radius:1rem;background:#1f5c45;color:#d8ffea}
+.oh-room-group h3{margin:1rem 0 .4rem;font-size:.95rem}
+.oh-devs{list-style:none;padding:0;margin:0;display:grid;gap:.6rem;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr))}
+.oh-dev{border:1px solid var(--border,#3d4852);border-radius:.8rem;padding:.7rem;display:grid;gap:.45rem}
+.oh-dev-door{border-color:#8a3340}
+.oh-dev-head small{display:block;opacity:.7;font-size:.76rem}
+.oh-dev-room{font-size:.8rem;display:flex;gap:.4rem;align-items:center}
+.oh-dev-room select{font:inherit;background:transparent;color:inherit;border:1px solid var(--border,#77818a);border-radius:.5rem;padding:.2rem .4rem}
+.oh-dev-room option{color:#111}
+.oh-range{display:flex;align-items:center;gap:.4rem;font-size:.8rem}
+.oh-values{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:.3rem;font-size:.8rem;margin:0}
+.oh-values dt{opacity:.7}.oh-values dd{margin:0;font-weight:600}
+.oh-danger{background:#a32638 !important;color:#fff !important;border-color:#a32638 !important}
+.oh-dialog{position:fixed;inset:0;z-index:80;display:grid;place-items:center;background:rgba(0,0,0,.55);padding:1rem}
+.oh-dialog-card{max-width:420px;width:100%;background:var(--surface,#1a2228);color:inherit;border-radius:1rem;padding:1.2rem;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.oh-dialog-card h3{margin-top:0}
+@media (max-width:640px){.oh-model-xl{height:56vh}.oh-tabs button{flex:1 1 auto}}
+/* Zeitraffer (Claude, Runde 16) */
+.oh-replay{margin-top:12px;padding:12px 14px;border:1px solid rgba(92,236,200,.25);border-radius:12px;background:rgba(92,236,200,.05)}
+.oh-replay-head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.oh-replay-head small{opacity:.7}
+.oh-replay-list{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.oh-replay-list button,.oh-replay-bar button,.oh-replay-bar select{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:inherit;font:inherit;font-size:.86rem;cursor:pointer}
+.oh-replay-list button small{opacity:.65;font-size:.74rem}
+.oh-replay-bar{display:flex;gap:10px;align-items:center;margin-top:10px}.oh-replay-bar input[type=range]{flex:1;accent-color:#5cecc8}
+.oh-replay p{margin:8px 0 0;font-size:.86rem;opacity:.85}
+/* Runde 17 (Claude): Zeitraffer-Anzeige wie in der Philips-App, Raumfolge, Fotos nach Räumen */
+.oh-replay-hud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.oh-replay-hud span{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);min-width:0}
+.oh-replay-hud b{font-size:1.15rem;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.oh-replay-hud small{opacity:.65;font-size:.74rem}
+.oh-replay-seq{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.oh-replay-seq button{padding:4px 10px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:inherit;font:inherit;font-size:.8rem;cursor:pointer;opacity:.7}
+.oh-replay-seq button[aria-pressed=true]{opacity:1;border-color:#5cecc8;background:rgba(92,236,200,.14)}
+.oh-photos section{margin-top:14px}.oh-photos h3{margin:0 0 8px;font-size:1rem}
+.oh-photo-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.oh-photo{display:flex;flex-direction:column;gap:6px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:zoom-in}
+.oh-photo img,.oh-photo-wait{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;background:rgba(255,255,255,.05);display:flex;align-items:center;justify-content:center;font-size:.8rem;opacity:.9}
+.oh-photo span:last-child{font-size:.8rem;opacity:.8}
+.oh-lightbox{cursor:zoom-out}.oh-lightbox figure{margin:0;max-width:min(92vw,1100px);cursor:default}
+.oh-lightbox img{max-width:100%;max-height:80vh;border-radius:12px;display:block;margin:0 auto}
+.oh-lightbox figcaption{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px}
+@media (max-width:640px){.oh-replay-hud{grid-template-columns:repeat(2,minmax(0,1fr))}}

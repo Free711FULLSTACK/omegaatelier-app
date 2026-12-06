@@ -1,3 +1,4 @@
+import { PrivateTwinLink } from './PrivateSwitchBot'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   Cpu, Lightbulb, Thermometer, Zap, Radar, Lock, LockOpen, Droplets, Wifi,
@@ -146,6 +147,7 @@ export function DigitalTwinView() {
           <span className="text-xs text-[color:var(--muted)]">Live · simuliert · Modus {mode}</span>
         </div>
 
+        <PrivateTwinLink/>
         {/* KPI row */}
         <div className="flex flex-wrap gap-3 mb-4">
           <Kpi icon={<Cpu size={13} />} label="Geräte online" value={`${online}`} sub={`von ${devices.length}`} />

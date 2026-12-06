@@ -230,3 +230,13 @@
 .oa-auth-content .surface{border-radius:0;box-shadow:none;background:#eee9df;border:1px solid #d5cbbb}
 .oa-auth-content .input{background:#faf8f3;color:#111;border-radius:0;min-height:46px;font-size:16px}
 .oa-auth-content .btn-primary{background:#242722;color:#f6f3ed;box-shadow:none;border-radius:0}
+
+@media (max-width: 440px) {
+  .oa-header-inner { gap: 8px; }
+  .oa-login, .oa-menu-button { min-height: 44px; }
+  .oa-login { padding-inline: 5px; gap: 4px; }
+  .oa-login svg { width: 16px; }
+  .oa-auth-shell { padding-block: 36px 56px; }
+  .oa-auth-content { min-width: 0; width: 100%; overflow-wrap: anywhere; }
+  .oa-auth-content .surface { padding: 18px; }
+}

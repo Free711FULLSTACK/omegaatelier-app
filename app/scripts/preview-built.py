@@ -82,6 +82,9 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         if requested in ('/__local/wohnung.json', '/__local/wohnung-laser.json', '/__local/aquarium.jpg'):
+            if not account.active(account.session(self.headers)):
+                self.auth_reply(401)
+                return
             file = args.wohnung
             photo = requested.endswith('.jpg')
             if requested.endswith('/wohnung-laser.json') and file:

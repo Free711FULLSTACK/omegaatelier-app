@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 /**
  * Legal / mandatory pages (Pflichtseiten) for OMEGA Atelier:
  * Impressum, Datenschutzerklärung, AGB.
@@ -74,6 +75,7 @@ function LegalLayout({ title, meta, children, self }: {
       <header className="flex h-14 items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--bg)] px-4 safe-top">
         <Link to="/" className="btn btn-ghost btn-icon" aria-label="Zurück zum Start"><ArrowLeft size={16} /></Link>
         <div className="font-display text-lg">{OPERATOR.brand}</div>
+        <AccountLink className="btn btn-ghost btn-sm ml-auto" />
       </header>
 
       <main className="mx-auto max-w-3xl px-5 py-10 space-y-8">

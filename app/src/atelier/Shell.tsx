@@ -1,3 +1,5 @@
+import { PrivateSwitchBot, PrivateTwinLink } from '@/components/twin/PrivateSwitchBot'
+import { AtelierNavIcon } from './AtelierNavIcon'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Home, FolderOpen, PlusCircle, Sparkles, Compass, MessageCircle, UserRound, Bookmark, Search, Bell, Menu, LogOut, ArrowUpRight, Plus, SlidersHorizontal, HelpCircle, Heart, Crown, Percent, GalleryHorizontalEnd, Sun, Moon } from 'lucide-react'
@@ -17,6 +19,8 @@ import { localDrafts, archiveDraft, relative } from './drafts'
 import { FURNITURE } from '@/data/furniture'
 import { MATERIALS } from '@/data/materials'
 import '@/styles/app-tokens.css'
+const PrivateHome=lazy(()=>import('@/components/twin/PrivateHome'))
+const ShortcutsPage=lazy(()=>import('@/pages/Shortcuts'))
 const AIStudio=lazy(()=>import('./Studio'))
 const nav=de.nav
 const mainNav=[
@@ -34,6 +38,7 @@ export default function AtelierShell(){
   const user=useAuthStore(s=>s.user), {tier,label}=useTier()
   const theme=useUIStore(s=>s.theme), setTheme=useUIStore(s=>s.setTheme)
   const localAdmin = useAuthStore(s => s.localAdmin)
+  const ownerId = useAuthStore(s=>s.ownerId)
   const initialized = useAuthStore(s => s.initialized)
   const signOut = useAuthStore(s => s.signOut)
   const account=useAccountInfo()
@@ -79,8 +84,9 @@ export default function AtelierShell(){
   },[loc.search])
   function exitApp(){if(matchMedia('(display-mode: standalone)').matches)window.close();go('/')}
   function navItem(item:typeof mainNav[number],mobile=false){
-    const [slug,text,Icon]=item
-    return <Link key={slug} title={text} aria-label={text} aria-current={(creating?route:page)===slug?'page':undefined} className={slug==='erstellen'?'at-create-nav':''} state={slug==='erstellen'?{background:loc.pathname+loc.search}:undefined} to={url(slug)}><Icon size={20}/><span>{mobile&&slug==='entwuerfe'?'Entwürfe':mobile&&slug==='ki'?'KI':text}</span></Link>
+    const [slug,defaultText]=item
+    const text=slug==='profil' ? (label==='ADMIN' ? 'Admin' : user ? defaultText : 'Anmelden') : defaultText
+    return <Link key={slug} title={text} aria-label={text} aria-current={(creating?route:page)===slug?'page':undefined} className={slug==='erstellen'?'at-create-nav':''} state={slug==='erstellen'?{background:loc.pathname+loc.search}:undefined} to={slug==='profil' && !user && !localAdmin ? '/login' : url(slug)}><AtelierNavIcon section={slug}/><span>{mobile&&slug==='entwuerfe'?'Entwürfe':mobile&&slug==='ki'?'KI':text}</span></Link>
   }
   const quick=[[Plus,'Erstellen',create],[FolderOpen,nav.designs,()=>go('/app/entwuerfe')],[Sparkles,nav.ai,()=>go('/app/ki')],[GalleryHorizontalEnd,'Mediathek',()=>go('/app/galerie')]] as const
   let body
@@ -92,8 +98,12 @@ export default function AtelierShell(){
   else if(page==='galerie')body=<Gallery/>
   else if(page==='erkunden')body=<><h1>Erkunden</h1><Community open={open} drafts={drafts}/><Examples open={open}/></>
   else if(page==='ki')body=<Suspense fallback={<p>Bildstudio wird geöffnet …</p>}><AIStudio/></Suspense>
-  else if(page==='smart-home')body=<><h1>Smart Home erleben</h1><div className="at-hero"><img src="/atelier/render.webp" alt="Architekturstudie von OmegaAtelier"/><div><h2>Das Omega-Haus</h2><button className="at-pill pale" onClick={()=>open(TEMPLATES[0].build(),'twin')}>Demo-Haus öffnen <ArrowUpRight size={16}/></button></div></div><h2>Deine Entwürfe</h2><div className="at-grid">{drafts.map(d=><DraftCard key={d.id} doc={d} action={()=>open(d,'twin')}/>)}</div>{!drafts.length&&<p>Du kannst direkt mit dem Demo-Haus beginnen.</p>}</>
-  else if(page==='profil')body=<><h1>Profil</h1><div className="at-panel"><UserRound/><h2>{user?.user_metadata?.name||'Dein Atelier'}</h2><p>{localAdmin?'Auf diesem Mac angemeldet':user?'Angemeldet':'Lokales Gastprofil'} · {label} · {drafts.length} Entwürfe{account.credits!==null && " · ✦ "+account.credits+" Credits"}</p>{account.sub&&<ManageSubscription/>}<div className="at-row">{localAdmin ? <button className="at-pill" onClick={()=>void signOut()}>Abmelden</button> : <Link className="at-pill" to={user?'/settings':'/login'}>{user?'Einstellungen':'Anmelden'}</Link>}<button className="at-pill alt" onClick={()=>setDialog('billing')}>Pakete ansehen</button></div></div><div className="at-links">{mainNav.slice(4).filter(n=>n[0]!=='profil').map(n=>navItem(n))}<button onClick={()=>setDialog('more')}><Menu/> Mehr</button><button onClick={exitApp}><LogOut/> App schließen</button></div></>
+  else if(page==='kurzbefehle')body=<Suspense fallback={<p>Kurzbefehle werden geladen …</p>}><ShortcutsPage/></Suspense>
+  else if(page==='mein-zwilling')body=<PrivateSwitchBot/>
+  else if(page==='smart-home')body=<><h1>Smart Home erleben</h1><PrivateTwinLink/><div className="at-hero"><img src="/atelier/render.webp" alt="Architekturstudie von OmegaAtelier"/><div><h2>Das Omega-Haus</h2><button className="at-pill pale" onClick={()=>open(TEMPLATES[0].build(),'twin')}>Demo-Haus öffnen <ArrowUpRight size={16}/></button></div></div><h2>Deine Entwürfe</h2><div className="at-grid">{drafts.map(d=><DraftCard key={d.id} doc={d} action={()=>open(d,'twin')}/>)}</div>{!drafts.length&&<p>Du kannst direkt mit dem Demo-Haus beginnen.</p>}</>
+  else if(page==='profil' && !initialized)body=<p role="status">Konto wird geladen …</p>
+  else if(page==='profil' && !user && !localAdmin)body=<Navigate to="/login" replace/>
+  else if(page==='profil')body=<><Link className="at-pill alt" to="/app/kurzbefehle">Apple Kurzbefehle</Link><h1>{label==='ADMIN'?'Admin-Profil':'Profil'}</h1>{user && ownerId === user.id && <Suspense fallback={<p>Wohnung wird geöffnet …</p>}><PrivateHome key={user.id} owner={user.id}/></Suspense>}<div className="at-panel"><UserRound/><h2>{user?.user_metadata?.name||user?.email||'Dein Atelier'}</h2><p>{localAdmin?'Auf diesem Mac angemeldet':user?'Angemeldet':'Lokales Gastprofil'} · {label} · {drafts.length} Entwürfe{account.credits!==null && " · ✦ "+account.credits+" Credits"}</p>{account.sub&&<ManageSubscription/>}<div className="at-row">{user && <Link className="at-pill" to="/settings">Einstellungen</Link>}{user || localAdmin ? <button className="at-pill" onClick={()=>void signOut()}>Abmelden</button> : <Link className="at-pill" to="/login">Anmelden</Link>}<button className="at-pill alt" onClick={()=>setDialog('billing')}>Pakete ansehen</button></div></div><div className="at-links">{mainNav.slice(4).filter(n=>n[0]!=='profil').map(n=>navItem(n))}<button onClick={()=>setDialog('more')}><Menu/> Mehr</button><button onClick={exitApp}><LogOut/> App schließen</button></div></>
   else if(page==='suche'){
     const q=term.trim().toLocaleLowerCase()
     const matches=[...new Map([...FURNITURE,...MATERIALS].map(m=>[m.id,m])).values()].filter(m=>m.name.toLocaleLowerCase().includes(q))

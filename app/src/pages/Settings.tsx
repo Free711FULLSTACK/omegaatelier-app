@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, Sun, Moon, Palette, SlidersHorizontal, LifeBuoy, Info, Volume2, VolumeX, Sparkles, Gauge } from 'lucide-react'
@@ -32,6 +33,7 @@ export function SettingsPage() {
           className="btn btn-ghost btn-icon"
         ><ArrowLeft size={16} /></button>
         <div className="font-display text-lg">Einstellungen</div>
+        <AccountLink className="btn btn-ghost btn-sm ml-auto" />
       </header>
 
       <main className="mx-auto max-w-2xl px-4 py-6 space-y-6">

@@ -1,3 +1,4 @@
+import { useTier } from '@/hooks/useTier'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Sun, Moon, User, LogOut, Save,
@@ -32,6 +33,7 @@ export function Topbar({ showBack, onSave, onSimple, onOpenExport, onOpenShare, 
   const updateDoc = usePlanStore((s) => s.updateDoc)
 
   const user = useAuthStore((s) => s.user)
+  const admin = useTier().admin
   const localAdmin = useAuthStore(s => s.localAdmin)
   const signOut = useAuthStore((s) => s.signOut)
 
@@ -195,10 +197,11 @@ export function Topbar({ showBack, onSave, onSimple, onOpenExport, onOpenShare, 
           <Menu
             align="end"
             trigger={({ ref, ...props }) => (
-              <IconButton ref={ref} label="Konto" size="sm" {...props}><User size={16} /></IconButton>
+              <button ref={ref} type="button" className="btn btn-ghost btn-sm" aria-label={admin ? "Admin-Konto" : "Konto"} {...props}><User size={16} />{admin && "Admin"}</button>
             )}
           >
             <Menu.Label>{user?.email ?? 'Lokales ADMIN-Konto'}</Menu.Label>
+            <Menu.Item icon={<User size={14} />} onSelect={() => navigate('/app/profil')}>Profil öffnen</Menu.Item>
             <Menu.Item icon={<LogOut size={14} />} onSelect={() => signOut()}>Abmelden</Menu.Item>
           </Menu>
         ) : (

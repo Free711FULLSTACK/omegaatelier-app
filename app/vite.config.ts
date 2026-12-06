@@ -1,3 +1,4 @@
+import { privatePreview } from './server/privatePreview'
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
@@ -52,6 +53,7 @@ function gitCommit(): string {
 
 export default defineConfig({
   define: {
+    __HAS_PROMO__: ['mp4', 'webm'].some(ext => fs.existsSync(path.resolve(__dirname, 'public', 'omega-promo.' + ext))),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')),
     __BUILD_COMMIT__: JSON.stringify(gitCommit()),
     // Vercel-Analytics nur auf Vercel (dort setzt der Build VERCEL=1). Auf Cloudflare Pages gäbe es
@@ -62,6 +64,7 @@ export default defineConfig({
     alias: { '@': path.resolve(__dirname, 'src') },
   },
   plugins: [
+    privatePreview(),
     react(),
     omitCityScenes(),
     VitePWA({
@@ -112,7 +115,7 @@ export default defineConfig({
          * `main.tsx` ist ein Deploy jetzt nach einem Reload wirklich da.
          */
         clientsClaim: true,
-        navigateFallbackDenylist: [/^\/wohnung(?:[/?]|$)/, /^\/__local\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/wohnung(?:[/?]|$)/, /^\/__local\//],
         // Nachgemessen (Claude, Runde 8): ohne diese Zeile erzeugt der Build nur den
         // „SKIP_WAITING"-Nachrichtenweg — `registerSW.js` sendet die Nachricht aber nie, und der
         // neue Service Worker wartete, bis alle Tabs zu waren (Deploy erst nach Tab-Schließen sichtbar).

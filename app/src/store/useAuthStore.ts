@@ -3,11 +3,13 @@
  * Keeps the current session/user in sync with any auth changes.
  */
 
+import { matchesOwner } from '@/lib/auth/owner'
 import { create } from 'zustand'
 import type { Session, User } from '@supabase/supabase-js'
 import { supabase, supabaseReady } from '@/lib/supabase'
 
 interface AuthState {
+  ownerId: string | null
   localEnabled: boolean
   localAdmin: boolean
   user: User | null
@@ -19,11 +21,12 @@ interface AuthState {
   init: () => Promise<void>
   signInWithPassword: (email: string, password: string) => Promise<{ error?: string }>
   signUpWithPassword: (email: string, password: string, name?: string) => Promise<{ error?: string }>
-  signInWithOAuth: (provider: 'google' | 'apple') => Promise<void>
+  signInWithOAuth: (provider: 'google', privateTwin?: boolean) => Promise<{ error?: string }>
   signOut: () => Promise<void>
 }
 
 export const useAuthStore = create<AuthState>((set, _get) => ({
+  ownerId: null,
   localEnabled: false,
   localAdmin: false,
   user: null,
@@ -49,15 +52,28 @@ export const useAuthStore = create<AuthState>((set, _get) => ({
       } else set({ initialized: true })
       return
     }
+    let version = 0
+    const update = (session:Session|null) => {
+      const current = ++version
+      const user = session?.user ?? null
+      set({session, user, ownerId:user && user.id===_get().ownerId && user.email===_get().user?.email && user.email_confirmed_at ? user.id:null, initialized:true})
+      if (user) void matchesOwner(user).then(matches=>{
+        if (version === current && matches) set({ownerId:user.id})
+      }).catch(()=>{})
+    }
+    supabase.auth.onAuthStateChange((event, session) => {
+      update(session)
+      if (event === 'PASSWORD_RECOVERY') {
+        const path = import.meta.env.BASE_URL+'login/passwort'
+        if (location.pathname !== path) {
+          window.history.replaceState(null,'',path)
+          window.dispatchEvent(new PopStateEvent('popstate'))
+        }
+      }
+    })
     const { data } = await supabase.auth.getSession()
-    set({
-      session: data.session ?? null,
-      user: data.session?.user ?? null,
-      initialized: true,
-    })
-    supabase.auth.onAuthStateChange((_event, session) => {
-      set({ session, user: session?.user ?? null })
-    })
+    if (!version) update(data.session)
+
   },
 
   signInWithPassword: async (email, password) => {
@@ -76,33 +92,47 @@ export const useAuthStore = create<AuthState>((set, _get) => ({
       finally { set({ loading: false }) }
     }
     set({ loading: true })
-    const { error } = await supabase.auth.signInWithPassword({ email, password })
-    set({ loading: false })
-    return error ? { error: error.message } : {}
+    try {
+      const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+      if (error?.code === 'invalid_credentials') return { error: 'E-Mail oder Passwort stimmt nicht. Prüfe die verwendete Adresse oder setze dein Passwort zurück.' }
+      if (error?.code === 'email_not_confirmed') return { error: 'Bestätige die E-Mail-Adresse über den Link in deinem Postfach.' }
+      return error ? { error: error.message } : {}
+    } catch { return { error: 'Der Anmeldedienst ist gerade nicht erreichbar.' } }
+    finally { set({ loading: false }) }
   },
 
   signUpWithPassword: async (email, password, name) => {
-    if (!supabaseReady) return { error: 'Supabase nicht konfiguriert' }
+    if (!supabaseReady) return { error: 'Die Cloud-Anmeldung ist hier nicht eingerichtet.' }
     set({ loading: true })
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: { data: { name } },
-    })
-    set({ loading: false })
-    return error ? { error: error.message } : {}
+    try {
+      const { error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: { data: { name }, emailRedirectTo: new URL(import.meta.env.BASE_URL + 'login', window.location.origin).href },
+      })
+      if (!error) return {}
+      // Supabase meldet englisch; die Regeln des Projekts verständlich auf Deutsch (Claude, Runde 15)
+      if (error.code === 'weak_password' || /password should/i.test(error.message))
+        return { error: 'Das Passwort braucht mindestens 8 Zeichen mit einem Kleinbuchstaben, einem Großbuchstaben und einer Ziffer.' }
+      if (error.code === 'user_already_exists' || /already registered/i.test(error.message)) return { error: 'Für diese E-Mail gibt es schon ein Konto. Melde dich an oder setze das Passwort zurück.' }
+      if (error.code === 'over_email_send_rate_limit') return { error: 'Gerade wurden zu viele Mails verschickt. Bitte in ein paar Minuten erneut versuchen.' }
+      return { error: error.message }
+    } catch { return { error: 'Der Anmeldedienst ist gerade nicht erreichbar.' } }
+    finally { set({ loading: false }) }
   },
 
-  signInWithOAuth: async (provider) => {
-    if (!supabaseReady) return
-    // Respect the deploy base path (BASE_URL ends with '/'), so the OAuth
-    // round-trip returns to e.g. https://host/OmegaAtelier/plans — not /plans,
-    // which 404s on GitHub Pages. This exact URL must be allow-listed in
-    // Supabase → Authentication → URL Configuration (see docs/AUTH_SETUP.md).
-    await supabase.auth.signInWithOAuth({
+  signInWithOAuth: async (provider, privateTwin = false) => {
+    if (!supabaseReady) return { error: "Cloud-Anmeldung ist nicht eingerichtet." }
+    const target = new URL(import.meta.env.BASE_URL + 'login', window.location.origin)
+    if (privateTwin) target.searchParams.set('weiter', 'mein-zwilling')
+    const { error } = await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${window.location.origin}${import.meta.env.BASE_URL}plans` },
+      options: {
+        redirectTo: target.href,
+        ...(provider === 'google' && { queryParams: { prompt: 'select_account' } }),
+      },
     })
+    return error ? { error: error.message } : {}
   },
 
   signOut: async () => {
@@ -112,7 +142,7 @@ export const useAuthStore = create<AuthState>((set, _get) => ({
       return
     }
     await supabase.auth.signOut()
-    set({ user: null, session: null })
+    set({ user: null, session: null, ownerId:null })
   },
 }))
 

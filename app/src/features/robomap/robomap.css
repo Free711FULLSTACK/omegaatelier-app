@@ -795,3 +795,51 @@
 .rm-setup .rm-oneclick{display:grid;gap:7px;margin:4px 0 14px;padding:12px;border:1px solid #2f7f8a66;border-radius:14px;background:linear-gradient(135deg,#0f3a4466,#0b1a2a66)}
 .rm-setup .rm-oneclick-btn{justify-content:center;font-size:15px;padding:11px 14px;background:linear-gradient(135deg,#3fe0ee,#58f0b6);color:#04121a;border:0}
 .rm-setup .rm-oneclick small{color:#9fb6c9;font-size:12px;line-height:1.45}
+
+.rm-account { display: inline-flex; align-items: center; padding-inline: 5px; min-height: 44px; font-size: 12px; color: inherit; }
+@media (max-width: 600px) {
+  .rm-top .rm-brand { flex-wrap: wrap; }
+  .rm-top:has(.rm-account) { height: auto; flex-wrap: wrap; }
+}
+
+/* ── Runde 18 (Claude) · Feinschliff vor Übergabe ─────────────────────────────
+   Lesbarkeit (Zweittext ≥ 4,5:1, keine Schrift < 11 px), klare Hierarchie in der
+   Steuerleiste (Roboter-Steuerung vor Ansicht, Start als Hauptaktion), 44-px-Ziele. */
+.rm-root{--rm-ink2:rgba(214,228,248,.8);--rm-ink3:rgba(182,204,236,.66)}
+.rm-panel h3{font-size:11.5px;letter-spacing:.14em}
+.rm-panel h3 small{font-size:12px}
+.rm-tile small{font-size:11px;letter-spacing:.06em}
+.rm-tile b{font-size:17px}
+.rm-tile b em{font-size:11.5px}
+.rm-rooms li b{font-size:14px}
+.rm-rooms li small{font-size:12px}
+.rm-rooms li button{padding:10px 8px 11px}
+.rm-fitv{font-size:12px}
+.rm-ask p{white-space:normal;overflow:visible;text-overflow:clip;max-width:34ch;margin-inline:auto;line-height:1.5}
+.rm-dock{gap:10px;padding:8px}
+.rm-dock .rm-seg button{height:44px;padding:0 12px;font-size:13px}
+.rm-dock .rm-ctl{position:relative;padding-right:12px;margin-right:2px;background:transparent}
+.rm-dock .rm-ctl:after{content:"";position:absolute;right:0;top:8px;bottom:8px;width:1px;background:var(--rm-line2)}
+.rm-dock .rm-play{width:52px!important;height:52px!important;border-radius:16px!important}
+.rm-dock .rm-play:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 0 28px rgba(111,243,255,.6)}
+.rm-dock .rm-play:active:not(:disabled){transform:scale(.97)}
+.rm-dock .rm-play:disabled{opacity:.45;box-shadow:none}
+.rm-dock .rm-layers{opacity:.92}
+@media (prefers-reduced-motion:reduce){.rm-dock .rm-play{transition:none}}
+/* Runde 18 · Licht-Szenen (Apple-Kurzbefehle) */
+.rm-scene-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.rm-scene{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;padding:8px 6px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--rm-line);color:var(--rm-ink2);font:600 12px/1.2 var(--rm-font);text-align:center;text-decoration:none;transition:background .12s,color .12s,transform .12s}
+.rm-scene svg{color:var(--rm-amber)}
+.rm-scene:hover{background:rgba(255,181,71,.08);color:var(--rm-ink)}
+.rm-scene:active{transform:scale(.97)}
+/* Runde 18 · Licht direkt (Govee/SwitchBot) */
+.rm-light-all{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px}
+.rm-light-all button{display:flex;align-items:center;justify-content:center;gap:7px;height:44px;border-radius:12px;background:rgba(255,181,71,.07);border:1px solid rgba(255,181,71,.22);color:var(--rm-ink);font:600 13px/1 var(--rm-font);transition:background .12s}
+.rm-light-all button:hover:not(:disabled){background:rgba(255,181,71,.14)}
+.rm-light-all button svg{color:var(--rm-amber)}
+.rm-light-list{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px;max-height:220px;overflow:auto}
+.rm-light-list li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 4px 6px}
+.rm-light-list li span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.2 var(--rm-font);color:var(--rm-ink2)}
+.rm-light-list .rm-seg button{height:36px;padding:0 12px;font-size:12.5px}
+.rm-light-list .rm-seg button[aria-pressed=true]{color:#1a1204;background:linear-gradient(180deg,#ffd59a,#ffb547);box-shadow:0 0 14px rgba(255,181,71,.35)}
+.rm-light-sub{margin:10px 0 6px;font:600 11px/1 var(--rm-font);letter-spacing:.08em;text-transform:uppercase;color:var(--rm-ink3)}

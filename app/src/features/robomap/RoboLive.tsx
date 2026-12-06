@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 import type { RoboFloor } from './model'
 /**
  * RoboLive — die Saugroboter-Karte für Philips-Saugroboter mit kompatibler lokaler Bridge.
@@ -11,7 +12,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type
 import { Canvas } from '@react-three/fiber'
 import * as THREE from 'three'
 import {
-  X, Play, Pause, Square, House, BellRing, Settings, PlugZap, WifiOff, RotateCcw, Box, Map as MapIcon, Crosshair, Clapperboard, Route,
+  X, Play, Pause, Square, Tv, Moon, LightbulbOff, House, BellRing, Settings, PlugZap, WifiOff, RotateCcw, Box, Map as MapIcon, Crosshair, Clapperboard, Route,
   Radar as RadarIcon, Tag, ScanSearch, Battery, BatteryCharging, Timer, Gauge, Droplets, Wrench, CircleCheck, TriangleAlert, Navigation,
   Layers, Wind, Check, RefreshCw, Bot, Activity, RotateCw, FlipHorizontal2, Magnet, Sparkles, Move, ScanLine,
   Gamepad2, ArrowUp, ArrowDown, ArrowLeft, ArrowRight,
@@ -31,6 +32,11 @@ import {
   HomeRun, HrError, loadConfig, saveConfig, supports, toLiveInput, STATE_DE, levelDe, DEFAULT_URL,
   type HrConfig, type HrState, type HrCaps, type HrFloor, type HrDiagnostics, type HrVectorMap, type HrRobotState, type HrDirection, type HrRun,
 } from './homerun'
+import { readCachedMap, saveCachedMap } from './mapCache'
+import { KiPanel, RadarCard } from './RoboMapView'
+import { LightPanel } from './LightPanel'
+import { DEFAULT_PLAN } from './model'
+import type { Live } from './store'
 import './robomap.css'
 
 const FurnitureFocus = lazy(() => import('./FurnitureFocus').then(m => ({ default: m.FurnitureFocus })))
@@ -125,22 +131,33 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
 
   /* ── Karte laden und in eine Szene verwandeln ── */
   const mapRequest = useRef(0)
+  /** Runde 18: Karte anwenden — frisch aus der Cloud oder sofort aus dem Gerätespeicher. */
+  const applyMap = useCallback((v: HrVectorMap, cached: boolean) => {
+    setVmap(v)
+    const input = toLiveInput(v)
+    if (input.key !== simKey.current && (!apartmentView || v.route_info?.live)) {
+      const s = buildLiveSim(input, title)
+      simKey.current = input.key
+      live.t = s.T.cleanEnd; live.skipTo = live.t; live.reset++
+      setSim(s)
+      addLog({ kind: 'map', title: cached ? 'Letzte Karte angezeigt · wird aktualisiert' : v.route_info?.points ? 'Karte & Route geladen' : 'Karte geladen', detail: `${s.rooms.length} Räume · ${de1(s.totalArea)} m²${v.floor ? ' · ' + v.floor : ''}` })
+    }
+    setMapStatus('ok'); setMapErr('')
+  }, [title, live, addLog, apartmentView])
+  const cacheKey = 'map:' + cfg.url
+  useEffect(() => {
+    let alive = true
+    void readCachedMap(cacheKey).then((v) => { if (alive && v && !simKey.current) applyMap(v, true) })
+    return () => { alive = false }
+  }, [cacheKey, applyMap])
   const loadMap = useCallback(async (force = false) => {
     const request = ++mapRequest.current
     setMapStatus((s) => (s === 'ok' ? s : 'loading'))
     try {
       const v = await hr.map(force)
       if (request !== mapRequest.current) return null
-      setVmap(v)
-      const input = toLiveInput(v)
-      if (input.key !== simKey.current && (!apartmentView || v.route_info?.live)) {
-        const s = buildLiveSim(input, title)
-        simKey.current = input.key
-        live.t = s.T.cleanEnd; live.skipTo = live.t; live.reset++
-        setSim(s)
-        addLog({ kind: 'map', title: v.route_info?.points ? 'Karte & Route geladen' : 'Karte geladen', detail: `${s.rooms.length} Räume · ${de1(s.totalArea)} m²${v.floor ? ' · ' + v.floor : ''}` })
-      }
-      setMapStatus('ok'); setMapErr('')
+      applyMap(v, false)
+      void saveCachedMap(cacheKey, v)
       return v
     } catch (e) {
       if (request !== mapRequest.current) return null
@@ -149,7 +166,19 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
       setMapStatus(he.kind === 'nomap' ? 'none' : 'error'); setMapErr(he.message)
       return null
     }
-  }, [hr, title, live, addLog, apartmentView])
+  }, [hr, applyMap, cacheKey])
+
+  /* ── Runde 18: Live-Schätzung. Tuya liefert während der Fahrt keine Position. Die letzte Route
+     liegt aber auf der Zeitachse (≈ 1 Punkt/s), und die Fahrzeit kommt live — also wird die
+     Zeitachse auf denselben Anteil der Fahrt gesetzt. Nur Anzeige, klar als Schätzung markiert. ── */
+  useEffect(() => {
+    const s = rsim, pts = vmap?.route_info?.points ?? 0, min = st?.clean_time
+    if (!s?.live?.hasRoute || s.live.routeLive || st?.state !== 'cleaning' || !pts || min == null) return
+    const frac = Math.max(0.01, Math.min(0.98, (min * 60) / pts))
+    const t = s.T.cleanStart + frac * (s.T.cleanEnd - s.T.cleanStart)
+    live.t = t; live.skipTo = t; live.reset++
+    useRobo.getState().set({ playing: false })
+  }, [st?.clean_time, st?.state, rsim, vmap, live])
 
   /* ── Designte Karte aus dem Laserscan, wenn es keinen eigenen Plan gibt ── */
   const mapSig = vmap ? [vmap.floor_id ?? '', vmap.map_id ?? '', vmap.width, vmap.height, vmap.rooms.map((r) => `${r.id}:${r.name}:${r.area_m2}`).join(',')].join('|') : ''
@@ -526,7 +555,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
       {!sim && <div className="rm-live-void"><div className="rm-boot-ring"><i /><i /><i /><b>Ω</b></div></div>}
 
       <LiveHud assistant={assistant}
-        sim={sim} vmap={vmap} st={st} caps={caps} capsError={capsError} setupOpen={setup}
+        live={live} onSay={say} sim={sim} vmap={vmap} st={st} caps={caps} capsError={capsError} setupOpen={setup}
         map={{ hasPlan: !!plan?.rooms?.length, own: !!ownPlan, mode, ready: planReady, fit, busy: alignBusy, planName: plan?.name ?? title, walls: autoFloor?.walls.length ?? 0 }}
         onImport={!ownPlan && autoFloor && onImportPlan ? () => onImportPlan(autoFloor, `${title} · aus Roboterkarte`) : undefined}
         onMode={(m) => { if (m === 'plan' && !planReady) { if (!alignBusy) openAlign(); return } setMode(m) }} onAlign={openAlign} floors={floors} diag={diag} log={log} link={link} err={err} busy={busy}
@@ -594,13 +623,16 @@ interface HudProps {
   passes: number; setPasses: (n: number) => void
   onClose?: () => void; onSimulation?: () => void; onSetup: () => void; onReplay: () => void
   onCmd: (a: 'start' | 'pause' | 'stop' | 'home' | 'locate') => void; onFan: (l: string) => void; onWater: (l: string) => void
-  onCleanSel: () => void; onFloor: (id: string | number) => void; onReload: () => void; onMapping: () => void
+  live: Live; onSay: (text: string, tone?: 'ok' | 'err') => void; onCleanSel: () => void; onFloor: (id: string | number) => void; onReload: () => void; onMapping: () => void
   remoteOpen: boolean; onRemoteToggle: () => void
   map: { hasPlan: boolean; own: boolean; mode: MapMode; ready: boolean; fit: Fit | null; busy: boolean; planName: string; walls: number }
   onMode: (m: MapMode) => void; onAlign: () => void; onImport?: () => void
 }
 
 function LiveHud(p: HudProps) {
+  /* Runde 18: KI-Modus und LiDAR wie in der Simulation */
+  const [ki, setKi] = useState(false)
+  const cleanRef = useRef(p.onCleanSel); cleanRef.current = p.onCleanSel
   const { sim, st, link } = p
   const h = useRobo()
   const online = link === 'online'
@@ -636,6 +668,7 @@ function LiveHud(p: HudProps) {
     <>
       <header className="rm-top">
         <div className="rm-brand">
+          <AccountLink className="rm-account" />
           <span className="rm-mark"><b>Ω</b></span>
           <span><strong>OMEGA <em>Robo</em> <i className={'rm-livepill ' + (online ? 'on' : '')}>Live</i></strong><small>{name}{p.vmap?.floor ? ` · ${p.vmap.floor}` : ''}{sim ? ` · ${de1(sim.totalArea)} m²` : ''}</small></span>
         </div>
@@ -657,12 +690,12 @@ function LiveHud(p: HudProps) {
           {p.map.hasPlan && (
             <section className="rm-panel rm-mapmode">
               <div className="rm-seg" role="group" aria-label="Karte">
-                <button aria-pressed={p.map.mode === 'plan'} onClick={() => p.onMode('plan')} title={p.map.own ? `Dein Grundriss „${p.map.planName}“ mit den echten Daten` : 'Aus dem Laserscan erzeugter, begradigter Grundriss'}><Sparkles size={14} /><span>{p.map.own ? 'Mein Grundriss' : 'Designt · Beta'}</span></button>
+                <button aria-pressed={p.map.mode === 'plan'} onClick={() => p.onMode('plan')} title={p.map.own ? `Dein Grundriss „${p.map.planName}“ mit den echten Daten` : 'Aus dem Laserscan erzeugter, begradigter Grundriss'}><Sparkles size={14} /><span>{p.map.own ? 'Mein Grundriss' : 'Entwurf · Beta'}</span></button>
                 <button aria-pressed={p.map.mode === 'robot'} onClick={() => p.onMode('robot')} title="Die Laserkarte des Roboters"><ScanLine size={14} /><span>Roboterkarte</span></button>
               </div>
               {!p.map.own ? (
                 <div className="rm-fit">
-                  <span className="rm-fitv ok"><Sparkles size={12} />aus Laserkarte · {p.map.walls} Wandstücke · Türen prüfen</span>
+                  <span className="rm-fitv ok"><Sparkles size={12} />Aus dem Laserscan erzeugt · Türen bitte prüfen</span>
                   {p.onImport && <button className="rm-link" onClick={p.onImport} title="Als neuen Entwurf im Atelier öffnen – dein aktueller Entwurf bleibt erhalten"><Move size={13} />Als Entwurf</button>}
                 </div>
               ) : <div className="rm-fit">
@@ -674,7 +707,7 @@ function LiveHud(p: HudProps) {
             </section>
           )}
           <section className="rm-panel rm-rooms rm-pick">
-            <h3><span>Räume</span><small>{h.sel.length ? `${h.sel.length} gewählt` : 'antippen zum Wählen'}</small></h3>
+            <h3><span>Räume</span>{p.sim ? <button className="rm-kimini" onClick={() => setKi(true)} title="KI-Modus: Reinigungsplan aus einem Auftrag"><Sparkles size={12} />KI-Modus</button> : <small>{h.sel.length ? `${h.sel.length} gewählt` : 'antippen zum Wählen'}</small>}</h3>
             <ol>
               {sim.rooms.map((r) => {
                 const on = h.sel.includes(r.idx)
@@ -698,8 +731,20 @@ function LiveHud(p: HudProps) {
               <button className="rm-btn" disabled={!h.sel.length || !canDrive} onClick={p.onCleanSel}><Wind size={15} />{h.sel.length ? `${h.sel.length} reinigen` : 'Räume wählen'}</button>
             </div>}
           </section>
+          {p.sim && <RadarCard live={p.live} phase={p.st?.state === 'cleaning' ? 'clean' : p.st?.state === 'returning' ? 'return' : 'done'} />}
           <Maintenance diag={p.diag} />
         </aside>
+      )}
+      {ki && p.sim && (
+        <KiPanel sim={p.sim} plan={DEFAULT_PLAN} forecast={() => Promise.reject(new Error('live'))} onClose={() => setKi(false)}
+          onApply={(plan, go) => {
+            setKi(false)
+            const sim = p.sim!
+            const ids = (plan.order.length ? plan.order : sim.rooms.map((r) => r.id)).filter((id) => !plan.rooms[id]?.skip)
+            useRobo.setState({ sel: ids.map((id) => sim.rooms.findIndex((r) => r.id === id)).filter((i) => i >= 0) })
+            // Nach dem Neuzeichnen mit der neuen Auswahl starten (der Ref hält die aktuelle Funktion).
+            if (go) setTimeout(() => cleanRef.current(), 120)
+          }} />
       )}
 
       {online && (
@@ -713,11 +758,12 @@ function LiveHud(p: HudProps) {
             </div>
           </section>
           <section className="rm-panel rm-tiles">
-            <Tile icon={charging ? <BatteryCharging size={15} /> : <Battery size={15} />} label="Akku" value={bat == null ? '—' : `${bat} %`} bar={bat == null ? undefined : bat / 100} tone={bat != null && bat < 20 ? 'warn' : 'ok'} />
+            {/* Runde 18: Akku steht schon groß im Ring — hier stattdessen die Räume der Karte */}
+            <Tile icon={<MapIcon size={15} />} label="Räume" value={sim ? String(sim.rooms.length) : '—'} />
             <Tile icon={<Timer size={15} />} label="Zeit" value={st?.clean_time != null ? de0(st.clean_time) : '—'} sub="min" />
             <Tile icon={<Layers size={15} />} label="Fläche" value={st?.clean_area != null ? de0(st.clean_area) : '—'} sub="m²" />
             <Tile icon={<Activity size={15} />} label="Modus" value={st?.mode ? levelDe(st.mode) : '—'} />
-            <Tile icon={<RadarIcon size={15} />} label="Quelle" value={st?.source === 'sim' ? 'Simulator' : st?.source === 'cloud' ? 'Tuya Cloud' : 'Roboter'} />
+            <Tile icon={<RadarIcon size={15} />} label="Quelle" value={st?.source === 'sim' ? 'Simulator' : st?.source === 'cloud' ? 'Cloud' : 'Lokal'} />
             <Tile icon={<TriangleAlert size={15} />} label="Störung" value={st?.fault == null ? '—' : st.fault ? `#${st.fault}` : 'keine'} tone={st?.fault ? 'warn' : 'ok'} />
           </section>
           {(fanLevels.length > 0 || waterLevels.length > 0) && <section className="rm-panel rm-levels">
@@ -732,6 +778,7 @@ function LiveHud(p: HudProps) {
             </div>
             </>}
           </section>}
+          <LightPanel onSay={p.onSay} />
           <LiveLog log={p.log} />
         </aside>
       )}
@@ -750,7 +797,10 @@ function LiveHud(p: HudProps) {
         </div>
       )}
 
-      {online && has('map') && unknownPos && !replaying && (
+      {online && has('map') && unknownPos && st?.state === 'cleaning' && sim?.live?.hasRoute && (
+        <div className="rm-notice"><Bot size={16} /><span><b>Unterwegs · Position geschätzt.</b> {st.clean_area ?? 0} m² · {st.clean_time ?? 0} min. Staubi steht dort, wo er bei der letzten Fahrt nach derselben Zeit war. Tuya liefert für diesen Roboter keine Live-Position.</span></div>
+      )}
+      {online && has('map') && unknownPos && !replaying && !(st?.state === 'cleaning' && sim?.live?.hasRoute) && (
         <div className="rm-notice"><Bot size={16} /><span><b>Unterwegs.</b> Tuya hat für diese Fahrt noch keine aktuelle Position geliefert.</span></div>
       )}
 
@@ -767,7 +817,7 @@ function LiveHud(p: HudProps) {
         <section className="rm-panel rm-ask">
           <span className="rm-ok">{p.mapStatus === 'loading' ? <RefreshCw size={20} className="rm-spin" /> : <MapIcon size={20} />}</span>
           <h2>{p.mapStatus === 'loading' ? 'Karte wird geladen' : 'Noch keine Karte'}</h2>
-          <p>{p.mapStatus === 'loading' ? 'Gespeicherte Karte aus der Tuya-Cloud, Räume und letzte Route …' : p.mapErr || 'Das Backend hat noch keine gespeicherte Karte.'}{p.mapStatus !== 'loading' && ' Die Karte braucht die Cloud-Verknüpfung (config.json → cloud) und eine vollständige Kartierfahrt.'}</p>
+          <p>{p.mapStatus === 'loading' ? 'Karte, Räume und letzte Fahrt kommen aus der Cloud. Das dauert meist 10–20 Sekunden.' : p.mapErr || 'Das Backend hat noch keine gespeicherte Karte.'}{p.mapStatus !== 'loading' && ' Die Karte braucht die Cloud-Verknüpfung (config.json → cloud) und eine vollständige Kartierfahrt.'}</p>
           {p.mapStatus !== 'loading' && (
             <div className="rm-row">
               <button className="rm-btn" onClick={p.onReload}><RefreshCw size={15} />Neu laden</button>

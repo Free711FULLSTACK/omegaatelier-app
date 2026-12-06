@@ -30,6 +30,7 @@ const PricingPage = lazy(() => import('@/pages/MarketingPages').then((m) => ({ d
 const AboutPage = lazy(() => import('@/pages/MarketingPages').then((m) => ({ default: m.AboutPage })))
 const ContactPage = lazy(() => import('@/pages/MarketingPages').then((m) => ({ default: m.ContactPage })))
 const LoginPage = lazy(() => import('@/pages/Login').then((m) => ({ default: m.LoginPage })))
+const PasswordRecoveryPage = lazy(() => import('@/pages/PasswordRecovery').then(m => ({ default: m.PasswordRecoveryPage })))
 const PlansPage = lazy(() => import('@/pages/Plans').then((m) => ({ default: m.PlansPage })))
 const EditorPage = lazy(() => import('@/pages/Editor').then((m) => ({ default: m.EditorPage })))
 const SettingsPage = lazy(() => import('@/pages/Settings').then((m) => ({ default: m.SettingsPage })))
@@ -93,6 +94,7 @@ export default function App() {
           {LandingLab && <Route path="/lab/landing" element={<LandingLab />} />}
           {CatalogStudio && <Route path="/lab/katalog" element={<CatalogStudio />} />}
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/login/passwort" element={<PasswordRecoveryPage />} />
           <Route path="/impressum" element={<ImpressumPage />} />
           <Route path="/datenschutz" element={<DatenschutzPage />} />
           <Route path="/agb" element={<AGBPage />} />

@@ -1,0 +1,10 @@
+{
+  "name": "omegaatelier",
+  "pages_build_output_dir": "dist",
+  "compatibility_date": "2026-12-01",
+  "d1_databases": [{
+    "binding": "SHORTCUTS_DB",
+    "database_name": "omegaatelier-shortcuts",
+    "database_id": "75861fc9-f316-494b-9954-1dc44088e5e9"
+  }]
+}

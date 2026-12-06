@@ -13,6 +13,29 @@ import { pictures, type GalleryItem } from './media'
 import { AtelierDialog } from './Dialog'
 import type { OpenPlan } from './Creation'
 import type { Floor, PlanDocument } from '@/types'
+import { readVault } from '@/components/twin/privateVault'
+
+/** Eigene Wohnung aus dem privaten Tresor des Kontos — auf jedem Gerät nach der Anmeldung. */
+function MyHome({owner,drafts,open}:{owner:string;drafts:PlanDocument[];open:OpenPlan}){
+  const [floor,setFloor]=useState<Floor|null>(null),[state,setState]=useState<'load'|'ok'|'none'>('load')
+  useEffect(()=>{let live=true
+    readVault(owner).then(v=>{if(!live)return;const f=v?.data.floor
+      if(f&&Array.isArray(f.rooms)&&Array.isArray(f.walls)&&Array.isArray(f.furniture)){setFloor(f);setState('ok')}else setState('none')
+    }).catch(()=>{if(live)setState('none')})
+    return()=>{live=false}},[owner])
+  const doc=()=>{
+    const saved=drafts.find(d=>d.id==='desktop-wohnung')
+    if(saved)return saved
+    const d=createBlankPlan(floor!.name||'Meine Wohnung');d.id='desktop-wohnung';d.title='Meine Wohnung'
+    d.floors=[{...d.floors[0],...floor!}];d.activeFloorId=floor!.id;return d
+  }
+  if(state==='load')return <div className="at-panel"><h2>Meine Wohnung</h2><p role="status">Wird aus deinem Konto geladen …</p></div>
+  if(state==='none')return <div className="at-panel"><h2>Meine Wohnung</h2><p>Noch keine Wohnung im Konto. Öffne einmal das Profil auf deinem Mac, dann ist sie hier auf jedem Gerät.</p><Link className="at-pill" to="/app/profil">Meine Wohnung und Roboterkarte</Link></div>
+  return <div className="at-panel at-myhome"><div className="at-thumb"><FloorThumb floor={floor!}/></div><div><small>Privat in deinem Konto</small><h2>Meine Wohnung</h2>
+    <p>{floor!.rooms.length} Räume · {floor!.furniture.length} Möbel</p>
+    <div className="at-row"><button className="at-pill" onClick={()=>open(doc(),'2d')}>In 2D bearbeiten</button><button className="at-pill alt" onClick={()=>open(doc(),'3d')}>In 3D ansehen</button>
+      <Link className="at-pill alt" to="/app/profil">Roboterkarte, KI &amp; 3D-Zwilling</Link></div></div></div>
+}
 export function DraftCard({doc,action}:{doc:PlanDocument;action:()=>void}){
   return <button className="at-card" onClick={action}><div className="at-thumb"><FloorThumb floor={doc.floors.find(f=>f.id===doc.activeFloorId)??doc.floors[0]}/></div><strong>{doc.title}</strong><small>{relative(doc.updatedAt)}</small></button>
 }
@@ -28,7 +51,7 @@ export function Gallery({compact=false}:{compact?:boolean}){
       let remote:GalleryItem[]=[]
       if(user){
         const {data,error}=await supabase.from('gallery_items').select('id,path,title,created_at').eq('user_id',user.id)
-        if(error && live)setError('Cloud-Bilder konnten nicht geladen werden.')
+        if(error && live && error.code!=='PGRST205' && error.code!=='42P01')setError('Cloud-Bilder konnten nicht geladen werden.')
         remote=(await Promise.all((data??[]).map(async row=>{
           const {data:link}=await supabase.storage.from('renders').createSignedUrl(row.path,3600)
           return {id:row.id,title:row.title,image:link?.signedUrl??'',createdAt:row.created_at}
@@ -51,6 +74,7 @@ export function Designs({drafts,open,create,all}:{drafts:PlanDocument[];open:Ope
   const [query,setQuery]=useState('')
   const [err,setErr]=useState('')
   const user=useAuthStore(s=>s.user)
+  const ownerId = useAuthStore(s=>s.ownerId)
   const localAdmin = useAuthStore(s=>s.localAdmin)
   const [opening, setOpening] = useState(false)
   async function openApartment() {
@@ -71,7 +95,7 @@ export function Designs({drafts,open,create,all}:{drafts:PlanDocument[];open:Ope
     finally { setOpening(false) }
   }
   const filtered=drafts.filter(d=>d.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()))
-  return <><h1>Meine Entwürfe</h1>{localAdmin && <div className="at-panel"><small>Nutzungsplan ADMIN</small><h2>Meine Wohnung</h2><div className="at-row"><button className="at-pill" disabled={opening} onClick={()=>void openApartment()}>Wohnung in 2D öffnen</button><a className="at-pill alt" href="/saugroboter?live&plan=wohnung&ansicht=moebel&perspektive=2d&stil=materialien">Roboter im Grundriss</a></div></div>}{!localAdmin&&!user&&drafts.length>0&&<div className="at-note">Deine Entwürfe liegen auf diesem Gerät. <Link to="/login" onClick={()=>sessionStorage.setItem(pendingBackup,JSON.stringify(drafts.map(d=>d.id)))}>Nach Anmeldung alle Entwürfe sichern ↗</Link></div>}
+  return <><h1>Meine Entwürfe</h1>{!!ownerId && <MyHome owner={ownerId} drafts={drafts} open={open}/>}{localAdmin && <div className="at-panel"><small>Nutzungsplan ADMIN</small><h2>Meine Wohnung</h2><div className="at-row"><button className="at-pill" disabled={opening} onClick={()=>void openApartment()}>Wohnung in 2D öffnen</button><a className="at-pill alt" href="/saugroboter?live&plan=wohnung&ansicht=moebel&perspektive=2d&stil=materialien">Roboter im Grundriss</a></div></div>}{!localAdmin&&!user&&drafts.length>0&&<div className="at-note">Deine Entwürfe liegen auf diesem Gerät. <Link to="/login" onClick={()=>sessionStorage.setItem(pendingBackup,JSON.stringify(drafts.map(d=>d.id)))}>Nach Anmeldung alle Entwürfe sichern ↗</Link></div>}
     <div className="at-sectiontitle"><h2>{all?'Alle Entwürfe':'Zuletzt bearbeitet'}</h2><Link to={all?'/app/entwuerfe':'/app/entwuerfe/alle'}>{all?'Zur Übersicht':'Alle anzeigen ('+drafts.length+')'} ↗</Link></div>
     {all&&<input className="at-input" placeholder="Entwürfe durchsuchen" aria-label="Entwürfe durchsuchen" value={query} onChange={e=>setQuery(e.target.value)}/>}
     <div className="at-grid"><button className="at-new" onClick={create}><Plus/><strong>Neues Design</strong></button>{(all?filtered:filtered.slice(0,3)).map(d=><div key={d.id} className="at-draft-wrap"><DraftCard doc={d} action={()=>open(d)}/><DraftActions doc={d}/></div>)}</div>

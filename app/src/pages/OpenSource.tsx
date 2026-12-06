@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 
@@ -83,6 +84,7 @@ export function OpenSourcePage() {
       <header className="flex h-14 items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--bg)] px-4 safe-top">
         <Link to="/" className="btn btn-ghost btn-icon" aria-label="Zurück zum Start"><ArrowLeft size={16} /></Link>
         <div className="font-display text-lg">OMEGA Atelier</div>
+        <AccountLink className="btn btn-ghost btn-sm ml-auto" />
       </header>
       <main className="mx-auto max-w-5xl space-y-6 px-5 py-10">
         <div className="space-y-2">

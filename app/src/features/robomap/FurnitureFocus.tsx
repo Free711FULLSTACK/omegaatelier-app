@@ -25,7 +25,7 @@ const catalog: Record<string, string> = {
 }
 type CarpetShape = { kind?: string; tint?: string; contour?: V2[] }
 
-const Piece = memo(function Piece({ item }: { item: PlacedFurniture }) {
+export const Piece = memo(function Piece({ item }: { item: PlacedFurniture }) {
   const id = item.furnitureId
   const shape = (item as PlacedFurniture & {mapShape?: CarpetShape}).mapShape
   const rug = useMemo(() => {
@@ -94,7 +94,7 @@ const coarsePointer = () => typeof matchMedia !== 'undefined' && matchMedia('(po
  * Sonnenlicht mit weichen Schatten für die Materialien-Ansicht: Möbel werfen Schatten auf Boden und aufeinander.
  * Böden und Wände sind eigene Shader ohne Licht – ein Schattenfänger direkt über dem Boden nimmt die Schatten auf.
  */
-function ShadowRig({ bounds, on }: { bounds: ReturnType<typeof planBounds>; on: boolean }) {
+export function ShadowRig({ bounds, on }: { bounds: ReturnType<typeof planBounds>; on: boolean }) {
   const light = useRef<THREE.DirectionalLight>(null)
   const scene = useThree((s) => s.scene), invalidate = useThree((s) => s.invalidate)
   const { center, size } = useMemo(() => ({ center: bounds.box.getCenter(new THREE.Vector3()), size: bounds.box.getSize(new THREE.Vector3()) }), [bounds])

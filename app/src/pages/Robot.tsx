@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -412,6 +413,7 @@ export function RobotPage() {
           <span className={`h-1.5 w-1.5 rounded-full ${connected ? '' : 'animate-pulse'}`} style={{ background: connected ? '#3ecf8e' : src.color }} />
           {src.label} · {connected ? 'Verbunden' : 'Verbinde …'}
         </span>
+        <AccountLink className="btn btn-ghost btn-sm ml-auto" />
       </header>
 
       <main className="mx-auto max-w-3xl px-4 py-5 pb-10 space-y-4">

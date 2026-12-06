@@ -125,8 +125,12 @@ export function EditorPage() {
     setLoading(true)
     void (async () => {
       const {data,error}=await supabase.from('plans').select('*').eq('id',planRowId).maybeSingle()
+      // Runde 18: Fremde öffentliche Pläne kommen ohne Standort/Geräte/Fotos aus der View public_plans.
+      // Fehlt die View noch (Migration nicht angewendet), bleibt es beim bisherigen Weg.
+      let row=data as PlanRow|null
+      if(!error && !row){ const pub=await supabase.from('public_plans').select('id,title,doc').eq('id',planRowId).maybeSingle(); if(!pub.error && pub.data) row=pub.data as unknown as PlanRow }
       if(!current)return
-      const safe=!error && data ? coercePlan((data as PlanRow).doc) : null
+      const safe=!error && row ? coercePlan(row.doc) : null
       if(safe){loadDocument(safe,true);setLoadedRow(planRowId)}
       else setError('Dieser Cloud-Entwurf konnte nicht geöffnet werden.')
       setLoading(false)

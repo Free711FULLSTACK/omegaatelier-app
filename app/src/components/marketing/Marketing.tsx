@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { PLANS, storeTier } from '@/lib/entitlements'
+import { AccountLink } from '@/components/auth/AccountLink'
 import '@/styles/marketing.css'
+import '@/styles/signature.css'
 
 const asset = (name: string) => `${import.meta.env.BASE_URL}marketing/${name}.png`
 const navigation = [['/funktionen', 'Funktionen'], ['/beispiele', 'Beispiele'], ['/ressourcen', 'Ressourcen'], ['/preise', 'Preise'], ['/ueber-uns', 'Über uns'], ['/kontakt', 'Kontakt']]
@@ -25,7 +27,9 @@ export function MarketingLayout({ children, title, invitation }: { children: Rea
     document.body.classList.add('oa-marketing-body')
     document.documentElement.classList.add('oa-marketing-html')
     const frame = window.requestAnimationFrame(() => {
-      const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
+      let anchor = location.hash.slice(1)
+      try { anchor = decodeURIComponent(anchor) } catch { /* use the literal fragment */ }
+      const target = document.getElementById(anchor)
       if (target) target.scrollIntoView({ behavior: 'instant' as ScrollBehavior })
       else window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
     })
@@ -36,16 +40,16 @@ export function MarketingLayout({ children, title, invitation }: { children: Rea
     document.addEventListener('keydown', close)
     return () => document.removeEventListener('keydown', close)
   }, [menuOpen])
-  return <div className="oa-site">
+  return <div className={`oa-site${location.pathname === '/' ? ' oa-site--signature' : ''}`}>
     <a className="oa-skip" href="#main-content">Zum Inhalt springen</a>
     <header className="oa-header"><div className="oa-wrap oa-header-inner"><Brand />
       <nav id={navId} className={`oa-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Hauptnavigation">{navigation.map(([path, label]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}</nav>
-      <Link className="oa-login" to="/login">Anmelden <span aria-hidden="true">↗</span></Link>
+      <AccountLink header />
       <button ref={menuButton} className="oa-menu-button" aria-expanded={menuOpen} aria-controls={navId} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Schließen' : 'Menü'}<span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>
     </div></header>
     <main id="main-content" tabIndex={-1}>{children}</main>
     <footer className="oa-footer"><div className="oa-wrap">{invitation ?? <div className="oa-footer-invitation"><div><p className="oa-kicker">Deine nächste Idee</p><h2>Gib ihr einen<br /><em>Raum.</em></h2></div><Link to="/plans" className="oa-button oa-button--light">Projekt starten <span aria-hidden="true">↗</span></Link></div>}
-      <div className="oa-footer-grid"><div><Brand /><p>Architektonisches Denken.<br />Neue visuelle Möglichkeiten.</p></div><nav aria-label="Footer Plattform"><span>PLATTFORM</span><Link to="/funktionen">Funktionen</Link><Link to="/beispiele">Beispiele</Link><Link to="/preise">Preise</Link><Link to="/login">Anmelden</Link></nav><nav aria-label="Footer Atelier"><span>ATELIER</span><Link to="/ressourcen">Ressourcen</Link><Link to="/ueber-uns">Über uns</Link><Link to="/kontakt">Kontakt</Link></nav><div className="oa-footer-note"><span>GEDACHT FÜR DEN NÄCHSTEN SCHRITT.</span><p>Von einer ersten Vorstellung<br />zu einer klaren Perspektive.</p><span className="oa-footer-line" aria-hidden="true" /></div></div>
+      <div className="oa-footer-grid"><div><Brand /><p>Architektonisches Denken.<br />Neue visuelle Möglichkeiten.</p></div><nav aria-label="Footer Plattform"><span>PLATTFORM</span><Link to="/funktionen">Funktionen</Link><Link to="/app/kurzbefehle">Apple Kurzbefehle</Link><Link to="/beispiele">Beispiele</Link><Link to="/preise">Preise</Link><AccountLink /></nav><nav aria-label="Footer Atelier"><span>ATELIER</span><Link to="/ressourcen">Ressourcen</Link><Link to="/ueber-uns">Über uns</Link><Link to="/kontakt">Kontakt</Link></nav><div className="oa-footer-note"><span>GEDACHT FÜR DEN NÄCHSTEN SCHRITT.</span><p>Von einer ersten Vorstellung<br />zu einer klaren Perspektive.</p><span className="oa-footer-line" aria-hidden="true" /></div></div>
       <div className="oa-footer-bottom"><span>© {new Date().getFullYear()} Omega Atelier</span><nav aria-label="Rechtliche Informationen"><Link to="/impressum">Impressum</Link><Link to="/datenschutz">Datenschutz</Link><Link to="/agb">AGB</Link><Link to="/open-source">Open Source</Link><Link to="/kontakt">Kontakt</Link></nav></div>
     </div></footer>
   </div>

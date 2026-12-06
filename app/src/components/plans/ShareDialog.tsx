@@ -24,6 +24,8 @@ export function ShareDialog({ open, onClose, planRowId }: Props) {
   const doc = usePlanStore(s => s.doc)
   const pushToast = useUIStore((s) => s.pushToast)
   const [isPublic, setIsPublic] = useState(false)
+  /** Datenschutz (Runde 15): Ein Plan mit Lage verrät die Wohnadresse samt Grundriss — erst nach ausdrücklicher Bestätigung öffentlich. */
+  const [geoWarn, setGeoWarn] = useState(false)
   const [collabs, setCollabs] = useState<CollaboratorRow[]>([])
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<CollaboratorRole>('viewer')
@@ -53,9 +55,11 @@ export function ShareDialog({ open, onClose, planRowId }: Props) {
 
   if (!open) return null
 
-  const togglePublic = async () => {
+  const togglePublic = async (confirmed = false) => {
     if (!planRowId) return
     const next = !isPublic
+    if (next && doc?.geo && !confirmed) { setGeoWarn(true); return }
+    setGeoWarn(false)
     setIsPublic(next)
     const { error } = await supabase.from('plans').update({ is_public: next }).eq('id', planRowId)
     if (error) pushToast({ kind: 'error', title: 'Fehler', description: error.message })
@@ -142,11 +146,24 @@ export function ShareDialog({ open, onClose, planRowId }: Props) {
             </div>
           </div>
           <label className="relative inline-flex cursor-pointer items-center">
-            <input type="checkbox" checked={isPublic} onChange={togglePublic} className="peer sr-only" />
+            <input type="checkbox" checked={isPublic} onChange={() => void togglePublic()} className="peer sr-only" aria-label="Öffentlich zugänglich" />
             <span className="h-6 w-11 rounded-full bg-[color:var(--surface-2)] peer-checked:bg-[color:var(--accent)] transition" />
             <span className="absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white transition peer-checked:translate-x-5" />
           </label>
         </div>
+        {geoWarn && (
+          <div role="alertdialog" aria-labelledby="geo-warn-t" className="surface p-3 mb-4 border border-[color:var(--warn,#FFB13D)]">
+            <div id="geo-warn-t" className="text-sm mb-1">Dieser Plan enthält einen echten Standort</div>
+            <p className="text-sm text-[color:var(--muted)] mb-3">
+              Wer den Link hat, sieht {doc?.geo?.label ? <strong>„{doc.geo.label}“</strong> : 'die genaue Lage'} zusammen mit dem Grundriss.
+              Für einen Entwurf ohne Adresse nutze „Entwurf veröffentlichen“ in der Galerie.
+            </p>
+            <div className="flex gap-2">
+              <button className="at-pill alt" onClick={() => setGeoWarn(false)} autoFocus>Abbrechen</button>
+              <button className="at-pill" onClick={() => void togglePublic(true)}>Trotzdem öffentlich machen</button>
+            </div>
+          </div>
+        )}
 
         {/* Invite */}
         <div className="mb-4">

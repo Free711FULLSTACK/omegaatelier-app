@@ -21,14 +21,14 @@ export function PlanBadge({ className }: { className?: string }) {
   return (
     <div className={cn('flex items-center gap-1.5', className)}>
       <Link
-        to={{ pathname: '/', hash: '#preise' }}
+        to="/preise"
         title="Zahlplan ansehen / wechseln"
         aria-label={`Aktueller Plan: ${label}. Plan ansehen oder wechseln.`}
         className="transition-transform hover:-translate-y-px focus-visible:outline-none"
       >
         <Badge tone={TONE[tier]} dot={!Icon}>
           {Icon && <Icon size={11} aria-hidden />}
-          {label}
+          {admin ? "Max" : label}
         </Badge>
       </Link>
       {admin && (

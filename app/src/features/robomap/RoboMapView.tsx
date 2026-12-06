@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 /**
  * RoboMapView — die Saugroboter-Karte als Vollbild (Claude, Runde 10).
  *
@@ -197,6 +198,7 @@ function Hud({ sim, live, title, onClose, onLive, plan, setPlan, start, act, for
     <>
       <header className="rm-top">
         <div className="rm-brand">
+          <AccountLink className="rm-account" />
           <span className="rm-mark"><b>Ω</b></span>
           <span><strong>OMEGA <em>Robo</em></strong><small>{title} · {de1(sim.totalArea)} m²</small></span>
         </div>
@@ -418,7 +420,7 @@ function PlanPanel({ sim, h, live, plan, setPlan, start, forecast, onKi }: { sim
 /* ══════════════════════════════════════════════════════════════════════
    KI-Modus: Auftrag in Alltagssprache → Plan je Raum (lokal)
    ══════════════════════════════════════════════════════════════════════ */
-function KiPanel({ sim, plan, forecast, onClose, onApply }: { sim: RoboSim; plan: CleanPlan; forecast: (p: CleanPlan) => Promise<Fc>; onClose: () => void; onApply: (p: CleanPlan, go: boolean) => void }) {
+export function KiPanel({ sim, plan, forecast, onClose, onApply }: { sim: RoboSim; plan: CleanPlan; forecast: (p: CleanPlan) => Promise<Fc>; onClose: () => void; onApply: (p: CleanPlan, go: boolean) => void }) {
   const [text, setText] = useState('')
   const [res, setRes] = useState<KiResult | null>(null)
   const [fc, setFc] = useState<Fc | null>(null)
@@ -571,7 +573,7 @@ function Events({ sim, t }: { sim: RoboSim; t: number }) {
 }
 
 /** LiDAR-Radar: die letzte Umdrehung, Fahrtrichtung oben. */
-function RadarCard({ live, phase }: { live: Live; phase: Phase }) {
+export function RadarCard({ live, phase }: { live: Live; phase: Phase }) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     let raf = 0

@@ -1,3 +1,5 @@
+import { useAuthStore } from '@/store/useAuthStore'
+import { PrivateTwinLink } from '@/components/twin/PrivateSwitchBot'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   X, Server, Radio, Power, Lock, Thermometer, Droplets, Activity, Zap, Video,
@@ -57,18 +59,18 @@ function saveTuyaConfig(c: TuyaLiveConfig) { try { localStorage.setItem(TUYA_CON
  *  CORS headers, so a relay URL forwards the calls (see docs/CONNECTOR_SETUP.md). */
 const LIVE_GOVEE_ID = 'govee-live'
 const LIVE_SB_ID = 'switchbot-live'
-const CLOUD_CONFIG_KEY = 'omega:brand-cloud-config'
+const CLOUD_CONFIG_KEY = 'omega:brand-cloud-preferences'
 const relayBase = (relay: string, vendor: 'govee' | 'switchbot'): string | undefined =>
   relay ? `${relay.replace(/\/+$/, '')}/${vendor}` : undefined
 interface BrandCloudConfig { goveeKey: string; sbToken: string; sbSecret: string; relay: string }
 function loadCloudConfig(): BrandCloudConfig {
   try {
-    const raw = localStorage.getItem(CLOUD_CONFIG_KEY)
-    if (raw) { const p = JSON.parse(raw) as Partial<BrandCloudConfig>; return { goveeKey: p.goveeKey ?? '', sbToken: p.sbToken ?? '', sbSecret: p.sbSecret ?? '', relay: p.relay ?? '' } }
+    const raw = localStorage.getItem(CLOUD_CONFIG_KEY) ?? localStorage.getItem('omega:brand-cloud-config')
+    if (raw) { const p = JSON.parse(raw) as Partial<BrandCloudConfig>; return { goveeKey: p.goveeKey ?? '', sbToken: '', sbSecret: '', relay: p.relay ?? '' } }
   } catch { /* ignore */ }
   return { goveeKey: '', sbToken: '', sbSecret: '', relay: '' }
 }
-function saveCloudConfig(c: BrandCloudConfig) { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify(c)) } catch { /* ignore */ } }
+function saveCloudConfig(c: BrandCloudConfig) { try { localStorage.setItem(CLOUD_CONFIG_KEY, JSON.stringify({ goveeKey: c.goveeKey, relay: c.relay })) } catch { /* ignore */ } }
 
 /**
  * The Digital Twin: one shared runtime fed by multiple connectors, bound to the
@@ -433,6 +435,7 @@ function CloudBrandsCard({ sessions, busy, onConnect, onDisconnect }: {
   onConnect: (vendor: CloudVendor, cfg: BrandCloudConfig) => void
   onDisconnect: (vendor: CloudVendor) => void
 }) {
+  const privateOwner = useAuthStore(s => !!s.ownerId)
   const saved = useMemo(() => loadCloudConfig(), [])
   const [goveeKey, setGoveeKey] = useState(saved.goveeKey)
   const [sbToken, setSbToken] = useState(saved.sbToken)
@@ -478,6 +481,7 @@ function CloudBrandsCard({ sessions, busy, onConnect, onDisconnect }: {
           <input value={relay} onChange={(e) => setRelay(e.target.value)} placeholder="https://<ref>.supabase.co/functions/v1/vendor-relay"
             className="mt-1 w-full text-[12px] px-2.5 py-1.5 rounded-md bg-[color:var(--surface-2)] border border-[color:var(--border)] outline-none focus:border-[color:var(--accent)]" autoComplete="off" spellCheck={false} />
         </label>
+        {!privateOwner && <>
         <label className="block">
           <span className="text-[10px] uppercase tracking-wider text-[color:var(--muted)]">SwitchBot Token</span>
           <input value={sbToken} onChange={(e) => setSbToken(e.target.value)} type="password" placeholder="SwitchBot App → Profil → Einstellungen → Entwickler"
@@ -488,10 +492,11 @@ function CloudBrandsCard({ sessions, busy, onConnect, onDisconnect }: {
           <input value={sbSecret} onChange={(e) => setSbSecret(e.target.value)} type="password" placeholder="Client Secret (v1.1)"
             className="mt-1 w-full text-[12px] px-2.5 py-1.5 rounded-md bg-[color:var(--surface-2)] border border-[color:var(--border)] outline-none focus:border-[color:var(--accent)]" autoComplete="off" spellCheck={false} />
         </label>
+        </>}
       </div>
       <div className="space-y-2 pt-1 border-t border-[color:var(--border)]">
         {vendorRow('govee', 'Govee Cloud', goveeKey.trim().length > 10, sessions.govee)}
-        {vendorRow('switchbot', 'SwitchBot Cloud', sbToken.trim().length > 10 && sbSecret.trim().length > 10, sessions.switchbot)}
+        {privateOwner ? <PrivateTwinLink/> : vendorRow('switchbot', 'SwitchBot Cloud', sbToken.trim().length > 10 && sbSecret.trim().length > 10, sessions.switchbot)}
       </div>
       <div className="text-[10px] text-[color:var(--muted)] leading-snug">
         Zugangsdaten bleiben nur in diesem Browser. Ohne Relay blockiert der Browser die Hersteller-APIs (CORS) — Relay-Funktion liegt im Repo, Anleitung: docs/CONNECTOR_SETUP.md.

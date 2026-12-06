@@ -158,11 +158,13 @@ export function HouseFacade({ rooms, walls, storeys = 1, phase, daylightScale, s
     const glassOut = new THREE.MeshPhysicalMaterial({
       color: lit ? '#4a3c28' : '#1b232d', roughness: 0.04, metalness: 0, envMapIntensity: lit ? 0.8 : 1.9,
       transparent: true, opacity: lit ? 0.32 : 0.7, depthWrite: false,
-      emissive: new THREE.Color(lit ? '#ffbf73' : '#000000'), emissiveIntensity: lit ? 0.16 : 0,
+      // Runde 15 (Referenz „Homesync“): Nachts leuchten die Fenster deutlich warm von innen.
+      // Dämmerung bleibt zurückhaltend, damit der Innenraum durchscheint.
+      emissive: new THREE.Color(lit ? '#ffbf73' : '#000000'), emissiveIntensity: phase === 'night' ? 0.34 : lit ? 0.16 : 0,
     })
     mats.push(glassOut)
     // Obergeschosse haben kein Inneres → undurchsichtiges, spiegelndes Glas.
-    const glassBlind = new THREE.MeshPhysicalMaterial({ color: lit ? '#6b5236' : '#2a3642', roughness: 0.04, metalness: 0, envMapIntensity: 2.3, emissive: new THREE.Color(lit ? '#d08a3c' : '#000000'), emissiveIntensity: lit ? 0.35 : 0 })
+    const glassBlind = new THREE.MeshPhysicalMaterial({ color: lit ? '#6b5236' : '#2a3642', roughness: 0.04, metalness: 0, envMapIntensity: 2.3, emissive: new THREE.Color(lit ? (phase === 'night' ? '#e6a95a' : '#d08a3c') : '#000000'), emissiveIntensity: phase === 'night' ? 0.85 : lit ? 0.35 : 0 })
     mats.push(glassBlind)
 
     // ── Außenwände finden ──

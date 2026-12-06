@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { X, Undo2, Redo2, MoreHorizontal, Pencil, Box, Plus, Minus, Ruler, Paintbrush, Scan, Camera, CircleHelp, MousePointer2, DoorOpen, AppWindow, Sun, Sunrise, Sunset, Moon, House, PlaneLanding, Image as ImageIcon, Hand, PenLine, Square, Type, Grid3x3, Magnet, Library as LibraryIcon, Sparkles, Check, CloudOff, Download, LayoutGrid, Palette, Folder, UserRound, Settings, Layers, Maximize, Minimize, ChevronDown, Home as HomeIcon, Bot } from 'lucide-react'
@@ -233,7 +234,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         <span className="at-save" data-state={saveState} role="status">{saveState==='full'?<><CloudOff size={15}/>Speicher voll</>:saveState==='saving'?'Speichert …':<><Check size={13} className="ok"/>Gespeichert</>}</span>
         <button aria-label="Rückgängig" title="Rückgängig (⌘Z)" disabled={!s.past.length} onClick={s.undo}><Undo2 size={18}/></button>
         <button aria-label="Wiederholen" title="Wiederholen" disabled={!s.future.length} onClick={s.redo}><Redo2 size={18}/></button>
-        <button className="at-avatar" aria-label="Profil" title="Profil" onClick={()=>go('/app/profil')}><UserRound size={18}/></button>
+        <AccountLink className="btn btn-ghost btn-sm" />
       </div>
     </header>}
     {desk&&<nav className="at-apprail" aria-label="Arbeitsbereiche">
@@ -299,7 +300,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     {panel&&<AtelierDialog title={names[panel]} wide={panel==='catalog'} close={()=>setPanel(null)}>
       {panel==='menu'&&<><label>Name <input value={doc.title} onChange={e=>s.updateDoc(d=>{d.title=e.target.value})}/></label><div className="at-links">
         <button onClick={()=>{setPanel(null);save()}}>Speichern</button><button onClick={()=>{setView('3d');setGuide(0);setPanel(null)}}>Raumassistent starten</button><button onClick={()=>{setPanel(null);advanced()}}>Erweiterte Werkzeuge</button><button onClick={()=>{setPanel(null);share()}}>Teilen</button><button onClick={()=>{setPanel(null);exportFile()}}>Exportieren</button>
-        <button onClick={()=>{fit();setPanel(null)}}><Scan/>Grundriss einpassen</button>
+        <AccountLink/><button onClick={()=>{fit();setPanel(null)}}><Scan/>Grundriss einpassen</button>
         <small>Umgebung in 3D</small><div className="at-theme" role="group" aria-label="Umgebung in 3D">{([...CITY_IDS.map(c=>[c,CITIES[c].label] as const),['modell',doc.geo?'Echter Ort':'Modell'] as const]).map(([v,l])=><button key={v} aria-pressed={umgebung===v} onClick={()=>{setUmgebung(v);if(view!=='3d')setView('3d');setPanel(null)}}>{l}</button>)}</div>
         <button onClick={()=>{setView('twin');setPanel(null)}}>Digital Twin öffnen</button><button onClick={()=>{setRobo(true);setPanel(null)}}>Saugroboter-Karte</button><button onClick={()=>setPanel('help')}>Gesten und Tastatur</button></div></>}
       {panel==='help'&&<p>Zeichne per Klick von Ecke zu Ecke. Klicke erneut auf den Startpunkt, um den Raum zu schließen. Esc beendet den Wandzug. Mit dem Mausrad zoomst du, mit gedrückter Leertaste verschiebst du die Ansicht.</p>}

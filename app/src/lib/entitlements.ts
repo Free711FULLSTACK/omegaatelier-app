@@ -3,8 +3,7 @@
  *
  * Three tiers — Free, Pro, Max — each unlocking a feature set. The chosen
  * tier persists locally (until real billing exists, choosing a plan on the
- * landing page IS the subscription), and developers always resolve to `max`
- * so the maker of the product owns every switch in their own home.
+ * landing page sets the local display tier).
  */
 
 export type Tier = 'free' | 'pro' | 'max'
@@ -47,21 +46,6 @@ export const FEATURE_TIER: Record<FeatureKey, Tier> = {
 
 const ORDER: Record<Tier, number> = { free: 0, pro: 1, max: 2 }
 
-/** Developer accounts always hold every entitlement. */
-export const DEV_EMAILS = ['n.zimmermann711@gmail.com']
-
-/**
- * Admin accounts — the product owner(s). They resolve to `max` (via DEV_EMAILS)
- * *and* carry the visible Admin badge. Kept as its own list so "who is admin"
- * stays an explicit, greppable decision, independent of the dev-entitlement one.
- */
-export const ADMIN_EMAILS = ['n.zimmermann711@gmail.com']
-
-/** Is this account an admin? (case-insensitive) */
-export function isAdmin(userEmail?: string | null): boolean {
-  return !!userEmail && ADMIN_EMAILS.includes(userEmail.toLowerCase())
-}
-
 const TIER_KEY = 'omega.tier'
 
 /** Human-readable plan name for a tier (mirrors the landing-page PLANS). */
@@ -79,12 +63,7 @@ export function storeTier(tier: Tier): void {
   try { localStorage.setItem(TIER_KEY, tier) } catch { /* private mode */ }
 }
 
-/**
- * Resolve the active tier: developers → max, else the locally stored choice,
- * else free.
- */
-export function resolveTier(userEmail?: string | null): Tier {
-  if (userEmail && DEV_EMAILS.includes(userEmail.toLowerCase())) return 'max'
+export function resolveTier(): Tier {
   try {
     const t = localStorage.getItem(TIER_KEY)
     if (t === 'free' || t === 'pro' || t === 'max') return t

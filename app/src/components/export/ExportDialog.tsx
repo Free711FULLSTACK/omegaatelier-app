@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { useState } from 'react'
 import { FileJson, FileSpreadsheet, Image as ImageIcon, Apple, Cog, Box, FileText } from 'lucide-react'
 import { Dialog } from '@/ui'
@@ -12,6 +13,7 @@ const DEVICE_MAP = Object.fromEntries(DEVICES.map((d) => [d.id, d] as const))
 interface Props { open: boolean; onClose: () => void }
 
 export function ExportDialog({ open, onClose }: Props) {
+  const navigate = useNavigate()
   const doc = usePlanStore((s) => s.doc)
   const [busy, setBusy] = useState<string | null>(null)
   if (!open || !doc) return null
@@ -116,7 +118,8 @@ export function ExportDialog({ open, onClose }: Props) {
     { key: 'json',     icon: FileJson,        title: 'OMEGA Manifest (JSON)', desc: 'Kompletter Plan als JSON.', run: exportJSON },
     { key: 'csv',      icon: FileSpreadsheet, title: 'Geräteliste (CSV)',      desc: 'Alle Geräte flach als CSV.', run: exportCSV },
     { key: 'png',      icon: ImageIcon,       title: 'Grundriss (PNG)',        desc: 'Canvas als Bild.', run: exportPNG },
-    { key: 'shortcut', icon: Apple,           title: 'Apple Shortcuts',        desc: 'Pro Modus ein Rezept (JSON).', run: exportAppleShortcuts },
+    { key: 'shortcut', icon: Apple, title: 'Apple Kurzbefehle', desc: 'Signierte Kurzbefehle laden und Siri einrichten.', run: () => { onClose(); navigate('/app/kurzbefehle') } },
+    { key: 'recipe', icon: FileJson, title: 'Geräterezept (JSON)', desc: 'Geräte und gewünschte Aktionen je Modus exportieren.', run: exportAppleShortcuts },
     { key: 'ha',       icon: Cog,             title: 'Home Assistant (YAML)',  desc: 'Scenes aus den 9 Modi.', run: exportHA },
     { key: 'geometry',     icon: Box,             title: 'Geometriedaten (JSON)',       desc: 'Maße und Positionen für die Weiterverarbeitung.', run: exportGeometry },
   ]

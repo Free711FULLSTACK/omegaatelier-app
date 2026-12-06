@@ -1,0 +1,16 @@
+import {useState} from 'react'
+import {ShortcutGlyph} from './ShortcutArt'
+const guide='https://support.switch-bot.com/hc/en-us/articles/6700156134935-Use-Amazon-Alexa-Routine-to-Control-SwitchBot-Devices-and-Scenes'
+export function AlexaCompanion(){
+ const [scene,setScene]=useState(''),[phrase,setPhrase]=useState('Atelier Abend'),[notice,setNotice]=useState('')
+ const recipe=`Omega Atelier · Alexa-Einrichtung\n\nSprachbefehl: Alexa, ${phrase.trim()}\nSwitchBot-Szene: ${scene.trim()}\n\n1. In Alexa den offiziellen Skill „SwitchBot Smart“ aktivieren und dein SwitchBot-Konto verbinden.\n2. Die Szene in der Alexa-App unter Smart Home prüfen.\n3. Unter Mehr → Routinen eine Routine anlegen.\n4. Als Auslöser die Stimme mit „${phrase.trim()}“ auswählen.\n5. Unter Smart Home die Szene „${scene.trim()}“ als Aktion wählen.\n6. Speichern und in Anwesenheit testen.\n\nDiese Karte ist eine Einrichtungshilfe. Die Routine wird in der Alexa-App erstellt.\nHerstelleranleitung: ${guide}`
+ async function copy(){try{await navigator.clipboard.writeText(recipe);setNotice('Einrichtungskarte kopiert. Öffne jetzt die Alexa-App.')}catch{setNotice('Kopieren ist hier gesperrt. Verwende die angezeigten Schritte.')}}
+ return <section className="at-panel sc-alexa" aria-labelledby="alexa-title"><div className="sc-alexa-heading"><ShortcutGlyph kind="geraete"/><span className="sc-badge">EXTRA / ALEXA</span></div>
+  <h2 id="alexa-title">Auch ein Wort an Alexa.</h2><p>Verbinde vorhandene SwitchBot-Szenen über den offiziellen Skill mit Alexa. Hier bereitest du deinen Sprachbefehl vor. Die Kontoverknüpfung und das Speichern der Routine erfolgen in der Alexa-App.</p>
+  <div className="sc-alexa-fields"><label htmlFor="alexa-scene">Name deiner vorhandenen SwitchBot-Szene<input id="alexa-scene" className="at-input" maxLength={100} value={scene} placeholder="Zum Beispiel Abendlicht" onChange={e=>{setScene(e.target.value);setNotice('')}}/></label><label htmlFor="alexa-phrase">Dein Sprachbefehl nach „Alexa“<input id="alexa-phrase" className="at-input" maxLength={100} value={phrase} onChange={e=>{setPhrase(e.target.value);setNotice('')}}/></label></div>
+  <div className="sc-voice-preview"><span>DEIN GEPLANTER AUFRUF</span><p>„Alexa, {phrase.trim()||'…'}“</p><small>{scene.trim()?`Szene „${scene.trim()}“ in Alexa zuordnen`:'Trage oben eine Szene aus deinem SwitchBot-Konto ein.'}</small></div>
+  <ol><li>In Alexa unter „Skills & Spiele“ den Skill „SwitchBot Smart“ aktivieren und dein SwitchBot-Konto verbinden.</li><li>Unter „Mehr → Routinen“ eine neue Routine mit deinem Sprachbefehl anlegen.</li><li>Als Aktion unter „Smart Home“ deine Szene auswählen, speichern und vor Ort testen.</li></ol>
+  <div className="at-row"><button className="at-pill" disabled={!scene.trim()||!phrase.trim()} onClick={()=>void copy()}>Einrichtungskarte kopieren</button><a className="at-pill alt" href={guide} target="_blank" rel="noreferrer">Offizielle Einrichtungshilfe ↗</a></div>
+  {notice&&<p role="status">{notice}</p>}<p className="sc-footnote">Benötigt eine von Alexa unterstützte SwitchBot-Szene und je nach Gerät einen passenden Hub. Diese Seite bestätigt keine Verbindung zu deinem Amazon-Konto.</p>
+ </section>
+}

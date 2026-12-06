@@ -79,6 +79,7 @@ import {
 } from '@/lib/houseStyle'
 import { cinematicReact } from '@/lib/cinematic'
 import { useUIStore } from '@/store/useUIStore'
+import { consumePlanMorph, morphPose, morphStartFromViewport, type MorphSpec } from '@/lib/viewMorph'
 import * as THREE from 'three'
 import { getTier, isHQ, isMobileDevice } from '@/lib/quality'
 import { seasonPalette, snowed, mixHex, seasonFromDate, SEASONS, SEASON_LABEL, type Season } from '@/lib/season'
@@ -5720,6 +5721,10 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
   // touch, then ease into the framed 3/4 look. Reveals the model like a pro
   // archviz tool instead of snapping into place.
   const intro = useRef<{ fromPos: THREE.Vector3; toPos: THREE.Vector3; target: THREE.Vector3; t: number; dur: number; curve?: THREE.CatmullRomCurve3 } | null>(null)
+  const size = useThree((s) => s.size)
+  const scene = useThree((s) => s.scene)
+  /** Laufender Übergang 2D → 3D (viewMorph); Originalwerte für Objektiv, Sichtweite und Nebel. */
+  const morph = useRef<{ spec: MorphSpec; endFov: number; endFar: number; fog: { kind: 'lin'; near: number; far: number } | { kind: 'exp'; density: number } | null } | null>(null)
   // Stadt (Runde 4): Drohnenanflug. Start hoch über Straße/Gracht vor dem Haus,
   // dann im Bogen herunter auf die Ansichtspose — die Stadt wird als Ort
   // erlebbar, bevor das Haus übernimmt. 3,4 s; Tippen/Ziehen/Esc landet sofort.
@@ -5756,6 +5761,32 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
     lastTo.current = toPos.clone()
     const vx = toPos.x - cx, vz = toPos.z - cz
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    // Übergang aus dem 2D-Grundriss (Runde 15): Start exakt im 2D-Ausschnitt, dann Dolly-Zoom.
+    const fromPlan = consumePlanMorph()
+    if (fromPlan && !site && !facade && !reduced && camera instanceof THREE.PerspectiveCamera) {
+      const start = morphStartFromViewport(fromPlan, size)
+      if (Number.isFinite(start.visH) && start.visH > 0.5 && start.visH < 400) {
+        const spec: MorphSpec = {
+          startTarget: start.target, startVisH: start.visH,
+          endTarget: { x: target.x, y: target.y, z: target.z }, endPos: { x: toPos.x, y: toPos.y, z: toPos.z },
+          endFov: camera.fov,
+        }
+        const p0 = morphPose(spec, 0)
+        const f = scene.fog
+        morph.current = {
+          spec, endFov: camera.fov, endFar: camera.far,
+          fog: f instanceof THREE.Fog ? { kind: 'lin', near: f.near, far: f.far } : f instanceof THREE.FogExp2 ? { kind: 'exp', density: f.density } : null,
+        }
+        camera.far = Math.max(camera.far, p0.radius * 1.5)
+        camera.position.set(p0.pos.x, p0.pos.y, p0.pos.z)
+        camera.fov = p0.fov
+        camera.lookAt(p0.target.x, p0.target.y, p0.target.z)
+        camera.updateProjectionMatrix()
+        if (controls) { controls.target.set(p0.target.x, p0.target.y, p0.target.z); controls.enabled = false; controls.update() }
+        intro.current = { fromPos: camera.position.clone(), toPos, target, t: 0, dur: 1.35 }
+        return
+      }
+    }
     if (city && !reduced) { drone.current(); return }
     // Start: 1.35× further out, higher, and rotated ~18° around the target.
     const ang = Math.atan2(vz, vx) + 0.32
@@ -5798,6 +5829,27 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
     const a = intro.current
     if (!a) return
     a.t = Math.min(1, a.t + Math.min(dt, 0.1) / a.dur)
+    const m = morph.current
+    if (m && camera instanceof THREE.PerspectiveCamera) {
+      const p = morphPose(m.spec, a.t)
+      camera.position.set(p.pos.x, p.pos.y, p.pos.z)
+      camera.fov = p.fov
+      camera.lookAt(p.target.x, p.target.y, p.target.z)
+      camera.updateProjectionMatrix()
+      // Nebel um die Zusatzstrecke verschieben, damit der Plan aus der Höhe nicht im Dunst verschwindet.
+      const extra = Math.max(0, p.radius - Math.hypot(m.spec.endPos.x - m.spec.endTarget.x, m.spec.endPos.y - m.spec.endTarget.y, m.spec.endPos.z - m.spec.endTarget.z))
+      const f = scene.fog
+      if (m.fog?.kind === 'lin' && f instanceof THREE.Fog) { f.near = m.fog.near + extra; f.far = m.fog.far + extra }
+      else if (m.fog?.kind === 'exp' && f instanceof THREE.FogExp2) f.density = m.fog.density * (p.radius - extra) / Math.max(1e-3, p.radius)
+      if (controls) { controls.target.set(p.target.x, p.target.y, p.target.z); controls.update() }
+      if (a.t >= 1) {
+        camera.fov = m.endFov; camera.far = m.endFar; camera.updateProjectionMatrix()
+        if (m.fog?.kind === 'lin' && f instanceof THREE.Fog) { f.near = m.fog.near; f.far = m.fog.far }
+        else if (m.fog?.kind === 'exp' && f instanceof THREE.FogExp2) f.density = m.fog.density
+        morph.current = null; intro.current = null; if (controls) controls.enabled = true
+      }
+      return
+    }
     const e = easeInOutCubic(a.t)
     if (a.curve) camera.position.copy(a.curve.getPointAt(e))
     else camera.position.lerpVectors(a.fromPos, a.toPos, e)

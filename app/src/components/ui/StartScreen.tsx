@@ -1,3 +1,4 @@
+import { AccountLink } from '@/components/auth/AccountLink'
 /**
  * Start Screen — Omega Design Language v2 "Quiet Luxury".
  *
@@ -196,7 +197,7 @@ export function StartScreen() {
             <p className="omega-eyebrow">
               <span className="omega-eyebrow-line" />
               <span>Smart-Home Atelier</span>
-              <span className="omega-eyebrow-version">2026</span>
+              <AccountLink className="omega-eyebrow-version" />
             </p>
             <h1 className="omega-title">
               <span className="omega-title-row">OMEGA</span>
@@ -207,13 +208,13 @@ export function StartScreen() {
               <span className="omega-accent-text">30 Ökosystemen</span> und erlebe
               deine Räume in <span className="omega-accent-text">photoreal 3D</span>.
             </p>
-            <button type="button" className="omega-promo-link" onClick={() => setShowPromo(true)}>
+            {__HAS_PROMO__ && <button type="button" className="omega-promo-link" onClick={() => setShowPromo(true)}>
               <span className="omega-promo-play" aria-hidden>
                 <svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
               </span>
               Demo-Video ansehen
               <span className="omega-promo-dur">0:50</span>
-            </button>
+            </button>}
           </div>
         </header>
 

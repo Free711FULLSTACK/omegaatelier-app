@@ -1,0 +1,14 @@
+.omega-shortcut-glyph{display:block;width:36px;height:36px;fill:none!important;flex-shrink:0}
+.omega-shortcut-art{position:relative;min-height:360px;display:grid;place-items:center;isolation:isolate;color:#e5cda9;overflow:hidden}
+.omega-shortcut-orbit{position:absolute;width:310px;height:310px;border:1px solid #d5bd8e24;border-radius:50%;transform:rotate(-25deg) scaleX(1.22);z-index:-1}
+.omega-shortcut-orbit--two{width:410px;height:410px;border-style:dashed;opacity:.5;transform:rotate(25deg) scaleX(.8)}
+.omega-shortcut-phone{position:relative;display:flex;align-items:center;flex-direction:column;width:170px;height:304px;border:1px solid #e5cda960;border-radius:28px;background:linear-gradient(140deg,#34332e,#171a18 65%);box-shadow:18px 30px 60px #0005,inset 0 0 0 5px #171a18;transform:rotate(-9deg);padding:17px 20px;box-sizing:border-box}
+.omega-shortcut-speaker{display:block;width:38px;height:5px;border-radius:5px;background:#090d0b;margin-bottom:24px}
+.omega-shortcut-monogram{font:64px/1 Georgia,serif;color:#e5cda9}
+.omega-shortcut-wordmark{font:8px/1.5 Arial,sans-serif;letter-spacing:.38em;margin:8px 0 25px;padding-left:.38em}
+.omega-shortcut-tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;width:100%}
+.omega-shortcut-tiles .omega-shortcut-glyph{width:48px;height:48px;padding:9px;border:1px solid #d5bd8e24;border-radius:10px;box-sizing:border-box;background:#d5bd8e09}
+.omega-shortcut-home{position:absolute;bottom:13px;width:43px;height:3px;border-radius:3px;background:#a49d8a}
+.omega-shortcut-label{position:absolute;padding:10px 12px;border:1px solid #d5bd8e40;background:#18201dea;backdrop-filter:blur(8px);font:9px/1.4 Arial,sans-serif;letter-spacing:.14em;color:#e8ddc8}
+.omega-shortcut-label--one{left:9%;top:20%}.omega-shortcut-label--two{right:1%;bottom:20%}
+@media(max-width:600px){.omega-shortcut-art{min-height:310px}.omega-shortcut-phone{transform:rotate(-7deg) scale(.9)}.omega-shortcut-label--two{right:5%}}

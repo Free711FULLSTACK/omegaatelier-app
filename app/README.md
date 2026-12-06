@@ -1,51 +1,23 @@
-# OMEGA Atelier — Quelltext
+# Omega Atelier entwickeln
 
-Dieses Verzeichnis enthält den **Quelltext** der App. Das Repository-Root
-darüber ist der **deployte Build** (Vercel liefert es als statische Site aus,
-gesteuert von `vercel.json` — dort gibt es bewusst keine `package.json` und
-keinen Build-Schritt).
+Die App liegt in diesem Ordner. Vom Repository-Root aus führt `cd app` zum npm-Projekt.
 
-```
-/                 ← deployter Build: index.html, assets/, sw.js, models/, textures/
-/app              ← dieser Quelltext
-/app/src          ← die Anwendung
+## Start und Build
+
+```sh
+npm ci
+npm run dev
 ```
 
-## Entwickeln
+Vite gibt die lokale Adresse aus. Mit `npm run typecheck` prüfst du die TypeScript-Typen. `npm run build` schreibt den statischen Build nach `dist/`. Mit `npm run preview` kannst du ihn lokal öffnen.
 
-```bash
-cd app
-npm install
-npm run dev        # http://localhost:5173
-```
+Für einen Git-basierten Cloudflare-Pages-Build sind der Arbeitsordner `app`, der Buildbefehl `npm run build` und das Ausgabeverzeichnis `dist` vorgesehen. Weitere Modelle, Texturen und Promo-Medien können beim Start aus dem übergeordneten Ordner übernommen werden.
 
-`predev`/`prebuild` kopieren die großen Medien (`models/`, `textures/`, Promo-
-Video) automatisch aus dem Repository-Root nach `public/`. Diese Kopien sind in
-`.gitignore` — die eine committete Fassung liegt im Root, weil das Root die
-ausgelieferte Site ist.
+## Anmeldung
 
-## Bauen und deployen
+Für Supabase müssen `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` beim Build gesetzt sein. Nutze den öffentlichen Client-Schlüssel. Gastentwürfe funktionieren auch ohne Cloud-Verbindung. Der lokale Kontodienst auf dem Mac ist ein eigener Anmeldeweg.
 
-```bash
-cd app
-npm run typecheck  # muss fehlerfrei sein
-npm run build      # erzeugt app/dist/
-```
-
-Danach den Inhalt von `app/dist/` ins Repository-Root kopieren (alte
-`assets/`, `sw.js`, `workbox-*.js` vorher löschen, damit keine verwaisten
-Hash-Dateien liegen bleiben) und committen. Vercel deployt das Root unverändert.
-
-## Umgebungsvariablen
-
-| Variable | Zweck |
-|---|---|
-| `VITE_SUPABASE_URL` | Supabase-Projekt-URL |
-| `VITE_SUPABASE_ANON_KEY` | Supabase Anon-Key |
-
-Fehlen beide, läuft die App vollständig lokal (`supabaseReady === false`);
-Login, Cloud-Speicher und Realtime sind dann deaktiviert. Der aktuell
-ausgelieferte Build ist ohne diese Variablen gebaut.
+Apple Kurzbefehle, persönliche API-Zugänge und die Mac-Verbindung sind unter [Apple Kurzbefehle](docs/APPLE-KURZBEFEHLE.md) beschrieben. Persönliche Verbindungsdaten liegen außerhalb des Webroots in `.git/omega-private/` und gehören nicht in Git.
 
 ## Architektur in Kurzform
 
