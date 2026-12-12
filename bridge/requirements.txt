@@ -1,2 +1,6 @@
 flask>=3.0
 tinytuya>=1.13
+# Map decoding (backend/map_vector.py, stored_map.py) and map images (map_render.py).
+# Missing here before Runde 16, so a fresh environment could not show the Tuya map.
+tuya-vacuum>=0.1.10
+pillow>=10

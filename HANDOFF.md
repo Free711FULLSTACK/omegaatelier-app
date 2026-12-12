@@ -49,9 +49,10 @@ verify:homerun grün) und unverändert gesichert:
 - Kontingent-Schutz: ein Tuya-Client für den Kartenpfad, Karte 5 min im Cache
   (15 s in Fahrt), Status 15 s nur in Fahrt mit Zuschauer, sonst 60 s, ohne Zuschauer
   15 min. Bei Tuya-Code 28841004/28841002 Pause für eine Stunde, `error` in state/health.
-- Offen: Karten-Dienst „Sweeping Robot Open Service“ ist im neuen Projekt nicht
-  abonniert (bräuchte eine kostenlose Testbestellung, Nico hat noch nicht zugestimmt).
-  Bis dahin liefert `/api/map/vector` in der Cloud keine Karte.
+- Karte: „Sweeping Robot Open Service“ ist im neuen Projekt abonniert (kostenlos)
+  und freigegeben. `/api/map/vector` liefert Staubis echte gespeicherte Etage
+  (196 × 125 px à 5 cm, 5 Räume, Wände, Ladestation, letzte Fahrt). Dafür fehlten
+  `tuya-vacuum` und `pillow` in `requirements.txt`, jetzt eingetragen.
 - Neue IoT-Core-Testphase läuft einen Monat; rechtzeitig verlängern.
 
 ## Vorschläge für Runde 17
