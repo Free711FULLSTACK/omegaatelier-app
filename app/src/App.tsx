@@ -76,6 +76,19 @@ function RouteAmbient() {
   return <AmbientScene />
 }
 
+// Planning actions belong beside the workspace, never on a public sales page.
+function WorkspaceAssistant() {
+  const { pathname } = useLocation()
+  if (!/^\/(app|plan|saugroboter|robot|konfigurator|settings)(\/|$)/.test(pathname)) return null
+  return (
+    <OmegaSideBubble
+      onPlanIntent={planOmegaIntent}
+      onExecuteCleaningChain={executeOmegaCleaning}
+      onApplyFloorplanMutation={applyOmegaMutation}
+    />
+  )
+}
+
 /**
  * Application root. Mounts routes, auth initialisation, global toast viewport.
  */
@@ -151,11 +164,7 @@ export default function App() {
           <ImageBlasterStudio open={blasterOpen} onClose={() => setBlasterOpen(false)} />
         </Suspense>
       )}
-      <OmegaSideBubble
-        onPlanIntent={planOmegaIntent}
-        onExecuteCleaningChain={executeOmegaCleaning}
-        onApplyFloorplanMutation={applyOmegaMutation}
-      />
+      <WorkspaceAssistant />
     </BrowserRouter>
     </>
   )

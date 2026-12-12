@@ -1,5 +1,5 @@
 /* Intentionally scoped: no global tokens, selectors, resets or layout changes. */
-.omega-side-bubble { position: fixed; width: 0; height: 0; }
+.omega-side-bubble { position: fixed; z-index: 35; width: 0; height: 0; }
 .omega-side-bubble__trigger {
   position: fixed; z-index: 35; width: 42px; height: 42px; display: grid; place-items: center;
   border: 1px solid rgba(199, 162, 78, .38); border-radius: 50%; background: #181715;
@@ -38,3 +38,9 @@
 .omega-side-bubble__result { margin-top: 14px; font-size: 12px; color: #c6bcac; overflow-wrap: anywhere; }
 .omega-side-bubble__panel .omega-side-bubble__check { display: flex; align-items: flex-start; gap: 9px; margin-top: 12px; font-size: 12px; }
 .omega-side-bubble__check input { flex: none; width: 16px; height: 16px; margin-top: 3px; accent-color: #c7a24e; }
+
+@media (max-width: 767px) {
+  /* Also covers lazy routes where the navigation mounts after the first measure. */
+  #root:has(.at-mobile) .omega-side-bubble__trigger { bottom:max(74px,calc(64px + env(safe-area-inset-bottom)))!important; }
+  #root:has(.at-mobile) .omega-side-bubble__panel { bottom:max(128px,calc(118px + env(safe-area-inset-bottom)))!important; max-height:calc(100dvh - 156px - env(safe-area-inset-bottom))!important; }
+}

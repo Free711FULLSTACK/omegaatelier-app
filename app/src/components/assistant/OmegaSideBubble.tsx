@@ -17,7 +17,8 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
   const [status, setStatus] = useState('')
   const [busy, setBusy] = useState(false)
   const [confirmedFloor, setConfirmedFloor] = useState(false)
-  const [right, setRight] = useState(236)
+  const editor = pathname.startsWith('/plan/')
+  const [right, setRight] = useState(editor ? 236 : 14)
   const [bottom, setBottom] = useState(14)
   const button = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLElement>(null)
@@ -27,7 +28,7 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
 
   useEffect(() => {
     request.current++
-    setIntent(null); setStatus(''); setConfirmedFloor(false)
+    setIntent(null); setOpen(false); setStatus(''); setConfirmedFloor(false)
   }, [pathname, search])
   useEffect(() => () => { request.current++ }, [])
   useEffect(() => {
@@ -49,7 +50,7 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
     const measure = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        let next = 236
+        let next = editor ? 236 : 14
         const y1 = innerHeight - 14 - 42, y2 = innerHeight - 14
         for (const zoom of document.querySelectorAll<HTMLElement>('.at-bzoom')) {
           const rect = zoom.getBoundingClientRect()
@@ -61,7 +62,7 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
         const nextRight = Math.min(next, Math.max(0, innerWidth - 54))
         let nextBottom = 14
         if (innerWidth < 1024) {
-          for (const toolbar of document.querySelectorAll<HTMLElement>('.at-tools.bottom, nav.fixed.bottom-0')) {
+          for (const toolbar of document.querySelectorAll<HTMLElement>('.at-mobile, .at-tools.bottom, nav.fixed.bottom-0')) {
             const rect = toolbar.getBoundingClientRect()
             if (rect.width && rect.height && rect.right > innerWidth - nextRight - 42 &&
                 rect.left < innerWidth - nextRight && rect.bottom > y1 && rect.top < y2) {
@@ -73,10 +74,13 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
       })
     }
     const observer = new MutationObserver(measure)
-    observer.observe(document.getElementById('root') ?? document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
+    // App navigation is static. Do not force layout on each scene or telemetry tick.
+    if (editor) observer.observe(document.getElementById('root') ?? document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ['class'],
+    })
     window.addEventListener('resize', measure); measure()
     return () => { observer.disconnect(); window.removeEventListener('resize', measure); cancelAnimationFrame(frame) }
-  }, [])
+  }, [editor, pathname])
 
   async function plan() {
     if (inFlight.current || !input.trim()) return
