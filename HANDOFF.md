@@ -55,11 +55,64 @@ verify:homerun grün) und unverändert gesichert:
   `tuya-vacuum` und `pillow` in `requirements.txt`, jetzt eingetragen.
 - Neue IoT-Core-Testphase läuft einen Monat; rechtzeitig verlängern.
 
+## Runde 16b – Claude Code, Roboterkarte
+
+Ziel: Staubis Studio-Karte hochwertig und für Endkunden sofort verständlich.
+
+**Codex-Stand `8c93f4c` geprüft:** lief, aber alle Wände lagen in einem Pfad über
+allen Möbeln (Möbel vor hinteren Wänden wurden übermalt), vordere Wände (68 cm)
+verdeckten ganze Räume, die Kamera war trotz Commit-Text nicht steiler (nur
+gedreht), und virtuelle Wände wurden als Fläche gezeichnet.
+
+**Geändert** (`04207ea`, `d0fb187` und Legenden-Commit):
+- Schnittmodell: Wandhöhe folgt den Raumpolygonen (hintere Außenwand 68 cm,
+  Innenwand 38, Wand vor einem Raum 18; Fenster 72 %), stufenlos beim Drehen.
+  Wände in 60-cm-Abschnitten, mit Möbeln, Station und Zäunen von hinten nach
+  vorn sortiert (`studioGeometry.ts`: `wallChunks`, `wallShape`, `chunkHeight`).
+- Kamera mit stetigen Parametern (`cameraAt`, `viewFor`): 720-ms-Übergang
+  2D ↔ 3D und beim Drehen, bei `prefers-reduced-motion` sofort.
+- Vier gestapelte SVG-Ebenen (Boden, Spur, Struktur, Namen/Roboter): beim Fahren
+  werden nur Spur und Roboter neu gezeichnet. Frame-Abstand in der laufenden
+  Simulation 16,7 ms Median / 16,8 ms p95 (Desktop und Mobil, Headless-Chrome
+  auf diesem M1).
+- Spur: gereinigte Bahnen als helle Bürstenbreite mit Goldlinie, Transfer
+  gepunktet, geplante Bahnen fein (nur solange sie zur Raumauswahl passen).
+  Live: Gerätespur, gespeicherte „Letzte Fahrt“ verblasst und gestrichelt.
+- Auswahl: Material bleibt, Goldrand und Tönung, übrige Räume gedimmt;
+  Raumnamen mit Fläche, Schrittnummer bzw. Haken für fertige Räume (auch in der
+  Liste, mit Screenreader-Hinweis „gereinigt“). Auf schmalen Karten ohne Fläche.
+- Sperrzone / Kein Wischen mit gestrichelten Rändern und Chips, virtuelle Wand
+  als roter Zaun, Legende nur mit dem, was die Daten hergeben (inkl. Station).
+- Neuer Roboter (Porzellan-Puck, LiDAR-Turm, Richtung nur in der Simulation)
+  und Station (Graphit-Turm, Kontakte, LED; leuchtet gold beim Laden). Live wird
+  keine Station gezeichnet ohne `charger_px`.
+- Zustände: Ladeskelett, Fehler mit „Erneut versuchen“, Pille „Route wird
+  berechnet …“; Live ohne Karte bleibt im Studio (`LiveStudioEmpty`) statt in die
+  alte Cyan-Ansicht zu springen.
+
+**Prüfungen:** `npm run typecheck`, `npm run lint`, `npm run verify:robot`
+(jetzt mit Schnittmodell- und Spurprüfungen), `verify:homerun`, `verify:robopath`
+und `node scripts/verify-robot-browser.mjs http://127.0.0.1:5216 /tmp/robo-shots/after`
+grün, keine Konsolen- oder GL-Fehler. Neu: `node scripts/robot-map-shots.mjs <dev-url> <ordner>`
+fotografiert alle Kartenzustände (Demo Desktop/Mobil, 2D, Zoom, Übergang, Fahrt,
+Live gespeichert/reinigend/leer) mit synthetischen Mocks; `ONLY=demo` bzw.
+`ONLY=live` für Teilläufe. Vorher/Nachher lokal in `/tmp/robo-shots/before`
+und `/tmp/robo-shots/after` (nicht im Repo).
+
+**Offen:**
+- Staubis echte Karte (jetzt über die Bridge verfügbar) bewusst nicht abgerufen
+  (Tuya-Kontingent, Vorgabe synthetische Daten). Nächster Schritt: einmal echt
+  ansehen, v. a. Wandabschnitte aus Laserpixeln, Station und Raumnamen.
+- Headless-Chrome auf diesem Mac wird gelegentlich von außen beendet (Google
+  Updater); `robot-map-shots.mjs` startet pro Szenario neu, der offizielle
+  Browser-Test braucht manchmal einen zweiten Lauf.
+- Zoom springt noch (kein animiertes viewBox), Pinch-Zoom fehlt.
+- Echtes Pfad-Heading live unbekannt, darum zeigt der Roboter live keine Richtung.
+
 ## Vorschläge für Runde 17
 
-1. Roboter-Studio-Karte fertigstellen (Codex-Roboteragent brach mitten im
-   Materialpass ab). Mit `npm run verify:robot` und
-   `node scripts/verify-robot-browser.mjs <dev-url> <ordner>` samt Screenshots prüfen.
+1. Roboter-Studio-Karte: erledigt in Runde 16b (siehe oben). Als Nächstes mit
+   Staubis echter Karte prüfen und Zoom animieren.
 2. Landing Page weiter (AtelierHero).
 3. Sobald Staubi eingerichtet ist: `./homerun learn spec`, Belegung prüfen,
    danach gezielt Live-Funktionen testen.
