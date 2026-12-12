@@ -10,13 +10,13 @@
 }
 .sim-content { max-width: 1420px; margin: auto; padding: 18px clamp(15px, 3cqi, 42px) 36px; }
 .sim-header, .sim-header > div, .sim-header label, .sim-name, .sim-readings span,
-.sim-values, .sim-values span, .sim-switches, .sim-switches button, .sim-rooms p {
+.sim-values, .sim-values span, .sim-filter, .sim-filter label, .sim-device label, .sim-switches button, .sim-rooms p {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 .sim-header, .sim-name { justify-content: space-between; }
-.sim-header, .sim-header > div, .sim-name, .sim-values, .sim-switches { flex-wrap: wrap; }
+.sim-header, .sim-header > div, .sim-name, .sim-values, .sim-filter { flex-wrap: wrap; }
 .sim-header { margin-bottom: 20px; gap: 12px; }
 .sim-header > div { gap: 16px; }
 .sim-twin .sim-header h2 { font-size: 31px; letter-spacing: -.04em; font-weight: 450; margin: 0; }
@@ -27,7 +27,19 @@
   padding: 6px 12px;
   border-radius: 30px;
 }
-.sim-header select { max-width: 65cqi; color: var(--fg); cursor: pointer; font-size: 14px; }
+.sim-header label, .sim-filter label { min-width: 0; gap: 6px; }
+.sim-header select, .sim-filter select { min-width: 0; max-width: 65cqi; color: var(--fg); cursor: pointer; font-size: 14px; font-weight: 550; min-height: 44px; }
+.sim-filter label { flex: 1 1 125px; }
+.sim-filter select { width: 100%; background: var(--app-bg); border: none; padding: 0; }
+.sim-filter label svg { color: var(--app-accent); flex-shrink: 0; }
+.sim-filter { position: sticky; top: 0; z-index: 1; background: var(--app-bg); padding: 5px 0; justify-content: space-between; }
+.sim-room-link { cursor: pointer; }
+.sim-room-link:hover, .sim-room-link:focus-visible { fill: #f5d894; text-decoration: underline; }
+.view-twin .at-scenes button { white-space: nowrap; }
+@media (max-width: 440px) {
+  .view-twin .at-scenes button:last-child { padding-inline: 8px; }
+  .view-twin .at-scenes button:last-child span { display: none; }
+}
 .sim-readings {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -44,7 +56,7 @@
 .sim-readings strong { font-size: clamp(20px, 2cqi, 30px); letter-spacing: -.04em; font-weight: 550; margin-right: 7px; }
 .sim-readings span svg { color: var(--accent); }
 .sim-readings > div > svg { position: absolute; right: 3%; bottom: 4px; color: var(--accent); }
-.sim-layout { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr); gap: 3cqi; align-items: start; }
+.sim-layout { display: grid; grid-template-columns: minmax(0, 1.26fr) minmax(320px, 1fr); gap: 3cqi; align-items: start; }
 .sim-map { position: sticky; top: 8px; }
 .sim-map p { margin: 12px 0; }
 .sim-map > svg {
@@ -53,6 +65,8 @@
   display: block;
   width: 100%;
   max-height: 50dvh !important;
+  border-color: #413f3a !important;
+  padding: clamp(8px, 1.5cqi, 25px);
   background: linear-gradient(120deg, #34332f, #191c20) !important;
 }
 .sim-map text { paint-order: stroke; stroke: #1a1b20; stroke-width: 3px; }
@@ -64,23 +78,39 @@
 .sim-values { gap: 16px; }
 .sim-values:empty { display: none; }
 .sim-values span { gap: 5px; }
-.sim-switches button {
-  min-height: 42px;
-  min-width: 0;
-  text-align: left;
-  background: var(--surface-2);
-  border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 9px 11px;
-  color: var(--fg);
-  cursor: pointer;
-  font-size: 13px;
+.sim-passive { font-size: 12px; color: var(--muted); line-height: 1.45; }
+.sim-switches {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr));
+  gap: 8px;
+  align-items: start;
 }
-.sim-switches button svg, .sim-rooms p svg { flex-shrink: 0; }
-.sim-switches button b { font-size: 12px; font-weight: 550; margin-left: auto; color: var(--muted); }
-.sim-switches button[aria-checked="true"] { border-color: var(--border-accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
-.sim-switches button[aria-checked="true"] :is(svg, b) { color: var(--accent-bright); }
-.sim-switches button:hover { border-color: var(--accent); }
+.sim-device {
+  min-width: 0;
+  background: var(--app-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  transition: background-color .25s, border-color .25s;
+}
+.sim-device button {
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  border-radius: 10px;
+  padding: 8px 11px;
+  color: var(--fg);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.sim-device svg, .sim-rooms p svg { flex-shrink: 0; }
+.sim-device button b { font-size: 12px; font-weight: 550; margin-left: auto; color: var(--muted); }
+.sim-device[data-on="true"] { border-color: color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, #efcf97 20%, var(--surface)); }
+.sim-device[data-on="true"] :is(button svg, b) { color: var(--accent-bright); }
+.sim-device:hover { border-color: var(--accent); }
+.sim-device label { color: var(--muted); font-size: 12px; padding: 0 11px 6px; }
+.sim-device label span { min-width: 40px; text-align: right; }
+.sim-device input[type="range"] { margin: 0; min-width: 0; width: 100%; height: 34px; accent-color: var(--accent-bright); cursor: pointer; }
 .sim-rooms p { margin-top: 8px; }
 @container (max-width: 970px) {
   .sim-readings > div > svg { display: none; }
@@ -91,14 +121,20 @@
   .sim-map { position: static; }
   .sim-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .sim-readings > div:nth-child(3) { border-left: 0; padding-left: 0; }
-  .sim-readings > div > svg { display: block; width: min(16cqi, 100px); }
+  .sim-content { padding-top: 10px; }
+  .sim-header { margin-bottom: 12px; gap: 7px; }
+  .sim-readings { padding-block: 10px; margin-bottom: 14px; }
+  .sim-readings small { display: inline; font-size: 11px; }
+  .sim-readings strong { font-size: 18px; }
+  .sim-map p { margin: 8px 0; font-size: 12px; }
+  .sim-header select { field-sizing: content; }
   .sim-header > div { gap: 8px; }
   .sim-twin .sim-header h2 { font-size: 25px; }
 }
 /* Between mobile and the desktop rail, the title and scene picker share one row. */
 @media (min-width: 768px) and (max-width: 1023px) {
   .view-twin .at-plan-name {
-    max-width: calc(50vw - 285px);
+    max-width: calc(50vw - 300px);
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;

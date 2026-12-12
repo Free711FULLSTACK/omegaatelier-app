@@ -9,8 +9,8 @@ import type { Floor, ModeKey, PlacedDevice, PlanDocument } from '@/types'
 export const HOME_SCENES = ['morning', 'film', 'night', 'away'] as const satisfies readonly ModeKey[]
 export type HomeScene = typeof HOME_SCENES[number]
 
-const categories = new Map(DEVICES.map(item => [item.id, item.category]))
-const lookup = (id: string) => categories.get(id)
+const catalog = new Map(DEVICES.map(item => [item.id, item]))
+const lookup = (id: string) => catalog.get(id)?.category
 
 /** Imported plans and starter templates often contain only coordinates. Keep the
  *  inferred room transient so moving a device later cannot leave a stale binding. */
@@ -65,9 +65,11 @@ export function simulationDevices(floor: Floor, mode: ModeKey): Device[] {
     const item = placed[index]
     const category = lookup(item.deviceId) ?? 'other'
     const state = { ...modeStateFor(category, mode), ...item.modeState?.[mode] }
+    const title = typeof item.note === 'string' && item.note.trim()
+    const passive = !device.capabilities.some(c => c.kind === 'OnOff' || c.kind === 'Lock')
     return {
       ...device,
-      name: (typeof item.note === 'string' && item.note.trim()) || device.name,
+      name: title || (passive && catalog.get(item.deviceId)?.name) || device.name,
       capabilities: device.capabilities.map(capability => {
         switch (capability.kind) {
           case 'Lock':

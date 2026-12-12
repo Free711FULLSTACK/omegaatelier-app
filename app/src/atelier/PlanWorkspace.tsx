@@ -1,7 +1,7 @@
 import { AccountLink } from '@/components/auth/AccountLink'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { X, Undo2, Redo2, MoreHorizontal, Pencil, Box, Plus, Minus, Ruler, Paintbrush, Scan, Camera, CircleHelp, MousePointer2, DoorOpen, AppWindow, Sun, Sunrise, Sunset, Moon, House, PlaneLanding, Image as ImageIcon, Hand, PenLine, Square, Type, Grid3x3, Magnet, Library as LibraryIcon, Sparkles, Check, CloudOff, Download, LayoutGrid, Palette, Folder, UserRound, Settings, Layers, Maximize, Minimize, ChevronDown, Home as HomeIcon, Bot, Map as SiteIcon, Footprints } from 'lucide-react'
+import { X, Undo2, Redo2, MoreHorizontal, Pencil, Box, Plus, Minus, Ruler, Paintbrush, Scan, Camera, CircleHelp, MousePointer2, DoorOpen, AppWindow, Sun, Sunrise, Sunset, Moon, House, PlaneLanding, Image as ImageIcon, Hand, PenLine, Square, Type, Grid3x3, Magnet, Library as LibraryIcon, Sparkles, Check, CloudOff, Download, LayoutGrid, Palette, Folder, UserRound, Settings, Layers, Maximize, Minimize, ChevronDown, Home as HomeIcon, Bot, Map as SiteIcon, Footprints, Plug } from 'lucide-react'
 import { CatalogThumb } from './CatalogThumb'
 import { CATEGORY_LABELS } from '@/lib/constants'
 import { OmegaFloorCanvas, type OmegaFloorCanvasProps } from '@/components/editor/Canvas'
@@ -53,6 +53,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const floor=doc.floors.find(f=>f.id===doc.activeFloorId)!
   const view=useUIStore(v=>v.viewMode),setView=useUIStore(v=>v.setViewMode)
   const [panel,setPanel]=useState<Panel>(null),[connectors,setConnectors]=useState(false)
+  const [sceneRevision, resetScene] = useState(0)
   const [robo,setRobo]=useState(false)
   const [catalog,setCatalog]=useState('Möbel'),[term,setTerm]=useState('')
   // 3D-Ansicht: Puppenhaus · Ich-Perspektive · Lageplan (Haus im Straßenzug)
@@ -247,7 +248,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const showLib=desk&&view==='2d'&&lib
   return <div ref={root} className={'at-editor view-'+view+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')}>
     <div className="at-stage" ref={stage}><Suspense fallback={<div className="at-loading">Raumansicht wird aufgebaut …</div>}>
-      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{walk:cam==='walk',site:cam==='site',hour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
+      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{walk:cam==='walk',site:cam==='site',hour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
     </Suspense></div>
     {desk&&<header className="at-head v2">
       <div className="at-head-l">
@@ -321,7 +322,16 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       <button aria-pressed={siteActive} onClick={()=>selectCamera('site')}><SiteIcon size={16}/>Lageplan</button>
     </div>}
     {view==='3d'&&guide<4&&!panel&&<div className="at-guide"><button className="at-icon" aria-label="Raumassistent schließen" onClick={()=>setGuide(4)}><X size={15}/></button><small>Raumassistent · {guide+1}/4</small><h3>{de.guide[guide][0]}</h3><div className="at-row"><button className="at-pill" onClick={guideAction}>{de.guide[guide][1]}</button><button className="at-pill alt" onClick={()=>setGuide(guide+1)}>{guide===3?'Fertig':'Überspringen'}</button></div></div>}
-    {view==='twin'&&<div className="at-scenes">{([['morning','Morgen'],['film','Film'],['night','Nacht'],['away','Abwesenheit']] as const).map(([m,l])=><button key={m} aria-pressed={doc.activeModeKey===m} onClick={()=>{s.setActiveMode(m);s.applyMode(m)}}>{l}</button>)}<button onClick={()=>setConnectors(true)}>Connectoren</button></div>}
+    {view==='twin'&&<div className="at-scenes" role="group" aria-label="Szenen im Grundriss">
+      {([['morning','Morgen'],['film','Film'],['night','Nacht'],['away','Abwesenheit']] as const).map(([m,l])=>
+        <button key={m} aria-pressed={doc.activeModeKey===m} onClick={()=>{
+          // Preview the stored settings. Applying the catalog recipe here would
+          // overwrite individual night lights and the user's saved dimmer levels.
+          if (doc.activeModeKey === m) resetScene(n => n + 1)
+          else s.setActiveMode(m)
+        }}>{l}</button>)}
+      <button onClick={()=>setConnectors(true)} aria-label="Verbindungen" title="Verbindungen"><Plug size={16}/><span>Verbindungen</span></button>
+    </div>}
     <div className="at-tools bottom left"><button onClick={()=>setView(view==='2d'?'3d':'2d')}><Box size={20}/>{view==='2d'?'3D öffnen':'2D öffnen'}</button>{view==='2d'&&<button aria-pressed={s.tool==='wall'} onClick={()=>s.setTool(s.tool==='wall'?'select':'wall')}><Pencil size={18}/>Wand zeichnen</button>}</div>
     {styleOpen&&facade&&cam!=='walk'&&view==='3d'&&<div className="at-style-pop" role="dialog" aria-label="Haus-Stil">
       <p>Fassade</p><div>{FACADE_KINDS.map(f=><button key={f.id} aria-pressed={hstyle.facade===f.id} onClick={()=>setHstyle(v=>({...v,facade:f.id,facadeTint:'#ffffff'}))}><i style={{background:f.swatch}}/>{f.label}</button>)}</div>
@@ -348,7 +358,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         <AccountLink/><button onClick={()=>{fit();setPanel(null)}}><Scan/>Grundriss einpassen</button>
         <button onClick={()=>{selectCamera('site');setPanel(null)}}><SiteIcon size={18}/>Lageplan öffnen</button>
         {CITY_IDS.length>0&&<><small>Umgebung in 3D</small><div className="at-theme" role="group" aria-label="Umgebung in 3D">{([...CITY_IDS.map(c=>[c,CITIES[c].label] as const),['modell',doc.geo?'Echter Ort':'Modell'] as const]).map(([v,l])=><button key={v} aria-pressed={umgebung===v} onClick={()=>{setUmgebung(v);selectCamera('site');setPanel(null)}}>{l}</button>)}</div></>}
-        <button onClick={()=>{setView('twin');setPanel(null)}}>Digital Twin öffnen</button><button onClick={()=>{setRobo(true);setPanel(null)}}>Saugroboter-Karte</button><button onClick={()=>setPanel('help')}>Gesten und Tastatur</button></div></>}
+        <button onClick={()=>{setView('twin');setPanel(null)}}>Smart Home öffnen</button><button onClick={()=>{setRobo(true);setPanel(null)}}>Saugroboter-Karte</button><button onClick={()=>setPanel('help')}>Gesten und Tastatur</button></div></>}
       {panel==='help'&&<p>Zeichne per Klick von Ecke zu Ecke. Klicke erneut auf den Startpunkt, um den Raum zu schließen. Esc beendet den Wandzug. Mit dem Mausrad zoomst du, mit gedrückter Leertaste verschiebst du die Ansicht.</p>}
       {(panel==='floor'||panel==='wall'||panel==='ceiling')&&<><div className="at-tabs">{(['floor','wall','ceiling'] as const).map(k=><button key={k} aria-pressed={k===panel} onClick={()=>setPanel(k)}>{k==='floor'?'Boden':k==='wall'?'Wände':'Decke'}</button>)}</div>{floor.rooms.length>1&&<select aria-label="Raum" value={targetRoom?.id} onChange={e=>setRoomId(e.target.value)}>{floor.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}
         {!targetRoom&&!selectedWall?<p>Schließe zuerst einen Raum oder wähle eine Wand.</p>:<div className="at-swatches">{MATERIALS.filter(m=>m.surfaces.includes(panel)).map(m=><button key={m.id} onClick={()=>material(panel,m.id)}><i style={{background:m.color}}/>{m.name}</button>)}</div>}</>}

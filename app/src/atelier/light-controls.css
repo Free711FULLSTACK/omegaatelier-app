@@ -1,0 +1,17 @@
+button.sh-floor-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--app-ink);
+  background: var(--surface);
+  font-size: 13px;
+  font-weight: 550;
+  cursor: pointer;
+}
+.sh-floor-action svg { color: var(--app-accent); }
+.sh-floor-action:hover { border-color: var(--app-accent); background: var(--app-surface); }
