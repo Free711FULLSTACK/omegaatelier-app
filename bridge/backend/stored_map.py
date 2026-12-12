@@ -19,6 +19,7 @@ NOTE the literal API typo: fileType value is `collect_recode` (not "record").
 from __future__ import annotations
 import os, json, io, time
 import hashlib
+import threading
 import re
 import tempfile
 import requests
@@ -29,10 +30,22 @@ STORE = os.path.join(ROOT, "maps", "stored")
 STATIC = os.path.join(ROOT, "web", "static")
 
 
+_client = {"key": None, "client": None}
+_client_lock = threading.Lock()
+
+
 def _cloud():
+    """One Tuya client per configuration. Its access token lasts about two hours;
+    a fresh client per call logged in again every time and burned API quota
+    (8,872 token calls in ten days). (Claude, Runde 16)"""
     from tuya_cloud import TuyaCloud, load_cfg
     cfg = load_cfg()
-    return TuyaCloud(cfg), cfg["device_id"]
+    cloud = cfg.get("cloud") or {}
+    key = (cloud.get("endpoint"), cloud.get("client_id"), cloud.get("client_secret"))
+    with _client_lock:
+        if _client["key"] != key or _client["client"] is None:
+            _client.update(key=key, client=TuyaCloud(cfg))
+        return _client["client"], cfg["device_id"]
 
 
 def list_maps(file_type="collect_recode", page_size=20):

@@ -469,7 +469,10 @@ def api_map_vector():
         from stored_map import cached_snapshot, cloud_vector, save_snapshot
         device_id = config["device_id"]
         with _cloud_map_lock:
-            if not force and _vec_cache["data"] and time.time() - _vec_cache["ts"] < 15:
+            # Live route every 15 s only while Staubi moves; a resting map changes rarely
+            # and every fetch costs several Tuya calls. (Claude, Runde 16)
+            moving = controller.state().get("state") in ("cleaning", "returning", "paused")
+            if not force and _vec_cache["data"] and time.time() - _vec_cache["ts"] < (15 if moving else 300):
                 return jsonify(_vec_cache["data"])
             try:
                 data = cloud_vector()

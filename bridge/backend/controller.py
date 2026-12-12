@@ -771,7 +771,7 @@ class CloudMirrorBackend(BaseBackend):
     def _detail(self):
         """Read the user-visible name and the online flag; nothing else leaves this method."""
         now = time.time()
-        if now - self._detail_at < 60:
+        if now - self._detail_at < 300:  # name and online flag change rarely (Runde 16: was 60 s)
             return
         self._detail_at = now
         try:
@@ -1071,10 +1071,12 @@ def make_controller():
     return controller
 
 
-# Every cloud poll spends Tuya API quota (a 15 s cadence around the clock exhausts
-# the trial edition). Poll fast only while the robot works and someone is watching.
+# Every cloud poll spends Tuya API quota: the trial allows 30,000 calls a month,
+# about 1,000 a day, and a 15 s cadence around the clock used 51,200 by 10 December.
+# Poll fast only while the robot works and someone is watching; unwatched about
+# 200 calls a day (status plus the 5-minute detail). A returning viewer refreshes at once.
 CLOUD_RESTING_POLL = 60.0
-CLOUD_UNWATCHED_POLL = 300.0
+CLOUD_UNWATCHED_POLL = 900.0
 UNWATCHED_AFTER = 120.0
 
 
