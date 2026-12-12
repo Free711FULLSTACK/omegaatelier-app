@@ -1051,6 +1051,25 @@ def make_controller():
     return controller
 
 
+# Every cloud poll spends Tuya API quota (a 15 s cadence around the clock exhausts
+# the trial edition). Poll fast only while the robot works and someone is watching.
+CLOUD_RESTING_POLL = 60.0
+CLOUD_UNWATCHED_POLL = 300.0
+UNWATCHED_AFTER = 120.0
+
+
+def poll_delay(controller, unwatched_for, watchers):
+    """Seconds until the next status poll. LAN and simulator keep their cadence. (Claude, Runde 16)"""
+    base = float(getattr(controller, "poll_interval", 2.0))
+    if controller.source != "cloud":
+        return base
+    if watchers == 0 and unwatched_for > UNWATCHED_AFTER:
+        return max(base, CLOUD_UNWATCHED_POLL)
+    if controller.state().get("state") in ("idle", "docked", "charging", "unknown"):
+        return max(base, CLOUD_RESTING_POLL)
+    return base
+
+
 def reselect_due(controller, now=None):
     """True when a fresh start would choose a better connection.
 

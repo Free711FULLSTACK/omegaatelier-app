@@ -34,15 +34,22 @@ verify:homerun grün) und unverändert gesichert:
   durch die Ein-Schritt-Einrichtung. Helfer `omegarobo://` neu gebaut
   (`bridge/tools/install-helper.sh`, installiert in `~/Applications`).
 
-## Stand Saugroboter
+## Stand Saugroboter (19:40)
 
-- Bridge läuft, aber im **Simulator**: Die privaten Zugangsdaten (`config.json`,
-  `robot_secrets.json`) lagen im gelöschten Ordner
-  `~/Documents/ChatGPT/Imega/omegaatelier/philips-homerun-xu7100-local` und sind
-  nirgends mehr auf dem Mac.
-- Nico muss einmal `Staubi einrichten` ausführen (Tuya Access ID und Secret).
-- Beim Test war der Mac nicht im Heim-WLAN (Netz 192.0.0.x), deshalb fand die
-  WLAN-Suche nichts. Zuletzt bekannte Roboter-IP: 192.168.3.241.
+- Tuya-Zugang ist eingerichtet und gespeichert (`bridge/config.json`, 0600, nicht
+  in Git). Geräte-ID …afeptz, Modell XU7100, Karte an, Cloud-Steuerung aus.
+- **Blocker:** Tuya antwortet mit Code 28841004 „Your quota of Trial Edition is
+  used up“. Nico muss die IoT-Core-Testphase verlängern (Cloud → Cloud Services →
+  IoT Core → View Details → Extend Trial Period). Danach `./homerun setup --quick`:
+  Secret ist gespeichert, holt den lokalen Schlüssel.
+- Wahrscheinliche Ursache: Der alte Autostart (seit 6.12.) fragte im Cloud-Modus
+  alle 15 s, rund um die Uhr, bei Tuya an. Jetzt gedrosselt (`poll_delay`):
+  15 s nur, wenn Staubi fährt und jemand zusieht, sonst 60 s, ohne Zuschauer 300 s.
+- Staubi hängt gerade im iPhone-Hotspot (172.20.10.12, Tuya 3.3). Der Mac sieht
+  seinen Broadcast, erreicht aber Port 6668 nicht (Hotspot isoliert die Geräte).
+  Zu Hause findet die Bridge die neue Adresse selbst (`_hunt`, UDP-Broadcast).
+- Idee für später: Tuya-Fehlercodes (Kontingent, abgelaufen) bis in die App
+  durchreichen, damit dort nicht nur „Tuya Cloud nicht erreichbar“ steht.
 
 ## Vorschläge für Runde 17
 

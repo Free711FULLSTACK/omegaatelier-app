@@ -185,6 +185,21 @@ class Selection(unittest.TestCase):
         with open(os.path.join(self.dir.name, "config.json")) as f:
             self.assertEqual(json.load(f)["ip"], "192.0.2.10")
 
+    def test_cloud_polls_fast_only_while_cleaning_and_watched(self):
+        self.full_config()
+        with mock.patch.object(c, "lan_reachable", return_value=False):
+            cloud = c.make_controller()
+        self.assertEqual(c.poll_delay(cloud, unwatched_for=600, watchers=0), c.CLOUD_UNWATCHED_POLL)
+        self.assertEqual(c.poll_delay(cloud, unwatched_for=5, watchers=0), c.CLOUD_RESTING_POLL)
+        cloud._values = {"status": "cleaning"}
+        self.assertEqual(c.poll_delay(cloud, unwatched_for=5, watchers=1), cloud.poll_interval)
+        self.assertEqual(c.poll_delay(cloud, unwatched_for=600, watchers=1), cloud.poll_interval)
+        self.assertEqual(c.poll_delay(cloud, unwatched_for=600, watchers=0), c.CLOUD_UNWATCHED_POLL)
+
+    def test_lan_and_simulator_keep_their_cadence(self):
+        sim = c.make_controller()
+        self.assertEqual(c.poll_delay(sim, unwatched_for=9999, watchers=0), 2.0)
+
     def test_lan_probe_without_ip_is_false(self):
         self.assertFalse(c.lan_reachable({}))
         self.assertFalse(c.lan_reachable({"ip": ""}))

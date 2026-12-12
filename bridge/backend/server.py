@@ -22,7 +22,7 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "pylib"))
 
 from flask import Flask, jsonify, request, Response, send_from_directory
-from controller import make_controller, reselect_due
+from controller import make_controller, poll_delay, reselect_due, UNWATCHED_AFTER
 
 controller = make_controller()
 # Set by the login autostart (tools/autostart.sh). Exiting lets launchd restart
@@ -63,13 +63,15 @@ def _poll_loop():
                     try: q.put_nowait(st)
                     except queue.Full: pass
         # nach einem Befehl schon nach 2,5 s neu abfragen statt erst nach dem vollen Takt (Claude, Runde 13)
-        _poll_wake.wait(getattr(controller, "poll_interval", 2.0))
+        # Runde 16: Cloud-Takt nach Zuschauern und Zustand, schont das Tuya-Kontingent.
+        _poll_wake.wait(poll_delay(controller, time.time() - _last_client[0], len(_subs)))
         if _poll_wake.is_set():
             _poll_wake.clear()
             time.sleep(2.5)
 
 
 _poll_wake = threading.Event()
+_last_client = [time.time()]
 if hasattr(controller, "_wake"):
     controller._wake = _poll_wake.set
 threading.Thread(target=_poll_loop, daemon=True).start()
@@ -102,6 +104,16 @@ def _cors(resp):
     resp.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS"
     resp.headers["Access-Control-Allow-Headers"] = "Content-Type"
     return resp
+
+
+@app.before_request
+def note_client():
+    """Someone is looking again: refresh at once instead of serving a minutes-old cloud status."""
+    if request.path.startswith("/api/"):
+        now = time.time()
+        if now - _last_client[0] > UNWATCHED_AFTER:
+            _poll_wake.set()
+        _last_client[0] = now
 
 
 @app.before_request
