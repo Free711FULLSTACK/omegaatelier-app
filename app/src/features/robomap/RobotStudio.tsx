@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Battery, Check, Clock3, Droplets, House, Layers, MapPin, Pause, Play, PlugZap, RotateCcw, SlidersHorizontal, Square, Wind, X } from 'lucide-react'
+import { ArrowLeft, Battery, Map as MapIcon, Check, Clock3, Droplets, House, Layers, MapPin, Pause, Play, PlugZap, RotateCcw, SlidersHorizontal, Square, TriangleAlert, Wind, X } from 'lucide-react'
 import type { Floor } from '@/types'
 import type { CleaningStep } from '@/services/universalIntentRouter'
 import { computeRoboSim } from './compute'
@@ -54,8 +54,8 @@ function Stats({ battery, duration, floorArea }: { battery: number | null; durat
   </div>
 }
 
-function Rooms({ sim, selection, choose, clear }: {
-  sim: RoboSim; selection: string[]; choose?: (id: string) => void; clear: () => void
+function Rooms({ sim, selection, choose, clear, done = [] }: {
+  sim: RoboSim; selection: string[]; choose?: (id: string) => void; clear: () => void; done?: string[]
 }) {
   return <div className="rs-rooms">
     <div className="rs-subhead"><h3>{selection.length ? `${selection.length} von ${sim.rooms.length} Räumen` : 'Räume'}</h3>
@@ -63,10 +63,11 @@ function Rooms({ sim, selection, choose, clear }: {
     </div>
     <div role="group" aria-label="Räume wählen">
       {sim.rooms.map(r => {
-        const index = selection.indexOf(r.id)
+        const index = selection.indexOf(r.id), finished = done.includes(r.id)
         return <button key={r.id} aria-pressed={index >= 0} disabled={!choose} onClick={() => choose?.(r.id)}
-          title={r.name + ' · ' + area(r.area)}><i style={{ background: index >= 0 ? undefined : swatch(r.idx) }}>{index < 0 ? '' : index + 1}</i>
-          <span>{r.name}</span></button>
+          title={r.name + ' · ' + area(r.area)} data-done={finished || undefined}>
+          <i style={{ background: index >= 0 ? undefined : swatch(r.idx) }}>{index >= 0 ? index + 1 : finished ? <Check aria-hidden/> : ''}</i>
+          <span>{r.name}</span>{finished && <small className="rs-sr">, gereinigt</small>}</button>
       })}
     </div>
   </div>
@@ -142,6 +143,8 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
   const room = sim?.rooms[frame?.room ?? -1]
   const status = finished ? 'Wieder an der Station' : !running ? 'Reinigung planen' : !playing ? 'Pausiert'
     : frame?.phase === 'return' ? 'Rückfahrt' : frame?.phase === 'charge' ? 'Ladepause' : room?.name ?? 'Unterwegs'
+  const done = running || finished ? sim?.rooms.filter(r => r.order > 0 && r.tEnd > 0 && time >= r.tEnd).map(r => r.id) ?? [] : []
+  const charging = frame?.phase === 'charge' || !running
   const start = () => {
     if (!sim || loading) return
     if (running) { setPlaying(!playing); return }
@@ -151,7 +154,8 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
   const reset = () => { setPlaying(false); setTime(0); setError('') }
   return <Shell {...nav} title={title} source={sim ? sim.rooms.length + ' Räume' + (/m²/.test(title) ? '' : ' · ' + area(sim.totalArea)) : 'Grundriss'}>
     {sim && frame ? <>
-      <StudioMap sim={sim} selection={selection} choose={edit} position={frame} active={playing} heading={frame.h} metres={frame.s}/>
+      <StudioMap sim={sim} selection={selection} choose={edit} position={frame} active={playing} heading={frame.h} metres={frame.s}
+        charging={charging} done={done} busy={loading ? 'Route wird berechnet …' : undefined}/>
       <section className="rs-panel" aria-label="Reinigung planen">
         <div className="rs-scroll">
           <div className="rs-eyebrow"><i/>{running ? 'Simulierte Fahrt' : finished ? 'Demo beendet' : 'Saug- & Wischroboter'}</div>
@@ -167,7 +171,7 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
               {programs.map(([id,label,Icon]) => <button key={id} disabled={loading} aria-pressed={work === id} onClick={() => setWork(id)}><Icon/>{label}</button>)}
             </div>
           </div>}
-          <Rooms sim={sim} selection={selection} choose={edit} clear={clear}/>
+          <Rooms sim={sim} selection={selection} choose={edit} clear={clear} done={done}/>
         </div>
         <div className="rs-bottom">
           {error && <p role="alert">{error}</p>}
@@ -187,7 +191,18 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
           <p>Die Simulation steuert kein Gerät.</p>
         </div>
       </section>
-    </> : <div className="rs-empty" role="status">{error || 'Grundriss und Route werden berechnet …'}</div>}
+    </> : <div className="rs-empty" role={error ? 'alert' : 'status'}>
+      {error ? <>
+        <TriangleAlert aria-hidden/>
+        <strong>Die Karte lässt sich nicht berechnen</strong>
+        <p>{error}</p>
+        <button className="rs-primary" onClick={() => void calculate(previewPlan([], [], 'both'), false)}><RotateCcw/>Erneut versuchen</button>
+      </> : <>
+        <div className="rs-skeleton" aria-hidden><i/><i/><i/></div>
+        <strong>Karte wird vorbereitet</strong>
+        <p>Grundriss, Möbel und Route werden berechnet …</p>
+      </>}
+    </div>}
   </Shell>
 }
 
@@ -240,7 +255,8 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, ...na
     (a === 'home' ? !docked : a === 'pause' ? state.state === 'cleaning' : moving || state.state === 'paused'))
   const names = { start: 'Starten', stop: 'Stoppen', pause: 'Pausieren', home: 'Zur Station', locate: 'Finden' }
   return <Shell {...nav} live title={map.floor || 'Roboterkarte'} source={source + trail}>
-    <StudioMap sim={sim} map={map} selection={selection} choose={edit} position={position} active={moving}/>
+    <StudioMap sim={sim} map={map} selection={selection} choose={edit} position={position} active={moving}
+      charging={state?.state === 'charging'}/>
     <section className="rs-panel" aria-label="Gerätestatus">
       <div className="rs-scroll">
         <div className="rs-eyebrow"><i/>{caps?.name || caps?.model || 'Philips HomeRun'}</div>
@@ -269,5 +285,29 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, ...na
         <button className="rs-primary" disabled={busy || !state || (pending.kind === 'rooms' && (!canChoose || (pending.map.map_source === 'stored' && !confirmed)))} onClick={() => void send()}>Am Gerät ausführen</button>
       </>}
     </dialog>
+  </Shell>
+}
+
+/** Connected, but the bridge has no map yet (or is still fetching it). Same studio, no invented rooms. */
+export function LiveStudioEmpty({ state, caps, status, message, onReload, ...nav }: Navigation & {
+  state: HrState | null; caps: HrCaps | null; status: 'idle' | 'loading' | 'none' | 'error'; message?: string; onReload: () => void
+}) {
+  const loading = status === 'loading' || status === 'idle'
+  return <Shell {...nav} live title="Roboterkarte" source={loading ? 'Karte wird geladen' : 'Noch keine Karte'}>
+    <div className="rs-empty" role={loading ? 'status' : undefined}>
+      {loading ? <div className="rs-skeleton" aria-hidden><i/><i/><i/></div> : <MapIcon aria-hidden/>}
+      <strong>{loading ? 'Karte wird geladen' : 'Noch keine Karte'}</strong>
+      <p>{loading ? 'Räume, Wände und die letzte Fahrt kommen von der Bridge. Das dauert meist 10–20 Sekunden.'
+        : (message || 'Die Bridge hat noch keine gespeicherte Karte.') + ' Nach einer vollständigen Kartierfahrt erscheint sie hier.'}</p>
+      {!loading && <button className="rs-primary" onClick={onReload}><RotateCcw/>Neu laden</button>}
+    </div>
+    <section className="rs-panel" aria-label="Gerätestatus">
+      <div className="rs-scroll">
+        <div className="rs-eyebrow"><i/>{caps?.name || caps?.model || 'Philips HomeRun'}</div>
+        <h2>{state ? STATE_DE[state.state] ?? 'Status unbekannt' : 'Kein aktueller Status'}</h2>
+        <Stats battery={state?.battery ?? null} duration={state?.clean_time == null ? '—' : state.clean_time+' min'} floorArea={state?.clean_area == null ? '—' : area(state.clean_area)}/>
+      </div>
+      <div className="rs-bottom"><p>Bedienung ohne Karte findest du in der Gerätesteuerung.</p></div>
+    </section>
   </Shell>
 }

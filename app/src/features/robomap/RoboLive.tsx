@@ -26,7 +26,7 @@ import { robotFloor, IDENTITY } from './vectorize'
 import { RoboScene } from './RoboMapScene'
 import { DeviceAssistant } from './DeviceAssistant'
 import { LaserFloorMap } from './LaserFloorMap'
-import { LiveStudio } from './RobotStudio'
+import { LiveStudio, LiveStudioEmpty } from './RobotStudio'
 import { HomeRunWindow } from './HomeRunWindow'
 import { useRobo, newLive, type View, type Layers as LayerSet } from './store'
 import {
@@ -552,6 +552,10 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
     return <LiveStudio key={identity} sim={rsim} map={vmap} state={trusted ? st : null} caps={caps}
       cached={cached || !online} now={now} robotUrl={cfg.url}
       onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
+  }
+  if (studio && online && !rsim && !setup && !aligning && !remoteOpen && caps?.features?.includes('map') && mapStatus !== 'ok') {
+    return <LiveStudioEmpty state={trusted ? st : null} caps={caps} status={mapStatus} message={mapErr}
+      onReload={() => void loadMap(true)} onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
   }
   const flat = !!vmap?.map_source && mode === 'robot' && view === 'top'
   return (
