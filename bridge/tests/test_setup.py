@@ -53,5 +53,44 @@ class CloudDevices(unittest.TestCase):
             self.assertEqual(setup.cloud_devices({}), [])
 
 
+class Verify(unittest.TestCase):
+    CFG = {**CFG, "device_id": "robot123456"}
+
+    def client(self, token_error=None, detail=None):
+        class Fake:
+            def __init__(self, cfg):
+                pass
+
+            def _access_token(self):
+                if token_error:
+                    raise token_error
+                return "t"
+
+            def device_detail(self, device_id):
+                return detail
+        return Fake
+
+    def test_rejected_access_is_not_saved(self):
+        with mock.patch.object(tuya_cloud, "TuyaCloud", self.client(RuntimeError("Tuya token request failed (code 1004)"))):
+            device, problem, ok = setup.verify(self.CFG)
+        self.assertIsNone(device)
+        self.assertFalse(ok)
+        self.assertIn("1004", problem)
+
+    def test_access_ok_but_device_refused_reports_tuya_code(self):
+        refused = {"success": False, "code": 1106, "msg": "permission deny"}
+        with mock.patch.object(tuya_cloud, "TuyaCloud", self.client(detail=refused)):
+            device, problem, ok = setup.verify(self.CFG)
+        self.assertTrue(ok)
+        self.assertIn("1106", problem)
+        self.assertIn("permission deny", problem)
+
+    def test_vacuum_passes(self):
+        good = {"success": True, "result": {"id": "robot123456", "name": "Staubi", "category": "sd"}}
+        with mock.patch.object(tuya_cloud, "TuyaCloud", self.client(detail=good)):
+            device, problem, ok = setup.verify(self.CFG)
+        self.assertEqual((device["name"], problem, ok), ("Staubi", None, True))
+
+
 if __name__ == "__main__":
     unittest.main()

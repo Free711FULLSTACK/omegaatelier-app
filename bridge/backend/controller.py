@@ -961,6 +961,53 @@ def lan_reachable(cfg, timeout=1.5):
         return False
 
 
+def rediscover_ip(device_id):
+    """Current LAN address from the robot's own UDP broadcast. Opens no connection, sends no command."""
+    import contextlib, io
+    try:
+        import tinytuya
+        with contextlib.redirect_stdout(io.StringIO()):
+            found = tinytuya.find_device(dev_id=device_id)
+    except Exception:
+        return None
+    ip = found.get("ip") if isinstance(found, dict) else None
+    return ip if isinstance(ip, str) and ip else None
+
+
+def persist_ip(ip):
+    """Write a rediscovered address into the private files that already carry one (mode 0600)."""
+    for name in ("robot_secrets.json", "config.json"):
+        path = os.path.join(ROOT, name)
+        data = _load_json(path, None)
+        if not isinstance(data, dict) or "ip" not in data or data["ip"] == ip:
+            continue
+        data["ip"] = ip
+        tmp = path + ".tmp"
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        os.replace(tmp, path)
+
+
+def _hunt(controller, route):
+    """Look for the robot under a new address (home network, new DHCP lease). (Claude, Runde 16)"""
+    try:
+        ip = rediscover_ip(route["device_id"])
+        if ip and ip != route.get("ip") and lan_reachable({"ip": ip}):
+            persist_ip(ip)
+            route["ip"] = ip
+            controller._found_ip = ip
+    finally:
+        controller._hunting = False
+
+
+def _start_hunt(controller, route):
+    if not route.get("device_id") or getattr(controller, "_hunting", False):
+        return
+    controller._hunting = True
+    threading.Thread(target=_hunt, args=(controller, route), daemon=True).start()
+
+
 def make_controller():
     """Use local control, otherwise configured Tuya status, otherwise simulator.
 
@@ -997,7 +1044,8 @@ def make_controller():
             controller.connected = False
     controller.model = model
     # Only what reselect_due needs; keys and cloud secrets stay out of this object.
-    controller._route = {"ip": cfg.get("ip"), "lan_key": bool(cfg.get("local_key")),
+    controller._route = {"ip": cfg.get("ip"), "device_id": cfg.get("device_id"),
+                         "lan_key": bool(cfg.get("local_key")),
                          "pinned": prefer_cloud, "cloud": _cloud_ready(cfg)}
     controller._next_probe = time.time() + RESELECT_AFTER
     return controller
@@ -1018,7 +1066,12 @@ def reselect_due(controller, now=None):
         return False
     controller._next_probe = now + RESELECT_AFTER
     if getattr(controller, "fallback", None) == "lan_unreachable":
-        return lan_reachable(route)
+        if lan_reachable(route):
+            return True
+        # Stored address dead: the robot may sit at another one (home Wi-Fi vs.
+        # hotspot). Listen for its broadcast in the background, check next minute.
+        _start_hunt(controller, route)
+        return False
     if controller.source == "robot" and not controller.connected:
         return not lan_reachable(route)
     return False

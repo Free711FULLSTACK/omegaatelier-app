@@ -19,7 +19,7 @@ cd "$DIR"
 cmd="${1:-start}"
 case "$cmd" in
   start)   echo "→ http://localhost:8787  (Ctrl-C to stop)"; exec "$PY" backend/server.py ;;
-  setup)   [[ -x "$PY" ]] || "$DIR/tools/autostart.sh" install; exec "$PY" tools/setup.py ;;
+  setup)   shift; [[ -x "$PY" ]] || "$DIR/tools/autostart.sh" install; exec "$PY" tools/setup.py "$@" ;;
   autostart) shift; exec "$DIR/tools/autostart.sh" "${1:-status}" ;;
   test)    exec "$PY" -m unittest discover -s tests ;;
   gemini) exec "$PY" backend/gemini_assistant.py ;;

@@ -30,7 +30,15 @@ REGIONS = [
 ]
 
 
-def ask(label, current=""):
+# --quick: take every stored or default value and ask only for what is missing,
+# in practice the Access Secret. (Claude, Runde 16)
+QUICK = "--quick" in sys.argv
+
+
+def ask(label, current="", optional=False):
+    if QUICK and (current or optional):
+        print(f"  {label}: {current or '–'}")
+        return current
     shown = f" [{current}]" if current else ""
     value = input(f"  {label}{shown}: ").strip()
     return value or current
@@ -89,8 +97,10 @@ def choose_device(cfg, devices, listed):
     version = float(cfg.get("version") or 3.3)
     known_ip = "" if placeholder(cfg.get("ip")) or cfg.get("ip") == "192.168.1.50" else cfg["ip"]
     print("\n4/5  Gerät")
+    stored = None if placeholder(cfg.get("device_id")) else cfg["device_id"]
     if devices:
-        pick = ask("Nummer aus der WLAN-Suche, m = manuell", "1" if len(devices) == 1 else "")
+        same = next((i for i, d in enumerate(devices, 1) if d["gwId"] == stored), None)
+        pick = ask("Nummer aus der WLAN-Suche, m = manuell", str(same or (1 if len(devices) == 1 else "")))
         if pick.isdigit() and 1 <= int(pick) <= len(devices):
             d = devices[int(pick) - 1]
             return d["gwId"], d["ip"], float(d.get("version") or 3.3)
@@ -98,12 +108,13 @@ def choose_device(cfg, devices, listed):
         print("  Im Tuya-Projekt gefunden:")
         for i, (did, name) in enumerate(listed, 1):
             print(f"  [{i}] {name}  Geräte-ID …{did[-6:]}")
-        pick = ask("Nummer wählen, m = manuell", "1" if len(listed) == 1 else "")
+        same = next((i for i, (did, _) in enumerate(listed, 1) if did == stored), None)
+        pick = ask("Nummer wählen, m = manuell", str(same or (1 if len(listed) == 1 else "")))
         if pick.isdigit() and 1 <= int(pick) <= len(listed):
-            return listed[int(pick) - 1][0], ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip), version
+            return listed[int(pick) - 1][0], ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip, True), version
     print("  Geräte-ID steht in der Tuya IoT Platform unter Cloud → Projekt → Devices.")
-    did = ask("Geräte-ID", "" if placeholder(cfg.get("device_id")) else cfg["device_id"])
-    return did, ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip), version
+    did = ask("Geräte-ID", stored or "")
+    return did, ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip, True), version
 
 
 def choose_region(cloud):
@@ -120,6 +131,9 @@ def credentials(cloud):
     print("\n3/5  Zugang zum Tuya-Projekt (iot.tuya.com → Cloud → Projekt → Overview)")
     client_id = ask("Access ID", "" if placeholder(cloud.get("client_id")) else cloud["client_id"])
     stored = not placeholder(cloud.get("client_secret"))
+    if QUICK and stored:
+        print("  Access Secret: gespeichert")
+        return client_id, cloud["client_secret"]
     secret = getpass.getpass("  Access Secret (verdeckt" + (", Enter behält das gespeicherte" if stored else "") + "): ").strip()
     return client_id, secret or (cloud.get("client_secret") if stored else "")
 
@@ -136,18 +150,28 @@ def save(cfg):
 
 
 def verify(cfg):
+    """Returns (device, problem, access_ok). access_ok means Tuya accepted Access ID and Secret."""
     from tuya_cloud import TuyaCloud
     try:
-        detail = TuyaCloud(cfg).device_detail(cfg["device_id"])
+        client = TuyaCloud(cfg)
+        client._access_token()
+    except RuntimeError as e:
+        return None, f"Tuya lehnt Access ID oder Secret ab ({e}). Rechenzentrum und Kopie prüfen.", False
     except Exception:
-        return None, "Tuya ist nicht erreichbar. Internetverbindung prüfen."
+        return None, "Tuya ist nicht erreichbar. Internetverbindung prüfen.", False
+    try:
+        detail = client.device_detail(cfg["device_id"])
+    except Exception:
+        return None, "Tuya ist nicht erreichbar. Internetverbindung prüfen.", True
     if not detail.get("success"):
-        return None, ("Tuya kennt das Gerät in diesem Projekt nicht. Prüfe Access ID/Secret, Rechenzentrum "
-                      "und ob die Philips-/Smart-Life-App mit dem Projekt verknüpft ist (Devices → Link App Account).")
+        return None, (f"Zugang stimmt, aber Tuya gibt Staubi für dieses Projekt nicht frei "
+                      f"(Tuya-Code {detail.get('code', '?')}: {detail.get('msg', 'ohne Text')}). "
+                      "Prüfe unter Devices → Link App Account, ob das App-Konto mit Staubi verknüpft ist, "
+                      "und unter Service API, ob IoT Core aktiv ist."), True
     device = detail.get("result") or {}
     if device.get("category") not in (None, "sd"):
-        return None, "Diese Geräte-ID gehört zu keinem Saugroboter."
-    return device, None
+        return None, "Diese Geräte-ID gehört zu keinem Saugroboter.", True
+    return device, None, True
 
 
 def restart():
@@ -193,7 +217,10 @@ def main():
     cfg.pop("_note", None)
 
     print("\n5/5  Prüfen und speichern …")
-    device, problem = verify(cfg)
+    device, problem, access_ok = verify(cfg)
+    if problem and access_ok:
+        save(cfg)  # Tuya accepted the access; keep it so the Secret need not be pasted again
+        sys.exit("  ✗ " + problem + "\n  Zugang gespeichert. Danach erneut: ./homerun setup --quick")
     if problem:
         sys.exit("  ✗ " + problem + "\n  Nichts gespeichert.")
     save(cfg)

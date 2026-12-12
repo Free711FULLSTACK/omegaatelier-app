@@ -154,6 +154,37 @@ class Selection(unittest.TestCase):
         with mock.patch.object(c, "lan_reachable", return_value=False):
             self.assertFalse(c.reselect_due(home, now=now + 200))
 
+    def test_rediscovered_address_is_persisted_privately_and_triggers_lan(self):
+        self.full_config()
+        with mock.patch.object(c, "lan_reachable", return_value=False):
+            away = c.make_controller()
+        reachable = lambda cfg: cfg.get("ip") == "192.168.3.241"  # noqa: E731
+        with mock.patch.object(c, "rediscover_ip", return_value="192.168.3.241"), \
+                mock.patch.object(c, "lan_reachable", side_effect=reachable), \
+                mock.patch.object(c, "_start_hunt", side_effect=c._hunt):
+            self.assertFalse(c.reselect_due(away, now=time.time() + 61))  # hunts, stores
+            self.assertTrue(c.reselect_due(away, now=time.time() + 200))  # new address answers
+        for name in ("config.json", "robot_secrets.json"):
+            path = os.path.join(self.dir.name, name)
+            with open(path) as f:
+                self.assertEqual(json.load(f)["ip"], "192.168.3.241")
+            self.assertEqual(os.stat(path).st_mode & 0o777, 0o600)
+        with open(os.path.join(self.dir.name, "robot_secrets.json")) as f:
+            self.assertEqual(json.load(f)["local_key"], "k" * 16)  # nothing else touched
+
+    def test_hunt_ignores_unreachable_or_missing_devices(self):
+        self.full_config()
+        with mock.patch.object(c, "lan_reachable", return_value=False):
+            away = c.make_controller()
+        for found in (None, "192.168.3.99"):
+            with mock.patch.object(c, "rediscover_ip", return_value=found), \
+                    mock.patch.object(c, "lan_reachable", return_value=False):
+                c._hunt(away, away._route)
+        self.assertEqual(away._route["ip"], "192.0.2.10")
+        self.assertFalse(away._hunting)
+        with open(os.path.join(self.dir.name, "config.json")) as f:
+            self.assertEqual(json.load(f)["ip"], "192.0.2.10")
+
     def test_lan_probe_without_ip_is_false(self):
         self.assertFalse(c.lan_reachable({}))
         self.assertFalse(c.lan_reachable({"ip": ""}))
