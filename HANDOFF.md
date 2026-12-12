@@ -42,9 +42,14 @@ verify:homerun grün) und unverändert gesichert:
   used up“. Nico muss die IoT-Core-Testphase verlängern (Cloud → Cloud Services →
   IoT Core → View Details → Extend Trial Period). Danach `./homerun setup --quick`:
   Secret ist gespeichert, holt den lokalen Schlüssel.
-- Wahrscheinliche Ursache: Der alte Autostart (seit 6.12.) fragte im Cloud-Modus
-  alle 15 s, rund um die Uhr, bei Tuya an. Jetzt gedrosselt (`poll_delay`):
-  15 s nur, wenn Staubi fährt und jemand zusieht, sonst 60 s, ohne Zuschauer 300 s.
+- Ursache laut Tuya-Usage (Dezember, Stand 10.12.): 51.200 API-Aufrufe bei 30.000
+  pro Monat erlaubt. Die Statusabfrage alle 15 s rund um die Uhr (30.019) und je ein
+  neuer Tuya-Login pro Kartenabruf (8.872 Token-Abrufe) waren die Hauptverbraucher.
+  Behoben: ein gemeinsamer Tuya-Client in `stored_map`, Karte 5 min im Cache (15 s
+  nur in Fahrt), Status 15 s nur in Fahrt mit Zuschauer, sonst 60 s, ohne Zuschauer
+  15 min (etwa 200 Aufrufe am Tag). Bei Tuya-Code 28841004/28841002 pausiert die
+  Bridge eine Stunde und meldet `error: tuya_quota` bzw. `tuya_expired`.
+- IoT Core läuft bis 29.12.2026, Verlängerung vorher beantragen.
 - Staubi hängt gerade im iPhone-Hotspot (172.20.10.12, Tuya 3.3). Der Mac sieht
   seinen Broadcast, erreicht aber Port 6668 nicht (Hotspot isoliert die Geräte).
   Zu Hause findet die Bridge die neue Adresse selbst (`_hunt`, UDP-Broadcast).
