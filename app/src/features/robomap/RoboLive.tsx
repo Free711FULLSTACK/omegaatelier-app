@@ -782,7 +782,8 @@ function LiveHud(p: HudProps) {
             <Tile icon={<Timer size={15} />} label="Zeit" value={st?.clean_time != null ? de0(st.clean_time) : '—'} sub="min" />
             <Tile icon={<Layers size={15} />} label="Fläche" value={st?.clean_area != null ? de0(st.clean_area) : '—'} sub="m²" />
             <Tile icon={<Activity size={15} />} label="Modus" value={st?.mode ? levelDe(st.mode) : '—'} />
-            <Tile icon={<RadarIcon size={15} />} label="Quelle" value={st?.source === 'sim' ? 'Simulator' : st?.source === 'cloud' ? 'Cloud' : 'Lokal'} />
+            <Tile icon={<RadarIcon size={15} />} label="Quelle" value={st?.source === 'sim' ? 'Simulator' : st?.source === 'cloud' ? 'Cloud' : 'Lokal'}
+              sub={st?.source === 'cloud' && p.caps?.fallback === 'lan_unreachable' ? 'unterwegs' : undefined} />
             <Tile icon={<TriangleAlert size={15} />} label="Störung" value={st?.fault == null ? '—' : st.fault ? `#${st.fault}` : 'keine'} tone={st?.fault ? 'warn' : 'ok'} />
           </section>
           {(fanLevels.length > 0 || waterLevels.length > 0) && <section className="rm-panel rm-levels">
@@ -828,8 +829,10 @@ function LiveHud(p: HudProps) {
       )}
       {online && p.caps?.profile && !has('map') && !p.setupOpen && (
         <section className="rm-panel rm-ask">
-          <h2>{p.caps.profile === 'sim' ? 'Simulator verbunden' : p.caps.profile === 'cloud' ? 'Tuya-Status verbunden' : name}</h2>
-          <p>{p.caps.profile === 'sim' ? 'Der Simulator liefert Statusdaten und simuliert die Bedienung. Eine Gerätekarte ist erst mit einem unterstützten Roboter verfügbar.' : p.caps.profile === 'cloud' ? 'Status und Akku werden über Tuya angezeigt. Die Kartenfunktion ist für diese Bridge deaktiviert.' : 'Für dieses Modell liefert die Bridge keine Karte. Verfügbare Statuswerte und Befehle erscheinen in der Geräteansicht.'}</p>
+          <h2>{p.caps.profile === 'sim' ? 'Simulator verbunden' : p.caps.profile === 'cloud' ? (p.caps.fallback === 'lan_unreachable' ? 'Unterwegs · Tuya-Status' : 'Tuya-Status verbunden') : name}</h2>
+          <p>{p.caps.profile === 'sim' ? 'Der Simulator liefert Statusdaten und simuliert die Bedienung. Für deinen echten Staubi am Mac im Ordner bridge „Staubi einrichten“ doppelklicken.'
+            : p.caps.profile === 'cloud' && p.caps.fallback === 'lan_unreachable' ? 'Staubi ist gerade nicht im WLAN dieses Macs. Status und Akku kommen über die Tuya-Cloud, nur lesend. Zu Hause wechselt die Bridge von selbst auf die lokale Steuerung.'
+            : p.caps.profile === 'cloud' ? 'Status und Akku werden über Tuya angezeigt. Die Kartenfunktion ist für diese Bridge deaktiviert.' : 'Für dieses Modell liefert die Bridge keine Karte. Verfügbare Statuswerte und Befehle erscheinen in der Geräteansicht.'}</p>
         </section>
       )}
       {online && has('map') && !sim && (p.mapStatus === 'none' || p.mapStatus === 'error' || p.mapStatus === 'loading') && (
@@ -998,8 +1001,8 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
       {isMac && <div className="rm-oneclick">
         <button className="rm-btn rm-oneclick-btn" type="button" onClick={connectOneClick} disabled={oneClick === 'starting'}>
           <PlugZap size={16} />{oneClick === 'idle' ? 'Mac-Helfer starten' : oneClick === 'starting' ? 'Starte Bridge …' : 'Erneut versuchen'}</button>
-        <small>{oneClick === 'waiting' ? 'Keine Antwort. Ist der Helfer „OMEGA Robo verbinden“ auf diesem Mac eingerichtet? Protokoll: ~/Library/Logs/omega-robo-verbinden.log'
-          : 'Optional, wenn „OMEGA Robo verbinden“ installiert ist. Öffnet die Bridge im Terminal.'}</small>
+        <small>{oneClick === 'waiting' ? 'Keine Antwort. Ist der Helfer „OMEGA Robo verbinden“ auf diesem Mac eingerichtet (bridge/tools/install-helper.sh)? Protokoll: ~/Library/Logs/omega-robo-verbinden.log'
+          : 'Startet die Bridge auf diesem Mac im Hintergrund und meldet, ob Staubi verbunden ist.'}</small>
       </div>}
       <form onSubmit={e => { e.preventDefault(); const target = targetConfig(); if (target) onApply(target) }}>
         <label><span>Adresse der Bridge</span><input value={url} autoFocus onChange={e => { setUrl(e.target.value); setInvalid(false); setToken('') }} placeholder={DEFAULT_URL} spellCheck={false} autoCapitalize="off" autoCorrect="off" inputMode="url" /></label>
@@ -1010,13 +1013,21 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
       </form>
       <p className="rm-setup-note">Im selben WLAN nutzt du am Smartphone die Adresse des Macs. Gib Port 8787 nicht öffentlich frei.</p>
       <details>
-        <summary>Philips-Modell am Mac einrichten</summary>
+        <summary>Staubi am Mac einrichten</summary>
+        <ol>
+          <li>Im Projektordner <code>bridge</code> die Datei <b>Staubi einrichten</b> doppelklicken.</li>
+          <li>Der Assistent sucht Staubi im WLAN und fragt nach Access ID und Access Secret deines Tuya-Projekts (iot.tuya.com → Cloud → Projekt). Das Secret bleibt auf dem Mac.</li>
+          <li>Fertig. Die Bridge startet ab jetzt bei jedem Login. Zu Hause steuert sie Staubi lokal, unterwegs zeigt sie den Status über die Cloud.</li>
+        </ol>
+      </details>
+      <details>
+        <summary>Für Fortgeschrittene</summary>
         <ol>
           <li>Im lokalen Bridge-Ordner die <code>config.json</code> öffnen. Unter <code>model</code> die genaue Modellnummer vom Typenschild eintragen, einschließlich der Variante hinter dem Schrägstrich.</li>
           <li>Für einen per Tuya erreichbaren Roboter das bestehende Gerätekonto mit dem Tuya-Projekt verknüpfen. Der QR-Dialog nennt Smart Life. Ob sich ein Konto der Philips HomeRun-App damit verknüpfen lässt, ist offen.</li>
           <li>Sobald der Roboter im Projekt erscheint, Geräte-ID und Tuya-Zugangsdaten in die lokale <code>config.json</code> eintragen. Ohne lokalen Schlüssel zeigt OmegaAtelier dann den Tuya-Status als lesende Ansicht. Für lokale Steuerung zusätzlich die IP eintragen und <code>./homerun key</code> ausführen.</li>
           <li>In die <code>config.json</code> zusätzlich: <code>{snippet}</code> <button type="button" className="rm-copy" onClick={() => { void navigator.clipboard?.writeText(snippet).then(() => setCopied(true)) }}>{copied ? 'kopiert' : 'kopieren'}</button></li>
-          <li>Im Ordner <code>bridge</code> startet <code>./homerun start</code> den Server auf Port 8787. Für Cloud-Karten des XU7100 muss <code>cloud_map_enabled</code> aktiviert sein.</li>
+          <li>Im Ordner <code>bridge</code> startet <code>./homerun start</code> den Server auf Port 8787, <code>./homerun autostart install</code> bei jedem Login. Für Cloud-Karten des XU7100 muss <code>cloud_map_enabled</code> aktiviert sein.</li>
         </ol>
         <p className="rm-setup-note">Wenn OmegaAtelier und Bridge direkt auf demselben Mac laufen, kann <code>http://localhost:8787</code> funktionieren. Für Smartphone-Tests im WLAN muss die Vorschau vom Mac und die Bridge über die Mac-LAN-Adresse erreichbar sein; die erlaubte Seitenadresse in <code>cors_origins</code> muss exakt zur Vorschau passen.</p>
         <p className="rm-setup-note">Ohne <code>local_key</code> und ohne vollständige Tuya-Zugangsdaten startet der Simulator. Die Tuya-Zugangsdaten bleiben auf dem Mac. Für Cloud-Raumaufträge braucht die Bridge die Gerätefreigabe <code>room_target</code>.</p>

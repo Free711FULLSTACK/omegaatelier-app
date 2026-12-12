@@ -28,7 +28,7 @@ export interface HrState {
   last_update?: number
 }
 
-export interface HrCaps { gemini_ready?: boolean; profile?: 'xu7100' | 'generic' | 'cloud' | 'sim'; model?: string; name?: string | null; schema?: string; fan_levels?: string[]; water_levels?: string[]; remote_directions?: HrDirection[]; modes?: string[]; features?: string[] }
+export interface HrCaps { gemini_ready?: boolean; profile?: 'xu7100' | 'generic' | 'cloud' | 'sim'; fallback?: 'lan_unreachable' | null; model?: string; name?: string | null; schema?: string; fan_levels?: string[]; water_levels?: string[]; remote_directions?: HrDirection[]; modes?: string[]; features?: string[] }
 
 export type HrFeature = 'start' | 'pause' | 'stop' | 'home' | 'locate' | 'fan' | 'water' | 'remote' | 'rooms' | 'zones' | 'goto' | 'map' | 'mapping' | 'floors' | 'diagnostics' | 'runs'
 /** Aufgezeichnete Fahrt (Reinigungsaufzeichnung der Tuya-Cloud) */

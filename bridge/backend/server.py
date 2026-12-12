@@ -222,6 +222,8 @@ def api_assistant_status():
 @app.get("/api/capabilities")
 def api_capabilities():
     capabilities = controller.capabilities()
+    if controller.fallback:
+        capabilities["fallback"] = controller.fallback
     if controller.profile == "cloud" and "assistant" in capabilities.get("features", []):
         from gemini_assistant import api_key
         capabilities["gemini_ready"] = bool(api_key())
