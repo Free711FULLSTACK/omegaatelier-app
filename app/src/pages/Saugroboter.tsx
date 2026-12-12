@@ -1,15 +1,14 @@
-/** Desktop preview uses the personal floor for both simulator and live views.
- * Explicit plan links can still select a browser draft or the bungalow example.
- */
-import { useEffect, useMemo, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+/** Personal desktop files require an explicit plan link, regardless of the local preview port. */
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { TEMPLATES } from '@/data/templates'
 import type { Floor, PlanDocument } from '@/types'
-import { RoboMapView } from '@/features/robomap/RoboMapView'
+import { DemoStudio } from '@/features/robomap/RobotStudio'
 import { localDrafts } from '@/atelier/drafts'
 import { computeRoboSim } from '@/features/robomap/compute'
 
 const OWN_KEY = 'omega.robomap.wohnung'
+const Detail = lazy(() => import('@/features/robomap/RoboMapView').then(m => ({ default: m.RoboMapView })))
 
 function current(): { floor: Floor; title: string } | null {
   try {
@@ -44,7 +43,7 @@ function pick(q: string | null): { floor: Floor; title: string; own: Floor | nul
   importFromHash()
   const cur = current(), mine = own()
   if (cur && q === 'aktuell') return { ...cur, own: cur.floor }
-  if (mine && q !== 'bungalow') return { floor: mine, title: (mine as Floor & { name?: string }).name || 'Wohnung Nico', own: mine }
+  if (mine && q !== 'bungalow') return { floor: mine, title: mine.name || 'Meine Wohnung', own: mine }
   const doc = TEMPLATES.find((t) => t.id === 'house-bungalow')!.build()
   const floor = { ...doc.floors[0], id: 'bungalow-142-eg' }
   return { floor, title: doc.title, own: q === 'bungalow' ? floor : null }
@@ -73,14 +72,23 @@ function withRobo(floor: Floor, from: Floor & RoboExtrasCarrier): Floor {
 export function SaugroboterPage() {
   const go = useNavigate()
   const route = useLocation()
+  return <RobotRoute key={route.key} close={() => (window.history.state?.idx > 0 ? go(-1) : go('/'))}/>
+}
+
+function RobotRoute({ close }: { close: () => void }) {
+  const route = useLocation()
+  const [mode, setMode] = useState<'overview' | 'detail' | 'connect' | 'live'>(() => {
+    const query = new URLSearchParams(route.search)
+    if (query.has('live')) return 'live'
+    return query.has('at') || query.get('ansicht') === 'details' ? 'detail' : 'overview'
+  })
   const plan = new URLSearchParams(route.search).get('plan')
   const entwurf = new URLSearchParams(route.search).get('entwurf')
   const fromDraft = useMemo(() => draftFloor(entwurf), [entwurf, route.key])
-  const imported = useMemo(() => /^#plan=/.test(location.hash), [route.key])
   const { floor, title, own: mine } = useMemo(() => pick(plan), [plan, route.key])
   const loopback = ['localhost', '127.0.0.1'].includes(location.hostname)
   const desktopDraft = entwurf === 'desktop-wohnung' || entwurf === 'desktop-wohnung-laser'
-  const useDesktopFile = !fromDraft && loopback && (entwurf ? desktopDraft : plan === 'wohnung' || (!plan && !imported && location.port === '4174'))
+  const useDesktopFile = !fromDraft && loopback && (entwurf ? desktopDraft : plan === 'wohnung')
   const file = useDesktopFile ? (entwurf === 'desktop-wohnung-laser' ? '/__local/wohnung-laser.json' : '/__local/wohnung.json') : null
   const [loaded, setLoaded] = useState<{ file: string; floor: Floor | null } | null>(null)
   useEffect(() => {
@@ -95,10 +103,23 @@ export function SaugroboterPage() {
     }).catch(() => { if (!ac.signal.aborted) setLoaded({ file, floor: null }) })
     return () => ac.abort()
   }, [file, entwurf])
-  if (file && loaded?.file !== file) return <main role="status">Wohnung wird geladen …</main>
-  if (file && !loaded?.floor) return <main role="status">Die lokale Wohnungsdatei fehlt.</main>
-  if (plan === 'aktuell' && !current()) return <main role="status">In diesem Browser ist kein aktueller Entwurf gespeichert.</main>
-  if (entwurf && !fromDraft && !file) return <main role="status">Der Entwurf „{entwurf}“ ist in diesem Browser nicht gespeichert.</main>
+  if (file && loaded?.file !== file) return <main className="rs-studio"><div className="rs-empty" role="status">Wohnung wird geladen …</div></main>
+  const problem = file && !loaded?.floor ? 'Die lokale Wohnungsdatei fehlt.'
+    : plan === 'aktuell' && !current() ? 'In diesem Browser ist kein aktueller Entwurf gespeichert.'
+    : entwurf && !fromDraft && !file ? 'Dieser Entwurf ist in diesem Browser nicht gespeichert.' : ''
+  if (problem) return <main className="rs-studio">
+    <div className="rs-empty" role="status">
+      <h2>Grundriss nicht verfügbar</h2>
+      <p>{problem}</p>
+      <Link to="/saugroboter?plan=bungalow" replace>Demo-Grundriss öffnen</Link>
+      <button onClick={close}>Zurück</button>
+    </div>
+  </main>
   const personal = fromDraft ?? (file ? loaded?.floor : null)
-  return <RoboMapView key={personal?.id ?? floor.id} floor={personal ?? floor} title={personal?.name ?? title} ownPlan={personal ?? mine} compute={computeRoboSim} onClose={() => (window.history.length > 1 ? go(-1) : go('/'))} />
+  const props = { floor: personal ?? floor, title: personal?.name ?? title }
+  if (mode === 'overview') return <DemoStudio {...props} onSwitch={() => setMode('connect')} onDetails={() => setMode('detail')} onClose={close}/>
+  return <Suspense fallback={<main className="rs-studio"><div className="rs-empty" role="status">Roboteransicht wird geladen …</div></main>}>
+    <Detail {...props} ownPlan={personal ?? mine} compute={computeRoboSim} live={mode !== 'detail'} setupFirst={mode === 'connect'}
+      onOverview={() => setMode('overview')} onClose={mode === 'live' ? close : () => setMode('overview')} />
+  </Suspense>
 }

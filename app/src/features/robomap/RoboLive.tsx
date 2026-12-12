@@ -26,6 +26,7 @@ import { robotFloor, IDENTITY } from './vectorize'
 import { RoboScene } from './RoboMapScene'
 import { DeviceAssistant } from './DeviceAssistant'
 import { LaserFloorMap } from './LaserFloorMap'
+import { LiveStudio } from './RobotStudio'
 import { HomeRunWindow } from './HomeRunWindow'
 import { useRobo, newLive, type View, type Layers as LayerSet } from './store'
 import {
@@ -65,6 +66,7 @@ const statusClass = (s: HrState | null, link: Link) => link !== 'online' ? 'off'
 
 export interface RoboLiveProps {
   title: string; onClose?: () => void; onSimulation?: () => void
+  setupFirst?: boolean
   /** Eigener Grundriss: Live-Daten werden darauf ausgerichtet und dargestellt */
   plan?: Floor | null
   compute?: (floor: Floor, title: string) => Promise<RoboSim>
@@ -82,6 +84,10 @@ export function RoboLiveView(props: RoboLiveProps) {
     setCfg(c)
     setConnection(n => n + 1)
   }
+  // Entering setup from the simulation must not contact a LAN device before confirmation.
+  if (props.setupFirst && !connection) return <div className="rm-root rm-liveroot rs-pairing">
+    <Setup cfg={cfg} err={null} link="offline" onApply={applyCfg} onClose={props.onSimulation}/>
+  </div>
   return <RoboConnection key={connection} {...props} cfg={cfg} applyCfg={applyCfg} />
 }
 
@@ -105,6 +111,9 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
   const [floors, setFloors] = useState<{ list: HrFloor[]; selected: string | number | null }>({ list: [], selected: null })
   const [diag, setDiag] = useState<HrDiagnostics | null>(null)
   const [mapStatus, setMapStatus] = useState<MapStatus>('idle')
+  const [cached, setCached] = useState(true)
+  const [studio, setStudio] = useState(() => location.pathname === '/saugroboter' && !query.has('zone') &&
+    !query.has('remote') && !query.has('ansicht') && !query.has('at'))
   const [mapErr, setMapErr] = useState('')
   const [vmap, setVmap] = useState<HrVectorMap | null>(null)
   const [rsim, setSim] = useState<RoboSim | null>(null)
@@ -133,7 +142,6 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
   const mapRequest = useRef(0)
   /** Runde 18: Karte anwenden — frisch aus der Cloud oder sofort aus dem Gerätespeicher. */
   const applyMap = useCallback((v: HrVectorMap, cached: boolean) => {
-    setVmap(v)
     const input = toLiveInput(v)
     if (input.key !== simKey.current && (!apartmentView || v.route_info?.live)) {
       const s = buildLiveSim(input, title)
@@ -142,12 +150,12 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
       setSim(s)
       addLog({ kind: 'map', title: cached ? 'Letzte Karte angezeigt · wird aktualisiert' : v.route_info?.points ? 'Karte & Route geladen' : 'Karte geladen', detail: `${s.rooms.length} Räume · ${de1(s.totalArea)} m²${v.floor ? ' · ' + v.floor : ''}` })
     }
-    setMapStatus('ok'); setMapErr('')
+    setVmap(v); setCached(cached); setMapStatus('ok'); setMapErr('')
   }, [title, live, addLog, apartmentView])
   const cacheKey = 'map:' + cfg.url
   useEffect(() => {
     let alive = true
-    void readCachedMap(cacheKey).then((v) => { if (alive && v && !simKey.current) applyMap(v, true) })
+    void readCachedMap(cacheKey).then((v) => { if (alive && v && !simKey.current) applyMap(v, true) }).catch(() => { /* Wait for a valid bridge response. */ })
     return () => { alive = false }
   }, [cacheKey, applyMap])
   const loadMap = useCallback(async (force = false) => {
@@ -162,6 +170,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
     } catch (e) {
       if (request !== mapRequest.current) return null
       const he = e as HrError
+      setCached(true)
       if (he.kind === 'network' || he.kind === 'auth') return null
       setMapStatus(he.kind === 'nomap' ? 'none' : 'error'); setMapErr(he.message)
       return null
@@ -185,14 +194,14 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
   const rsimRef = useRef<RoboSim | null>(null)
   rsimRef.current = rsim
   const autoFloor = useMemo(() => {
-    if (ownPlan || !mapSig || !rsimRef.current?.live) return null
+    if (studio || ownPlan || !mapSig || !rsimRef.current?.live) return null
     try { return robotFloor(rsimRef.current, vmap?.floor || 'Aus Roboterkarte') } catch { return null }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ownPlan, mapSig, !!rsim])
+  }, [studio, ownPlan, mapSig, !!rsim])
   const plan = ownPlan ?? autoFloor
 
   // The apartment renderer reads the design directly. A fresh trail also needs a laser-to-plan fit.
-  const needsAlignment = !apartmentView || !!vmap?.route_info?.live
+  const needsAlignment = apartmentView ? !!vmap?.route_info?.live : !studio
   /* ── Grundriss: Geometrie einmal rechnen ── */
   useEffect(() => {
     if (!needsAlignment || !plan?.rooms?.length) { setPsim(null); return }
@@ -202,7 +211,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
     return () => { alive = false }
   }, [plan, compute, title, needsAlignment])
   const pf = useMemo(() => (psim ? planField(psim) : null), [psim])
-  const smp = useMemo(() => (rsim?.live ? robotSamples(rsim) : null), [rsim])
+  const smp = useMemo(() => (needsAlignment && rsim?.live ? robotSamples(rsim) : null), [needsAlignment, rsim])
   const akey = useMemo(() => (!plan || !vmap ? '' : ownPlan ? `${planKey(plan)}|${[vmap.floor_id ?? '', vmap.map_id ?? '', vmap.width, vmap.height].join(':')}` : `auto|${mapSig}`), [plan, ownPlan, vmap, mapSig])
 
   /* ── Ausrichtung: gemerkt oder automatisch ── */
@@ -537,6 +546,12 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
       onFan={l => void run('Saugstärke', () => hr.fan(l), 'Saugstufe gesendet.')} /></Suspense>
       {setup && <div className="rm-root rm-liveroot"><Setup cfg={cfg} err={err} link={link} onApply={applyCfg} onClose={() => setSetup(false)} /></div>}</>
   }
+  if (studio && rsim && vmap && !setup && !aligning && !remoteOpen) {
+    const identity = JSON.stringify([vmap.layout_revision, vmap.floor_id, vmap.floor, vmap.map_id, vmap.map_source, vmap.rooms.map(r => [r.id, r.name])])
+    return <LiveStudio key={identity} sim={rsim} map={vmap} state={trusted ? st : null} caps={caps}
+      cached={cached || !online} now={now} robotUrl={cfg.url}
+      onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
+  }
   const flat = !!vmap?.map_source && mode === 'robot' && view === 'top'
   return (
     <div className={'rm-root rm-liveroot' + (aligning ? ' rm-aligning' : '')}>
@@ -561,6 +576,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
         onMode={(m) => { if (m === 'plan' && !planReady) { if (!alignBusy) openAlign(); return } setMode(m) }} onAlign={openAlign} floors={floors} diag={diag} log={log} link={link} err={err} busy={busy}
         title={title} cfg={cfg} mapStatus={mapStatus} mapErr={mapErr} passes={passes} setPasses={setPasses}
         onClose={onClose} onSimulation={onSimulation} onSetup={() => setSetup(true)} onReplay={replay}
+        onStudio={!studio && rsim && vmap && location.pathname === '/saugroboter' ? () => { setRemoteOpen(false); setStudio(true) } : undefined}
         onCmd={(a) => {
           const L: Record<string, string> = { start: st?.state === 'paused' ? 'Fortsetzen' : 'Start', pause: 'Pause', stop: 'Stopp', home: 'Zur Station', locate: 'Roboter finden' }
           void run(L[a], () => hr.command(a))
@@ -617,6 +633,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
    ══════════════════════════════════════════════════════════════════════ */
 interface HudProps {
   assistant: ReactNode
+  onStudio?: () => void
   sim: RoboSim | null; vmap: HrVectorMap | null; st: HrState | null; caps: HrCaps | null; capsError: boolean; setupOpen: boolean
   floors: { list: HrFloor[]; selected: string | number | null }; diag: HrDiagnostics | null; log: LogItem[]
   link: Link; err: HrError | null; busy: string | null; title: string; cfg: HrConfig; mapStatus: MapStatus; mapErr: string
@@ -676,6 +693,7 @@ function LiveHud(p: HudProps) {
           ? <div className="rm-seg rm-modes" role="group" aria-label="Modus"><button onClick={p.onSimulation}>Simulation</button><button aria-pressed>Live</button></div>
           : <span />}
         <div className="rm-top-r">
+          {p.onStudio && <button className="rm-x" title="Roboterkarte" aria-label="Roboterkarte" onClick={p.onStudio}><MapIcon size={17}/></button>}
           {p.assistant}
           {p.map.own && location.pathname === '/saugroboter' && <a className="rm-wohnung-link" href={'?' + apartmentQuery}>Wohnung</a>}
           <HomeRunWindow />
@@ -945,6 +963,14 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
   const origin = typeof location !== 'undefined' ? location.origin : 'https://omegaatelier.pages.dev'
   const snippet = `"cors_origins": ["${origin}"]`
   const [copied, setCopied] = useState(false)
+  const [invalid, setInvalid] = useState(false)
+  const targetConfig = () => {
+    try {
+      const u = new URL(url.trim() || DEFAULT_URL)
+      if (!['http:', 'https:'].includes(u.protocol) || u.username || u.password || u.search || u.hash) throw new Error()
+      return { url: u.href.replace(/\/+$/, ''), token: token.trim() || undefined }
+    } catch { setInvalid(true); return null }
+  }
   // Ein Klick am Mac: der Helfer „OMEGA Robo verbinden“ (URL omegarobo://) startet die Bridge im Terminal,
   // danach versucht die Seite mehrmals neu zu verbinden
   const isMac = typeof navigator !== 'undefined' && /Mac/i.test(navigator.platform || navigator.userAgent) && !/iPhone|iPad/i.test(navigator.userAgent)
@@ -952,33 +978,36 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
   const connectOneClick = () => {
+    const target = targetConfig()
+    if (!target) return
     setOneClick('starting')
     window.location.href = 'omegarobo://verbinden'
-    const target = { url: url.trim() || DEFAULT_URL, token: token.trim() || undefined }
     timers.current = [3500, 8000, 14000, 22000, 32000].map((ms, i, all) => setTimeout(() => {
       onApply(target)
       if (i === all.length - 1) setOneClick('waiting')
     }, ms))
   }
   return (
-    <section className="rm-panel rm-setup" role="dialog" aria-label="Roboter verbinden">
+    <section className="rm-panel rm-setup" role="dialog" aria-label="Roboter verbinden"
+      onKeyDown={e => { if (e.key === 'Escape' && onClose) { e.stopPropagation(); onClose() } }}>
       {onClose && <button className="rm-x small" aria-label="Schließen" onClick={onClose}><X size={15} /></button>}
       <span className="rm-ok"><PlugZap size={20} /></span>
       <h2>Philips-Saugroboter verbinden</h2>
-      <p>Verbinde die lokale Bridge mit OmegaAtelier. Die Steuerung des HomeRun XU7100 ist im Bridge-Projekt erprobt. Weitere Philips-Modelle benötigen einen kompatiblen Tuya-Zugang. Die Bridge meldet die jeweils verfügbaren Funktionen.</p>
+      <p>Gib die Adresse deiner HomeRun-Bridge ein. Sie liefert die Karte und meldet, welche Funktionen dein Roboter unterstützt.</p>
       {isMac && <div className="rm-oneclick">
-        <button className="rm-btn rm-oneclick-btn" type="button" onClick={connectOneClick} disabled={oneClick === 'starting' && link === 'connecting'}>
-          <PlugZap size={16} />{oneClick === 'idle' ? 'Mit einem Klick verbinden' : oneClick === 'starting' ? 'Starte Staubi-Bridge …' : 'Erneut versuchen'}</button>
+        <button className="rm-btn rm-oneclick-btn" type="button" onClick={connectOneClick} disabled={oneClick === 'starting'}>
+          <PlugZap size={16} />{oneClick === 'idle' ? 'Mac-Helfer starten' : oneClick === 'starting' ? 'Starte Bridge …' : 'Erneut versuchen'}</button>
         <small>{oneClick === 'waiting' ? 'Keine Antwort. Ist der Helfer „OMEGA Robo verbinden“ auf diesem Mac eingerichtet? Protokoll: ~/Library/Logs/omega-robo-verbinden.log'
-          : 'Startet auf diesem Mac die Bridge im Terminal und verbindet sich. Beim ersten Mal fragt der Browser, ob „OMEGA Robo verbinden“ geöffnet werden darf.'}</small>
+          : 'Optional, wenn „OMEGA Robo verbinden“ installiert ist. Öffnet die Bridge im Terminal.'}</small>
       </div>}
-      <form onSubmit={(e) => { e.preventDefault(); onApply({ url: url.trim() || DEFAULT_URL, token: token.trim() || undefined }) }}>
-        <label><span>Adresse des Servers</span><input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={DEFAULT_URL} spellCheck={false} autoCapitalize="off" autoCorrect="off" inputMode="url" /></label>
-        <label><span>Token <small>auf diesem Mac leer lassen</small></span><input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off" placeholder="Nur für Fernzugriff: Datei api_token" /></label>
+      <form onSubmit={e => { e.preventDefault(); const target = targetConfig(); if (target) onApply(target) }}>
+        <label><span>Adresse der Bridge</span><input value={url} autoFocus onChange={e => { setUrl(e.target.value); setInvalid(false); setToken('') }} placeholder={DEFAULT_URL} spellCheck={false} autoCapitalize="off" autoCorrect="off" inputMode="url" /></label>
+        <label><span>Token <small>optional, wird in diesem Browser gespeichert</small></span><input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off" placeholder="Auf demselben Mac meist leer lassen" /></label>
+        {invalid && <p className="rm-setup-err" role="alert">Gib eine HTTP- oder HTTPS-Adresse ohne Zugangsdaten und ohne Suchparameter ein.</p>}
         {err && link !== 'online' && <p className="rm-setup-err"><TriangleAlert size={14} />{err.message}</p>}
         <div className="rm-row"><button className="rm-btn" type="submit"><PlugZap size={15} />{link === 'connecting' ? 'Verbinde …' : 'Verbinden'}</button></div>
       </form>
-      <p className="rm-setup-note">Wichtig: Auf dem iPhone bedeutet <code>localhost</code> das iPhone, nicht den Mac mit der Bridge. Im 5G-Netz erreichst du deinen Heimserver nicht. Auch eine unverschlüsselte HTTP-Bridge kann von dieser veröffentlichten HTTPS-Seite blockiert werden. Für einen lokalen Test öffne die Vorschau über die Mac-Adresse im selben WLAN. Für den Fernzugriff brauchst du einen privaten, TLS-gesicherten Tunnel mit Token; Port 8787 nicht ungeschützt ins Internet freigeben.</p>
+      <p className="rm-setup-note">Im selben WLAN nutzt du am Smartphone die Adresse des Macs. Gib Port 8787 nicht öffentlich frei.</p>
       <details>
         <summary>Philips-Modell am Mac einrichten</summary>
         <ol>
@@ -986,10 +1015,10 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
           <li>Für einen per Tuya erreichbaren Roboter das bestehende Gerätekonto mit dem Tuya-Projekt verknüpfen. Der QR-Dialog nennt Smart Life. Ob sich ein Konto der Philips HomeRun-App damit verknüpfen lässt, ist offen.</li>
           <li>Sobald der Roboter im Projekt erscheint, Geräte-ID und Tuya-Zugangsdaten in die lokale <code>config.json</code> eintragen. Ohne lokalen Schlüssel zeigt OmegaAtelier dann den Tuya-Status als lesende Ansicht. Für lokale Steuerung zusätzlich die IP eintragen und <code>./homerun key</code> ausführen.</li>
           <li>In die <code>config.json</code> zusätzlich: <code>{snippet}</code> <button type="button" className="rm-copy" onClick={() => { void navigator.clipboard?.writeText(snippet).then(() => setCopied(true)) }}>{copied ? 'kopiert' : 'kopieren'}</button></li>
-          <li><code>cd web/app &amp;&amp; npm install &amp;&amp; npm run build &amp;&amp; cd ../..</code>, dann <code>./homerun start</code> – läuft auf Port 8787.</li>
+          <li>Im Ordner <code>bridge</code> startet <code>./homerun start</code> den Server auf Port 8787. Für Cloud-Karten des XU7100 muss <code>cloud_map_enabled</code> aktiviert sein.</li>
         </ol>
         <p className="rm-setup-note">Wenn OmegaAtelier und Bridge direkt auf demselben Mac laufen, kann <code>http://localhost:8787</code> funktionieren. Für Smartphone-Tests im WLAN muss die Vorschau vom Mac und die Bridge über die Mac-LAN-Adresse erreichbar sein; die erlaubte Seitenadresse in <code>cors_origins</code> muss exakt zur Vorschau passen.</p>
-        <p className="rm-setup-note">Ohne <code>local_key</code> und ohne vollständige Tuya-Zugangsdaten startet der Simulator. Mit verknüpftem Tuya-Gerät zeigt die Bridge dessen Status lesend an. Zugangsdaten bleiben auf dem Mac. Ganz ohne Roboter: <code>node scripts/homerun-mock.mjs</code> im Ordner <code>app</code>.</p>
+        <p className="rm-setup-note">Ohne <code>local_key</code> und ohne vollständige Tuya-Zugangsdaten startet der Simulator. Die Tuya-Zugangsdaten bleiben auf dem Mac. Für Cloud-Raumaufträge braucht die Bridge die Gerätefreigabe <code>room_target</code>.</p>
       </details>
     </section>
   )

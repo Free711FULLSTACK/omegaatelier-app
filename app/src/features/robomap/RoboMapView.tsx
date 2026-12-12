@@ -38,16 +38,18 @@ export interface RoboMapProps {
   compute?: (floor: Floor, title: string, plan?: CleanPlan) => Promise<RoboSim>
   /** Mit dem echten Roboter starten (sonst Simulation; ?live in der Adresse wirkt genauso). */
   live?: boolean
+  setupFirst?: boolean
+  onOverview?: () => void
   /** Eigener Grundriss für die Live-Ansicht. Fehlt die Angabe, gilt `floor` (im Atelier: der offene Entwurf); null = keiner. */
   ownPlan?: Floor | null
   /** Live ohne eigenen Plan: aus der Roboterkarte erzeugten Grundriss als neuen Entwurf öffnen */
   onImportPlan?: (floor: Floor, title: string) => void
 }
 
-export function RoboMapView({ live, ownPlan, onImportPlan, ...p }: RoboMapProps) {
-  const [mode, setMode] = useState<'sim' | 'live'>(() => (live || (typeof location !== 'undefined' && new URLSearchParams(location.search).has('live')) ? 'live' : 'sim'))
+export function RoboMapView({ live, ownPlan, onImportPlan, setupFirst, onOverview, ...p }: RoboMapProps) {
+  const [mode, setMode] = useState<'sim' | 'live'>(() => ((live ?? (typeof location !== 'undefined' && new URLSearchParams(location.search).has('live'))) ? 'live' : 'sim'))
   return mode === 'live'
-    ? <RoboLiveView title={p.title} onClose={p.onClose} onSimulation={() => setMode('sim')} plan={ownPlan === undefined ? p.floor : ownPlan} compute={p.compute} onImportPlan={onImportPlan} />
+    ? <RoboLiveView setupFirst={setupFirst} title={p.title} onClose={p.onClose} onSimulation={onOverview ?? (() => setMode('sim'))} plan={ownPlan === undefined ? p.floor : ownPlan} compute={p.compute} onImportPlan={onImportPlan} />
     : <RoboSimView {...p} onLive={() => setMode('live')} />
 }
 
