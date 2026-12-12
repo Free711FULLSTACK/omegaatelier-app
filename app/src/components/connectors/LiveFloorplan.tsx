@@ -51,13 +51,15 @@ const isWritable = (d: Device) =>
   findCapability(d.capabilities, 'Lock')?.access === 'readWrite'
 
 export function LiveFloorplan({
-  rooms, walls, extent, byRoom, onCommand,
+  rooms, walls, extent, byRoom, onCommand, children,
 }: {
   rooms: Room[]
   walls: Wall[]
   extent: { width: number; height: number }
   byRoom: Map<string, Device[]>
   onCommand: (d: Device) => void
+  /** Optional controls and labels above the floor geometry. */
+  children?: React.ReactNode
 }) {
   return (
     <svg
@@ -116,7 +118,7 @@ export function LiveFloorplan({
       })}
 
       {/* Labels + device markers (top layer, above walls) */}
-      {rooms.map((room) => {
+      {children ?? rooms.map((room) => {
         if (room.polygon.length < 3) return null
         const devices = byRoom.get(room.id) ?? []
         const live = deriveRoomLiveState(devices)
@@ -147,7 +149,7 @@ export function LiveFloorplan({
                   {lit && <circle r={12} fill={col} opacity={0.2} />}
                   <circle r={10} fill={col} stroke="var(--bg)" strokeWidth={2} filter="url(#mk-shadow)" style={{ transition: 'fill var(--dur-3) var(--ease-out-quart)' }} />
                   <circle r={3.2} cx={-2.4} cy={-2.4} fill="#ffffff" opacity={0.28} />
-                  <title>{d.name}{writable ? ' — tippen zum Schalten' : ''}</title>
+                  <title>{d.name + (writable ? ' — tippen zum Schalten' : '')}</title>
                 </g>
               )
             })}

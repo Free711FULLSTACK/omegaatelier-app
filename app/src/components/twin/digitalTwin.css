@@ -56,8 +56,8 @@
   background: linear-gradient(120deg, #34332f, #191c20) !important;
 }
 .sim-map text { paint-order: stroke; stroke: #1a1b20; stroke-width: 3px; }
-.sim-map text[font-size="18"] { font-size: 28px; }
-.sim-map text[font-size="11.5"] { font-size: 19px; }
+.sim-marker { cursor: pointer; }
+.sim-marker:hover circle:nth-of-type(2) { stroke: white; stroke-width: 7; }
 .sim-rooms, .sim-room { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
 .sim-room { padding: 16px; background: var(--surface); border-radius: 14px; border: 1px solid var(--border); }
 .sim-room strong { font-size: 16px; }
@@ -94,4 +94,13 @@
   .sim-readings > div > svg { display: block; width: min(16cqi, 100px); }
   .sim-header > div { gap: 8px; }
   .sim-twin .sim-header h2 { font-size: 25px; }
+}
+/* Between mobile and the desktop rail, the title and scene picker share one row. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .view-twin .at-plan-name {
+    max-width: calc(50vw - 285px);
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
 }

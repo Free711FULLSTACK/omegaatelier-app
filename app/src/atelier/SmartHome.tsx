@@ -43,7 +43,7 @@ function RoomDimmer({ group, toggle, dim }: LightControlProps) {
           onChange={event => dim(event.currentTarget.valueAsNumber)} />
         <span>{brightness} %</span>
       </label>
-      <small>{lit.length} von {fixtures.length} {fixtures.length === 1 ? 'Leuchte' : 'Leuchten'} an</small>
+      <small>{fixtures.length === 1 ? (on ? 'Leuchte an' : 'Leuchte aus') : lit.length + ' von ' + fixtures.length + ' Leuchten an'}</small>
     </div>
   )
 }
@@ -98,7 +98,7 @@ export default function SmartHome({ drafts, open }: SmartHomeProps) {
             <div className="sh-status" role="status" aria-atomic>
               <h2>{scenes[mode].title}</h2>
               <div>
-                <span><Thermometer size={17} />{modeStateFor('climate', mode).target_temp} °C Ziel</span>
+                <span><Thermometer size={17} />Heizung auf {modeStateFor('climate', mode).target_temp} °C</span>
                 <span><LockIcon size={16} />{locked ? 'Tür verriegelt' : 'Tür entriegelt'}</span>
               </div>
             </div>

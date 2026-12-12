@@ -105,7 +105,7 @@ export function HouseLights({ floor, groups, toggle }: HouseLightsProps) {
                 if (!event.repeat) toggle(group)
               }
             }}>
-            <title>{room.name} · Licht {group.lit.length ? 'ausschalten' : 'einschalten'}</title>
+            <title>{room.name + ' · Licht ' + (group.lit.length ? 'ausschalten' : 'einschalten')}</title>
           </polygon>
         ))}
       </g>

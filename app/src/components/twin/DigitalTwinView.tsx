@@ -9,7 +9,7 @@ import { OMEGA_MODES } from '@/lib/constants'
 import { deriveRoomLiveState } from '@/twin/binding'
 import { findCapability, type Device, type Capability } from '@/domain'
 import { LiveFloorplan } from '@/components/connectors/LiveFloorplan'
-import type { Floor, ModeKey } from '@/types'
+import type { Floor, ModeKey, Room } from '@/types'
 import { PrivateTwinLink } from './PrivateSwitchBot'
 import './digitalTwin.css'
 
@@ -55,11 +55,11 @@ function powerOf(devices: Device[]): number {
   return Math.round(w)
 }
 
-function Sparkline({ power }: { power: number }) {
+function Sparkline({ power, tick }: { power: number; tick: number }) {
   const [data, setData] = useState<number[]>([])
-  useEffect(() => { setData(history => [...history.slice(-47), power]) }, [power])
+  useEffect(() => { setData(history => [...history.slice(-47), power]) }, [power, tick])
   const max = Math.max(...data, 1)
-  const points = data.map((value, i) => (i + 48 - data.length) * 2 + ',' + (30 - value / max * 28)).join(' ')
+  const points = data.map((value, i) => i * 96 / Math.max(data.length - 1, 1) + ',' + (30 - value / max * 28)).join(' ')
   return (
     <svg width="96" height="32" viewBox="0 0 96 32" aria-hidden>
       <polyline points={points} fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
@@ -112,13 +112,13 @@ export function DigitalTwinView() {
         </header>
         {/* Manual changes expire on scene or floor changes. An old manual
             override must never mask the next scene's target. */}
-        <Simulation key={JSON.stringify([doc.id, floor.id, mode])} floor={floor} mode={mode} />
+        <FloorSimulation key={JSON.stringify([doc.id, floor.id, mode])} floor={floor} mode={mode} />
       </div>
     </div>
   )
 }
 
-function Simulation({ floor, mode }: { floor: Floor; mode: ModeKey }) {
+export function FloorSimulation({ floor, mode }: { floor: Floor; mode: ModeKey }) {
   const [tick, setTick] = useState(0)
   const [overrides, setOverrides] = useState(() => new Map<string, boolean>())
 
@@ -163,11 +163,18 @@ function Simulation({ floor, mode }: { floor: Floor; mode: ModeKey }) {
         <Reading icon={<Cpu size={15} />} label="Geräte online" value={String(online)} sub={'von ' + devices.length} />
         <Reading icon={<Lightbulb size={15} />} label="Lichter an" value={String(lightsOn)} sub={'von ' + lights.length} />
         <Reading icon={<Thermometer size={15} />} label="Ø Temperatur" value={avgTemp} sub={anyMotion ? 'Bewegung erkannt' : 'Keine Bewegung'} />
-        <Reading icon={<Zap size={15} />} label="Leistung" value={power + ' W'}><Sparkline power={power} /></Reading>
+        <Reading icon={<Zap size={15} />} label="Leistung" value={power + ' W'}><Sparkline power={power} tick={tick} /></Reading>
       </div>
       <div className="sim-layout">
         <div className="sim-map">
-          {floor.rooms.length > 0 && <LiveFloorplan rooms={floor.rooms} walls={floor.walls} extent={floor.extent} byRoom={byRoom} onCommand={command} />}
+          {floor.rooms.length > 0 && (
+            <LiveFloorplan rooms={floor.rooms} walls={floor.walls} extent={floor.extent} byRoom={byRoom} onCommand={command}>
+              {floor.rooms.map(room => (
+                <RoomSwitches key={room.id} room={room} devices={byRoom.get(room.id) ?? []}
+                  width={floor.extent.width} command={command} />
+              ))}
+            </LiveFloorplan>
+          )}
           <p>{!floor.rooms.length ? 'Zeichne in der 2D-Ansicht einen geschlossenen Raum.'
             : !devices.length ? 'Über „Hinzufügen“ kannst du Geräte im Grundriss platzieren.'
             : 'Tippe auf ein Gerät, um es hier auszuprobieren. Die Simulation sendet keine Befehle.'}</p>
@@ -184,6 +191,50 @@ function Simulation({ floor, mode }: { floor: Floor; mode: ModeKey }) {
 
 function controlState(device: Device) {
   return findCapability(device.capabilities, 'OnOff')?.on ?? findCapability(device.capabilities, 'Lock')?.locked
+}
+
+function deviceIcon(device: Device) {
+  const locked = findCapability(device.capabilities, 'Lock')?.locked
+  if (locked !== undefined) return locked ? Lock : LockOpen
+  if (device.category === 'light') return Lightbulb
+  return device.category === 'speaker' ? Speaker : Power
+}
+
+// The plan uses centimetres as its SVG units. Scale the controls to the floor,
+// then fit each cluster into the available room. The list below remains the
+// keyboard-accessible alternative for very small or irregular rooms.
+function RoomSwitches({ room, devices, width, command }: {
+  room: Room; devices: Device[]; width: number; command: (device: Device) => void
+}) {
+  if (room.polygon.length < 3) return null
+  const xs = room.polygon.map(p => p.x), ys = room.polygon.map(p => p.y)
+  const left = Math.min(...xs), top = Math.min(...ys)
+  const w = Math.max(...xs) - left, h = Math.max(...ys) - top
+  const controls = devices.filter(device => controlState(device) !== undefined)
+  const size = Math.min(width * .059, h * .41, w * .84 / (controls.length || 1))
+  const font = Math.min(width * .027, h * .22, w * 1.45 / (room.name.length || 1))
+  if (size <= 0 || font <= 0) return null
+  return (
+    <g transform={`translate(${left + w / 2} ${top + h / 2})`}>
+      <text textAnchor="middle" y={controls.length ? -size * .4 : font * .3}
+        fontSize={font} fontWeight={550} fill="#fff9ee">{room.name}</text>
+      {controls.map((device, index) => {
+        const Icon = deviceIcon(device)
+        const x = (index - (controls.length - 1) / 2) * size
+        const active = controlState(device)
+        return (
+          <g key={device.id} className="sim-marker" transform={`translate(${x} ${size * .35})`}
+            onClick={() => command(device)} aria-hidden>
+            <title>{device.name}</title>
+            <circle r={size * .5} fill="transparent" />
+            <circle r={size * .405} fill={active ? '#f5d894' : '#212630'}
+              stroke={active ? '#ffebcd' : '#868e9a'} strokeWidth={size * .021} />
+            <Icon x={-size * .245} y={-size * .245} size={size * .49} color={active ? '#493711' : '#f8f6ea'} />
+          </g>
+        )
+      })}
+    </g>
+  )
 }
 
 function RoomDevices({ name, devices, command }: { name: string; devices: Device[]; command: (device: Device) => void }) {
@@ -207,8 +258,7 @@ function RoomDevices({ name, devices, command }: { name: string; devices: Device
         {controls.map(device => {
           const locked = findCapability(device.capabilities, 'Lock')?.locked
           const enabled = controlState(device)
-          const Icon = locked !== undefined ? (locked ? Lock : LockOpen)
-            : device.category === 'light' ? Lightbulb : device.category === 'speaker' ? Speaker : Power
+          const Icon = deviceIcon(device)
           return (
             <button key={device.id} role="switch" aria-checked={enabled}
               aria-label={name + ' · ' + device.name + (locked === undefined ? '' : ' verriegelt')}
