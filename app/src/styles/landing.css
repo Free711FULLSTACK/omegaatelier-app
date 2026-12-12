@@ -23,39 +23,6 @@
 .oa-site .lp-btn--ghost{background:transparent;color:var(--lp-ink);border-color:#b2a896}
 .oa-site .lp-btn--ghost:hover{background:#ece6db}
 .oa-site .lp-btn--light{background:#f4efe6;color:#14130f;border-color:#f4efe6}
-.oa-site .lp-micro{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:26px;font-size:13px;color:#635e54}
-.lp-micro li{display:inline-flex;align-items:center;gap:7px}
-.lp-micro svg{color:var(--lp-bronze)}
-.lp-film-copy>*{animation:lp-rise 1.1s var(--lp-ease) both}
-.lp-film-copy>:nth-child(2){animation-delay:.12s}.lp-film-copy>:nth-child(3){animation-delay:.24s}.lp-film-copy>:nth-child(4){animation-delay:.36s}.lp-film-copy>:nth-child(5){animation-delay:.48s}
-@keyframes lp-rise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
-
-/* Hero: echter Film aus dem Atelier, Standbild als LCP, Text links auf Verlauf */
-.lp-film{position:relative;min-height:max(640px,min(940px,calc(100svh - 92px)));display:flex;flex-direction:column;justify-content:center;overflow:hidden;background:#0b0b0c;color:#f4efe6;isolation:isolate}
-.lp-film-poster,.lp-film-poster img,.lp-film-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%}
-.lp-film-poster{z-index:-3}
-.lp-film-video{z-index:-2;opacity:0;transition:opacity 1.4s var(--lp-ease)}
-.lp-film-video.is-on{opacity:1}
-.lp-film-veil{position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,rgba(9,9,10,.9) 0%,rgba(9,9,10,.64) 30%,rgba(9,9,10,.12) 56%,rgba(9,9,10,0) 68%),linear-gradient(0deg,rgba(9,9,10,.78) 0%,rgba(9,9,10,0) 30%),linear-gradient(180deg,rgba(9,9,10,.4) 0%,rgba(9,9,10,0) 16%)}
-.lp-film-copy{padding-block:72px 140px}
-.oa-site .lp-film h1{color:#f4efe6;font-size:clamp(46px,6.1vw,106px);line-height:.98}
-.oa-site .lp-film h1 em{color:var(--lp-gold)}
-.oa-site .lp-film .lp-lead{color:rgba(244,239,230,.86);max-width:540px}
-.oa-site .lp-film .lp-micro{color:rgba(244,239,230,.74)}
-.lp-film .lp-micro svg{color:var(--lp-gold)}
-.oa-site .lp-btn--glass{background:rgba(244,239,230,.08);color:#f4efe6;border-color:rgba(244,239,230,.34);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
-.oa-site .lp-btn--glass:hover{background:rgba(244,239,230,.16)}
-.lp-film-chips{list-style:none;position:absolute;right:clamp(24px,5vw,88px);bottom:96px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin:0;padding:0;max-width:56%}
-.lp-film-chips li{display:inline-flex;align-items:center;gap:9px;padding:10px 16px;border-radius:999px;background:rgba(18,17,14,.5);border:1px solid rgba(244,239,230,.16);backdrop-filter:blur(14px) saturate(1.25);-webkit-backdrop-filter:blur(14px) saturate(1.25);font-size:12.5px;color:rgba(244,239,230,.9);box-shadow:0 10px 30px rgba(0,0,0,.25);animation:lp-chip-in .9s var(--lp-ease) both,lp-chip 7s ease-in-out infinite;animation-delay:calc(.8s + var(--d)),var(--d)}
-.lp-film-chips b{font-weight:600;color:#fff}
-.lp-film-chips i{width:7px;height:7px;border-radius:50%;background:var(--lp-gold);box-shadow:0 0 0 0 rgba(214,174,116,.6);animation:lp-pulse 2.4s ease-out infinite}
-@keyframes lp-chip-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes lp-chip{50%{transform:translateY(-4px)}}
-@keyframes lp-pulse{to{box-shadow:0 0 0 9px rgba(214,174,116,0)}}
-.oa-site .lp-film-caption{position:absolute;left:clamp(24px,7vw,120px);bottom:34px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:rgba(244,239,230,.6)}
-.lp-film-toggle{position:absolute;right:clamp(24px,5vw,88px);bottom:28px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid rgba(244,239,230,.28);background:rgba(18,17,14,.45);color:#f4efe6;cursor:pointer;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);transition:background .25s}
-.lp-film-toggle:hover{background:rgba(244,239,230,.14)}
-
 /* Ablauf: Schritte links, Grundriss → 3D rechts; Animation startet im Sichtbereich */
 .lp-how{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr);gap:clamp(32px,5vw,90px);align-items:center}
 .oa-site .lp-how h2{margin-top:18px}
@@ -80,31 +47,17 @@
 @keyframes lp-fade{to{opacity:1}}
 .lp-plate figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:#6a604f}
 
-.oa-site .lp-facts{list-style:none;padding:26px 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px;border-top:1px solid var(--lp-line);border-bottom:1px solid var(--lp-line)}
-.lp-facts li{display:grid;gap:4px}
-.lp-facts b{font-family:var(--lp-serif);font-weight:400;font-size:21px}
-.lp-facts span{font-size:13px;color:#635e54;line-height:1.5}
 
 .lp-section{padding-block:clamp(72px,9vw,120px)}
 .lp-section--tint{background:#ece8df}
 .lp-head{max-width:760px;margin-bottom:48px}
 .oa-site .lp-head h2{margin-top:18px}
-.lp-values{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px}
-.lp-values article{border-top:1px solid #c8c0b2;padding-top:24px}
-.lp-values article>span{font-size:11px;letter-spacing:.16em;color:var(--lp-bronze)}
-.oa-site .lp :where(.lp-values,.lp-steps,.lp-segments) h3{font-size:24px;margin:12px 0 10px;line-height:1.2}
-.lp :where(.lp-values,.lp-steps,.lp-segments) p{font-size:15px;line-height:1.75;color:#5c574d}
 .oa-site .lp-steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
 .lp-steps li{background:#f6f3ed;padding:30px 28px;border:1px solid #d9d2c5;border-radius:4px}
 .lp-steps li>span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--lp-bronze)}
 .lp-step-icon,.lp-seg-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;margin-bottom:20px}
 .lp-step-icon{background:#1d1c18;color:#f6f3ed}
 .lp-seg-icon{color:var(--lp-bronze);border:1px solid #c9bfae}
-.lp-segments{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid #c8c0b2;border-left:1px solid #c8c0b2}
-.lp-segments article{padding:28px 24px;border-right:1px solid #c8c0b2;border-bottom:1px solid #c8c0b2;transition:background .3s}
-.lp-segments article:hover{background:#efebe3}
-.oa-site .lp .lp-segments h3{font-size:20px}
-.lp .lp-segments p{font-size:14px}
 
 /* Licht (Richtung C) */
 .lp-light{position:relative;min-height:max(640px,92svh);display:flex;align-items:center;overflow:hidden;background:#0d0d0e;color:#f4efe6;isolation:isolate}
@@ -175,28 +128,14 @@
 @media (prefers-reduced-motion:no-preference){
   .lp[data-rv=on] .lp-rv{opacity:0;transform:translateY(22px);transition:opacity .9s var(--lp-ease),transform .9s var(--lp-ease)}
   .lp[data-rv=on] .lp-rv.is-in{opacity:1;transform:none}
-  .lp[data-rv=on] :where(.lp-values,.lp-steps,.lp-segments,.lp-plans,.lp-faq)>.lp-rv:nth-child(2){transition-delay:.08s}
-  .lp[data-rv=on] :where(.lp-values,.lp-steps,.lp-segments,.lp-plans,.lp-faq)>.lp-rv:nth-child(3){transition-delay:.16s}
-  .lp[data-rv=on] :where(.lp-values,.lp-steps,.lp-segments,.lp-plans,.lp-faq)>.lp-rv:nth-child(4){transition-delay:.24s}
-  .lp[data-rv=on] :where(.lp-segments,.lp-faq)>.lp-rv:nth-child(5){transition-delay:.32s}
 }
 
 @media (max-width:1150px){
   .lp-wrap{width:calc(100% - 72px)}
-  .lp-segments{grid-template-columns:repeat(3,minmax(0,1fr))}
   .lp-plans{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 @media (max-width:860px){
-  .lp-film{justify-content:flex-end;min-height:max(620px,calc(100svh - 72px))}
-  .lp-film-poster img,.lp-film-video{object-position:72% 32%}
-  .lp-film-veil{background:linear-gradient(0deg,rgba(9,9,10,.95) 0%,rgba(9,9,10,.72) 50%,rgba(9,9,10,.16) 80%)}
-  .lp-film-copy{padding-block:140px 92px}
-  .lp-film-chips{display:none}
-  .oa-site .lp-film-caption{bottom:30px;font-size:10px}
   .lp-how{grid-template-columns:1fr}
-  .oa-site .lp-facts{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .lp-values,.oa-site .lp-steps{grid-template-columns:1fr}
-  .lp-segments{grid-template-columns:1fr 1fr}
   .lp-biz-grid,.lp-faq-grid{grid-template-columns:1fr}
   .lp-light{align-items:flex-end;padding-block:120px 56px}
   .lp-light-veil,.lp-light--morgen .lp-light-veil,.lp-light--tag .lp-light-veil{background:linear-gradient(0deg,rgba(10,10,11,.92) 0%,rgba(10,10,11,.62) 52%,rgba(10,10,11,.12) 82%)}
@@ -204,19 +143,7 @@
 }
 @media (max-width:640px){
   .lp-wrap{width:calc(100% - 40px)}
-  /* Film-Hero mobil: Haus oben sichtbar, Text kompakt darunter */
-  .lp-film{min-height:max(640px,calc(100svh - 72px))}
-  .lp-film-poster img,.lp-film-video{object-position:74% 18%}
-  .lp-film-veil{background:linear-gradient(0deg,rgba(9,9,10,.96) 0%,rgba(9,9,10,.86) 42%,rgba(9,9,10,.25) 64%,rgba(9,9,10,0) 76%)}
-  .lp-film-copy{padding-block:0 84px}
-  .oa-site .lp-film h1{font-size:clamp(40px,11vw,52px)}
-  .lp-hide-sm{display:none}
-  .lp-film .lp-cta{gap:10px;margin-top:26px}
-  .oa-site .lp-film .lp-btn{min-height:46px;padding:0 16px;font-size:13px}
-  .oa-site .lp-film .lp-micro{margin-top:18px;gap:6px 14px;font-size:12px}
-  .lp-segments,.lp-plans{grid-template-columns:1fr}
-  .oa-site .lp-facts{gap:18px}
-  .lp-facts b{font-size:18px}
+  .lp-plans{grid-template-columns:1fr}
   .lp-light-dial button{min-width:72px;padding-right:14px}
   .lp-light-dial button span{font-size:18px}
   .lp-compare>div>span{padding:14px 12px;font-size:13px}

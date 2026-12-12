@@ -8,8 +8,8 @@ import '@/styles/signature.css'
 const asset = (name: string) => `${import.meta.env.BASE_URL}marketing/${name}.png`
 const navigation = [['/funktionen', 'Funktionen'], ['/beispiele', 'Beispiele'], ['/ressourcen', 'Ressourcen'], ['/preise', 'Preise'], ['/ueber-uns', 'Über uns'], ['/kontakt', 'Kontakt']]
 
-export function Brand() {
-  return <Link className="oa-brand" to="/" aria-label="Omega Atelier – Startseite"><span className="oa-logo-art"><img src={asset('logo')} alt="" width="1254" height="1254" /></span><span>OMEGA<small>ATELIER</small></span></Link>
+export function Brand({ monogram = false }: { monogram?: boolean }) {
+  return <Link className="oa-brand" to="/" aria-label="Omega Atelier – Startseite">{monogram ? <span className="oa-brand-monogram" aria-hidden="true">Ω</span> : <span className="oa-logo-art"><img src="/atelier/logo.webp" alt="" width="1254" height="1254" /></span>}<span>OMEGA<small>ATELIER</small></span></Link>
 }
 
 export function MarketingLayout({ children, title, invitation }: { children: ReactNode; title?: string; /** ersetzt die Einladung oben im Footer (Startseite: Sie-Form) */ invitation?: ReactNode }) {
@@ -42,7 +42,7 @@ export function MarketingLayout({ children, title, invitation }: { children: Rea
   }, [menuOpen])
   return <div className={`oa-site${location.pathname === '/' ? ' oa-site--signature' : ''}`}>
     <a className="oa-skip" href="#main-content">Zum Inhalt springen</a>
-    <header className="oa-header"><div className="oa-wrap oa-header-inner"><Brand />
+    <header className="oa-header"><div className="oa-wrap oa-header-inner"><Brand monogram={location.pathname === '/'} />
       <nav id={navId} className={`oa-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Hauptnavigation">{navigation.map(([path, label]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}</nav>
       <AccountLink header />
       <button ref={menuButton} className="oa-menu-button" aria-expanded={menuOpen} aria-controls={navId} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Schließen' : 'Menü'}<span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>

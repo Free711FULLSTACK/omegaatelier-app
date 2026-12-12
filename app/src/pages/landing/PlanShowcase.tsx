@@ -175,12 +175,10 @@ export function PlanShowcase() {
   return (
     <section ref={root} className="ps" id="vorfuehrung" aria-labelledby="ps-title">
       <div className="ps-head">
-        <p className="lp-eyebrow"><i aria-hidden="true" />Vorführung · echter Entwurf, echte Engine</p>
-        <h2 id="ps-title">Ein Haus, das Sie <em>anfassen</em> können.</h2>
+        <p className="lp-eyebrow"><i aria-hidden="true" />Interaktiver Grundriss</p>
+        <h2 id="ps-title">Den Bungalow <em>erkunden.</em></h2>
         <p className="ps-lead">
-          Der Bungalow unten ist ein Entwurf aus OmegaAtelier — dieselben Daten wie im Editor, gerendert von
-          unserer Echtzeit-Engine. Wählen Sie Räume, drehen Sie an der Tageszeit, schalten Sie Licht und
-          Heizung, oder gehen Sie hindurch.
+          Wählen Sie einen Raum, verändern Sie das Licht oder starten Sie den Rundgang. Anschließend können Sie diesen Entwurf im Editor weiterplanen.
         </p>
       </div>
 

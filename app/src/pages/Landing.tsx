@@ -1,21 +1,10 @@
-/**
- * Startseite (EPIC L, Runde L2 — Claude, 26.11.2026): markt- und
- * businessorientiert. Basis ist Richtung B aus dem Landing-Labor (Grundriss
- * zeichnet sich → 3D-Haus), dazu Richtung C als Licht-Sektion. Zwei Wege:
- * Bauherren starten kostenlos, Unternehmen fragen eine Demo an.
- *
- * Regeln: nur Funktionen, die es im Produkt gibt; keine erfundenen Kunden,
- * Zitate oder Kennzahlen. Preise kommen aus `PLANS` (lib/entitlements).
- * Bilder: echte Aufnahmen aus dem Atelier (Umgebung „Modell", eigene Assets),
- * `_claude/tools/shots-wk.cjs` mit fester Kamera. Alte Startseite:
- * `_claude/runde6-start/src/pages/Landing.tsx`.
- */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Building2, Check, Cpu, Eye, Factory, Key, Pause, Pencil, Play, Sofa, Users } from 'lucide-react'
+import { ArrowRight, Check, Eye, Pencil, Sofa } from 'lucide-react'
 import { MarketingLayout } from '@/components/marketing/Marketing'
 import { TEMPLATES } from '@/data/templates'
 import { PLANS } from '@/lib/entitlements'
+import { AtelierHero } from './landing/AtelierHero'
 import { PlanShowcase } from './landing/PlanShowcase'
 import '@/styles/landing.css'
 import {ShortcutArt} from '@/components/shortcuts/ShortcutArt'
@@ -89,25 +78,10 @@ function useReveal(root: React.RefObject<HTMLElement>) {
   }, [root])
 }
 
-const FACTS = [
-  { k: '3 Ansichten', v: 'Puppenhaus, Ich-Perspektive, Lageplan' },
-  { k: 'Morgen bis Nacht', v: 'Tageslicht, Schatten und Lampen' },
-  { k: 'Bau-Studio', v: 'Klinker, Putz, Naturstein, Holz, Dachformen' },
-  { k: 'Im Browser', v: 'ohne Installation, auch auf dem Tablet' },
-]
-
 const STEPS: { icon: ReactNode; title: string; text: string }[] = [
   { icon: <Pencil size={18} />, title: 'Grundriss zeichnen', text: 'Wände ziehen wie auf Papier — oder mit einer Vorlage wie dem Bungalow beginnen. Maße stehen direkt im Plan.' },
   { icon: <Sofa size={18} />, title: 'Einrichten und gestalten', text: 'Möbel aus dem Katalog, Materialien für Böden und Wände, dazu Fassade und Dach des Hauses.' },
   { icon: <Eye size={18} />, title: 'Erleben und zeigen', text: 'Als Puppenhaus von oben, in Augenhöhe durch die Räume oder im Lageplan mit Nachbarschaft — und als Bild festhalten.' },
-]
-
-const SEGMENTS: { icon: ReactNode; who: string; text: string }[] = [
-  { icon: <Users size={20} />, who: 'Bauherren & Familien', text: 'Grundriss verstehen, Varianten vergleichen und das Licht prüfen — bevor Sie unterschreiben.' },
-  { icon: <Key size={20} />, who: 'Makler', text: 'Im Beratungsgespräch gehen Interessenten durch die Räume, auch wenn das Haus noch nicht steht.' },
-  { icon: <Building2 size={20} />, who: 'Bauträger & Projektentwickler', text: 'Häuser und Wohnungen mit Möbeln, Fassade und Umgebung zeigen, solange nur Pläne existieren.' },
-  { icon: <Factory size={20} />, who: 'Fertighausanbieter', text: 'Hausmodelle im Gespräch live verändern: Grundriss, Fassade, Dachform und Farben.' },
-  { icon: <Cpu size={20} />, who: 'Smart-Home-Fachbetriebe', text: 'Geräte im Grundriss planen und zeigen, wie das Zuhause morgens, abends oder bei Abwesenheit reagiert.' },
 ]
 
 const FAQ: { q: string; a: string }[] = [
@@ -135,7 +109,7 @@ function LightSection() {
   useEffect(() => {
     const el = box.current
     if (!el || !('IntersectionObserver' in window)) { setSeen(true); return }
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setSeen(true); io.disconnect() } }, { threshold: 0.35 })
+    const io = new IntersectionObserver(([e]) => { setSeen(e.isIntersecting) }, { threshold: 0.35 })
     io.observe(el)
     return () => io.disconnect()
   }, [])
@@ -200,84 +174,6 @@ function FacadeSection() {
           ))}
         </div>
       </div>
-    </section>
-  )
-}
-
-/**
- * Hero mit echtem Film aus dem Atelier: Kamerafahrt um das Puppenhaus, Licht
- * wechselt von Tag zu Abend und zurück (`_claude/tools/film-wk.cjs`, ffmpeg).
- * Das Standbild ist das LCP-Element; der Film lädt erst nach `load`, läuft nur
- * im Sichtbereich, ist anhaltbar (WCAG 2.2.2) und fehlt bei „Bewegung reduzieren".
- */
-const FILM = '/marketing/hero/film'
-function HeroFilm() {
-  const reduced = useReducedMotion()
-  const video = useRef<HTMLVideoElement>(null)
-  const [src, setSrc] = useState<{ webm: string; mp4: string } | null>(null)
-  const [playing, setPlaying] = useState(false)
-  const [paused, setPaused] = useState(false)
-  useEffect(() => {
-    if (reduced) return
-    const go = () => {
-      const w = window.matchMedia('(max-width: 900px)').matches ? 960 : 1600
-      setSrc({ webm: `${FILM}-${w}.webm`, mp4: `${FILM}-${w}.mp4` })
-    }
-    if (document.readyState === 'complete') { const t = window.setTimeout(go, 250); return () => window.clearTimeout(t) }
-    window.addEventListener('load', go, { once: true })
-    return () => window.removeEventListener('load', go)
-  }, [reduced])
-  useEffect(() => {
-    const el = video.current
-    if (!el || !src) return
-    el.load()
-    el.play().catch(() => {})
-  }, [src])
-  useEffect(() => {
-    const el = video.current
-    if (!el || !src || !('IntersectionObserver' in window)) return
-    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && !paused) el.play().catch(() => {}); else el.pause() }, { threshold: 0.15 })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [src, paused])
-  const toggle = () => {
-    const el = video.current
-    if (!el) return
-    if (el.paused) { setPaused(false); el.play().catch(() => {}) } else { setPaused(true); el.pause() }
-  }
-  return (
-    <section className="lp-film" aria-labelledby="lp-title">
-      <picture className="lp-film-poster">
-        <source type="image/webp" srcSet={`${FILM}-poster-960.webp 960w, ${FILM}-poster-1600.webp 1600w`} sizes="100vw" />
-        <img src={`${FILM}-poster-1600.jpg`} alt="Bungalow als 3D-Puppenhaus in OmegaAtelier" width={1600} height={900} decoding="async" {...{ fetchpriority: 'high' }} />
-      </picture>
-      {!reduced && (
-        <video ref={video} className={`lp-film-video${playing ? ' is-on' : ''}`} muted loop playsInline preload="none" aria-hidden="true" onPlaying={() => setPlaying(true)}>
-          {src && <><source src={src.webm} type="video/webm" /><source src={src.mp4} type="video/mp4" /></>}
-        </video>
-      )}
-      <div className="lp-film-veil" aria-hidden="true" />
-      <div className="lp-wrap lp-film-copy">
-        <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />3D-Hausplanung im Browser</p>
-        <h1 id="lp-title">Häuser zeigen,<br /><em>bevor sie stehen.</em></h1>
-        <p className="lp-lead">OmegaAtelier macht aus einem Grundriss ein begehbares 3D-Haus — mit Möbeln, Fassade, Nachbarschaft und Licht zu jeder Tageszeit.<span className="lp-hide-sm"> Für Bauherren, die sicher entscheiden wollen. Für Unternehmen, die überzeugend verkaufen wollen.</span></p>
-        <div className="lp-cta">
-          <Link className="lp-btn lp-btn--light" to="/konfigurator">Kostenlos starten <ArrowRight size={16} aria-hidden="true" /></Link>
-          <a className="lp-btn lp-btn--glass" href="#unternehmen">Für Unternehmen</a>
-        </div>
-        <ul className="lp-micro" aria-label="Auf einen Blick"><li><Check size={14} aria-hidden="true" />Einstieg kostenlos</li><li><Check size={14} aria-hidden="true" />Keine Installation</li><li><Check size={14} aria-hidden="true" />Echte 3D-Ansicht</li></ul>
-      </div>
-      <ul className="lp-film-chips" aria-hidden="true">
-        <li style={{ ['--d' as string]: '0s' } as CSSProperties}><i />Live-3D aus dem Grundriss</li>
-        <li style={{ ['--d' as string]: '1.4s' } as CSSProperties}>Tageszeit <b>15:00 → 19:00</b></li>
-        <li style={{ ['--d' as string]: '2.8s' } as CSSProperties}>Ansicht <b>Puppenhaus</b></li>
-      </ul>
-      <p className="lp-film-caption">Echte Aufnahme aus OmegaAtelier<span className="lp-hide-sm"> · Vorlage Bungalow 142 m²</span></p>
-      {!reduced && (
-        <button type="button" className="lp-film-toggle" onClick={toggle} aria-label={paused ? 'Film abspielen' : 'Film anhalten'}>
-          {paused ? <Play size={15} aria-hidden="true" /> : <Pause size={15} aria-hidden="true" />}
-        </button>
-      )}
     </section>
   )
 }
@@ -359,14 +255,10 @@ export function LandingPage() {
     meta?.setAttribute('content', 'OmegaAtelier macht aus einem Grundriss ein begehbares 3D-Haus — mit Möbeln, Fassade, Umgebung und Licht zu jeder Tageszeit. Für Bauherren, Makler, Bauträger und Fertighausanbieter.')
     return () => { if (prev != null) meta?.setAttribute('content', prev) }
   }, [])
-  // Sprungmarke (#unternehmen) auch bei Navigation innerhalb der App anfahren.
-  useEffect(() => {
-    const id = window.location.hash.slice(1)
-    if (id) window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }), 60)
-  }, [])
+  // MarketingLayout handles in-page navigation and initial scroll restoration.
   const paid = PLANS.filter((p) => p.price > 0)
   return (
-    <MarketingLayout title="3D-Hausplanung im Browser — Häuser zeigen, bevor sie stehen" invitation={
+    <MarketingLayout title="3D-Hausplanung und Smart Home im Browser" invitation={
       <div className="oa-footer-invitation">
         <div><p className="oa-kicker">Ihr nächstes Projekt</p><h2>Vom Plan<br /><em>zum Raum.</em></h2></div>
         <Link to="/konfigurator" className="oa-button oa-button--light">Kostenlos starten <span aria-hidden="true">↗</span></Link>
@@ -375,71 +267,18 @@ export function LandingPage() {
       <div className="lp" ref={root}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
 
-        {/* ── Hero: echter Film aus dem Atelier ── */}
-        <HeroFilm />
-
-        <ul className="lp-facts lp-wrap lp-rv" aria-label="Funktionen im Überblick">
-          {FACTS.map((f) => <li key={f.k}><b>{f.k}</b><span>{f.v}</span></li>)}
-        </ul>
+        <AtelierHero />
 
         {/* ── Vorführung: Grundriss im Bild, Tageszeit, Smart Home, Rundgang (Runde 7) ── */}
         <PlanShowcase />
-
-        <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
-          <div className="lp-shortcuts-copy"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Ihr Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Vom ersten Entwurf in den Alltag. Öffnen Sie Ihr Atelier mit Siri, legen Sie Ihre Projekte auf die Aktionstaste und rufen Sie eigene Szenen auf.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Signierte Downloads und eine geführte Einrichtung für Ihr iPhone.</span></div>
-          <ShortcutArt/>
-        </div></section>
-
-        {/* ── Nutzen ── */}
-        <section className="lp-section lp-wrap" aria-labelledby="lp-value">
-          <div className="lp-head lp-rv">
-            <p className="lp-eyebrow"><i aria-hidden="true" />Warum OmegaAtelier</p>
-            <h2 id="lp-value">Pläne versteht kaum jemand.<br /><em>Räume versteht jeder.</em></h2>
-          </div>
-          <div className="lp-values">
-            <article className="lp-rv"><span>01</span><h3>Sicherer entscheiden</h3><p>Wie groß wirkt das Wohnzimmer wirklich? Passt der Esstisch? Wo steht abends die Sonne? Fragen, die ein Plan offen lässt, beantwortet das begehbare Modell.</p></article>
-            <article className="lp-rv"><span>02</span><h3>Überzeugender verkaufen</h3><p>Interessenten sehen das Haus, bevor es steht — mit Einrichtung, Fassade und Umgebung. Das schafft Vertrauen im Gespräch.</p></article>
-            <article className="lp-rv"><span>03</span><h3>Weniger Missverständnisse</h3><p>Alle sehen dasselbe Bild: Maße, Möbel, Materialien und Licht. Änderungen am Grundriss stehen sofort auch in 3D.</p></article>
-          </div>
-        </section>
-
-        {/* ── Ablauf: Grundriss zeichnet sich → 3D-Puppenhaus (startet im Sichtbereich) ── */}
-        <section className="lp-section lp-section--tint" aria-labelledby="lp-steps">
-          <div className="lp-wrap lp-how">
-            <div className="lp-rv">
-              <p className="lp-eyebrow"><i aria-hidden="true" />So funktioniert es</p>
-              <h2 id="lp-steps">Aus einer Linie<br /><em>wird ein Zuhause.</em></h2>
-              <ol className="lp-how-steps">
-                {STEPS.map((s, k) => (
-                  <li key={s.title}><div className="lp-step-icon" aria-hidden="true">{s.icon}</div><div><span>Schritt {k + 1}</span><h3>{s.title}</h3><p>{s.text}</p></div></li>
-                ))}
-              </ol>
-            </div>
-            <ComparePlate />
-          </div>
-        </section>
-
-        <LightSection />
-        <FacadeSection />
-
-        {/* ── Zielgruppen ── */}
-        <section className="lp-section lp-wrap" aria-labelledby="lp-who">
-          <div className="lp-head lp-rv">
-            <p className="lp-eyebrow"><i aria-hidden="true" />Für wen</p>
-            <h2 id="lp-who">Ein Werkzeug,<br /><em>viele Gespräche.</em></h2>
-          </div>
-          <div className="lp-segments">
-            {SEGMENTS.map((s) => <article key={s.who} className="lp-rv"><div className="lp-seg-icon" aria-hidden="true">{s.icon}</div><h3>{s.who}</h3><p>{s.text}</p></article>)}
-          </div>
-        </section>
 
         {/* ── Für Unternehmen ── */}
         <section className="lp-biz" id="unternehmen" aria-labelledby="lp-biz-title">
           <div className="lp-wrap lp-biz-grid">
             <div className="lp-rv">
               <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Für Unternehmen</p>
-              <h2 id="lp-biz-title">Ihr Hausmodell als begehbares Erlebnis — <em>in Ihrer Marke.</em></h2>
-              <p className="lp-lead lp-lead--light">Für Fertighausanbieter, Bauträger und Makler richten wir OmegaAtelier auf Ihr Angebot ein: für die Website, das Beratungsgespräch und den Messestand.</p>
+              <h2 id="lp-biz-title">Ihr Hausmodell <em>im Kundengespräch.</em></h2>
+              <p className="lp-lead lp-lead--light">Zeigen Sie Interessenten, wie ein anderer Boden wirkt oder wo abends die Sonne steht. Wir richten das Atelier mit Ihren Grundrissen, Materialien und Markenfarben ein.</p>
               <ul className="lp-biz-list">
                 <li><Check size={16} aria-hidden="true" />Ihre Hausmodelle und Grundrisse, fertig eingerichtet</li>
                 <li><Check size={16} aria-hidden="true" />Fassaden, Dächer und Materialien aus Ihrem Sortiment</li>
@@ -461,6 +300,30 @@ export function LandingPage() {
           </div>
         </section>
 
+        <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
+          <div className="lp-shortcuts-copy"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Ihr Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Vom ersten Entwurf in den Alltag. Öffnen Sie Ihr Atelier mit Siri, legen Sie Ihre Projekte auf die Aktionstaste und rufen Sie eigene Szenen auf.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Signierte Downloads und eine geführte Einrichtung für Ihr iPhone.</span></div>
+          <ShortcutArt/>
+        </div></section>
+
+        {/* ── Ablauf: Grundriss zeichnet sich → 3D-Puppenhaus (startet im Sichtbereich) ── */}
+        <section className="lp-section lp-section--tint" aria-labelledby="lp-steps">
+          <div className="lp-wrap lp-how">
+            <div className="lp-rv">
+              <p className="lp-eyebrow"><i aria-hidden="true" />So funktioniert es</p>
+              <h2 id="lp-steps">Aus einer Linie<br /><em>wird ein Zuhause.</em></h2>
+              <ol className="lp-how-steps">
+                {STEPS.map((s, k) => (
+                  <li key={s.title}><div className="lp-step-icon" aria-hidden="true">{s.icon}</div><div><span>Schritt {k + 1}</span><h3>{s.title}</h3><p>{s.text}</p></div></li>
+                ))}
+              </ol>
+            </div>
+            <ComparePlate />
+          </div>
+        </section>
+
+        <LightSection />
+        <FacadeSection />
+
         {/* ── Preise ── */}
         <section className="lp-section lp-wrap" aria-labelledby="lp-prices">
           <div className="lp-head lp-rv">
@@ -473,6 +336,9 @@ export function LandingPage() {
                 <h3>{p.name}</h3>
                 <p className="lp-price"><strong>{p.price} €</strong><span>/ Monat</span></p>
                 <ul>{p.points.filter((x) => !x.startsWith('Alles aus')).slice(0, 4).map((x) => <li key={x}><Check size={14} aria-hidden="true" />{x.replace('✨ ', '')}</li>)}</ul>
+                <Link className="lp-textlink" to={p.tier === 'free' ? '/app' : '/kontakt?paket=' + p.tier}>
+                  {p.tier === 'free' ? 'Kostenlos starten' : p.name + ' anfragen'} →
+                </Link>
               </article>
             ))}
             <article className="lp-rv lp-plan-biz">
