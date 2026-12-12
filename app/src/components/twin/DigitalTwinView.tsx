@@ -147,7 +147,6 @@ export function FloorSimulation({ floor, mode }: { floor: Floor; mode: ModeKey }
   const online = devices.filter(d => d.health?.reachability === 'online').length
   const temps = devices.map(d => findCapability(d.capabilities, 'Temperature')?.celsius).filter((t): t is number => t !== undefined)
   const avgTemp = temps.length ? (temps.reduce((a, b) => a + b, 0) / temps.length).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' °C' : '–'
-  const anyMotion = devices.some(d => findCapability(d.capabilities, 'Motion')?.detected)
 
   const command = (device: Device) => {
     const current = controlState(device)
@@ -162,7 +161,7 @@ export function FloorSimulation({ floor, mode }: { floor: Floor; mode: ModeKey }
       <div className="sim-readings">
         <Reading icon={<Cpu size={15} />} label="Geräte online" value={String(online)} sub={'von ' + devices.length} />
         <Reading icon={<Lightbulb size={15} />} label="Lichter an" value={String(lightsOn)} sub={'von ' + lights.length} />
-        <Reading icon={<Thermometer size={15} />} label="Ø Temperatur" value={avgTemp} sub={anyMotion ? 'Bewegung erkannt' : 'Keine Bewegung'} />
+        <Reading icon={<Thermometer size={15} />} label="Ø Temperatur" value={avgTemp} sub={temps.length ? temps.length + (temps.length === 1 ? ' Messwert' : ' Messwerte') : 'Keine Messwerte'} />
         <Reading icon={<Zap size={15} />} label="Leistung" value={power + ' W'}><Sparkline power={power} tick={tick} /></Reading>
       </div>
       <div className="sim-layout">
@@ -239,6 +238,7 @@ function RoomSwitches({ room, devices, width, command }: {
 
 function RoomDevices({ name, devices, command }: { name: string; devices: Device[]; command: (device: Device) => void }) {
   const state = deriveRoomLiveState(devices)
+  const motionSensor = devices.some(device => findCapability(device.capabilities, 'Motion'))
   const controls = devices.filter(device => controlState(device) !== undefined)
   return (
     <section className="sim-room">
@@ -252,7 +252,7 @@ function RoomDevices({ name, devices, command }: { name: string; devices: Device
         {state.temperature !== undefined && <span><Thermometer size={15} />{state.temperature.toLocaleString('de-DE')} °C</span>}
         {state.humidity !== undefined && <span><Droplets size={15} />{state.humidity} %</span>}
         {state.energyW !== undefined && <span><Zap size={15} />{state.energyW} W</span>}
-        {state.motion && <span><Radar size={15} />Bewegung</span>}
+        {motionSensor && <span><Radar size={15} />{state.motion ? 'Bewegung erkannt' : 'Keine Bewegung'}</span>}
       </div>
       {controls.length > 0 && <div className="sim-switches">
         {controls.map(device => {
