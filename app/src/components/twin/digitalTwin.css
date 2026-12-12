@@ -1,0 +1,97 @@
+.sim-twin {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  background: var(--app-bg, var(--bg));
+  color: var(--fg);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+}
+.sim-content { max-width: 1420px; margin: auto; padding: 18px clamp(15px, 3cqi, 42px) 36px; }
+.sim-header, .sim-header > div, .sim-header label, .sim-name, .sim-readings span,
+.sim-values, .sim-values span, .sim-switches, .sim-switches button, .sim-rooms p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sim-header, .sim-name { justify-content: space-between; }
+.sim-header, .sim-header > div, .sim-name, .sim-values, .sim-switches { flex-wrap: wrap; }
+.sim-header { margin-bottom: 20px; gap: 12px; }
+.sim-header > div { gap: 16px; }
+.sim-twin .sim-header h2 { font-size: 31px; letter-spacing: -.04em; font-weight: 450; margin: 0; }
+.sim-header span {
+  color: var(--accent-bright);
+  font-size: 13px;
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  padding: 6px 12px;
+  border-radius: 30px;
+}
+.sim-header select { max-width: 65cqi; color: var(--fg); cursor: pointer; font-size: 14px; }
+.sim-readings {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-block: 1px solid var(--border);
+  padding-block: 16px;
+  margin-bottom: 22px;
+}
+.sim-readings > div { position: relative; }
+.sim-readings > div + div { border-left: 1px solid var(--border); padding-left: 2cqi; }
+.sim-readings span, .sim-readings small, .sim-name small, .sim-rooms p, .sim-map p, .sim-values {
+  font-size: 13px;
+  color: var(--muted);
+}
+.sim-readings strong { font-size: clamp(20px, 2cqi, 30px); letter-spacing: -.04em; font-weight: 550; margin-right: 7px; }
+.sim-readings span svg { color: var(--accent); }
+.sim-readings > div > svg { position: absolute; right: 3%; bottom: 4px; color: var(--accent); }
+.sim-layout { display: grid; grid-template-columns: minmax(0, 1.48fr) minmax(320px, 1fr); gap: 3cqi; align-items: start; }
+.sim-map { position: sticky; top: 8px; }
+.sim-map p { margin: 12px 0; }
+.sim-map > svg {
+  --fg-strong: #fff9ee;
+  --muted: #f0dfc0;
+  display: block;
+  width: 100%;
+  max-height: 50dvh !important;
+  background: linear-gradient(120deg, #34332f, #191c20) !important;
+}
+.sim-map text { paint-order: stroke; stroke: #1a1b20; stroke-width: 3px; }
+.sim-map text[font-size="18"] { font-size: 28px; }
+.sim-map text[font-size="11.5"] { font-size: 19px; }
+.sim-rooms, .sim-room { display: grid; gap: 10px; min-width: 0; overflow-wrap: anywhere; }
+.sim-room { padding: 16px; background: var(--surface); border-radius: 14px; border: 1px solid var(--border); }
+.sim-room strong { font-size: 16px; }
+.sim-values { gap: 16px; }
+.sim-values:empty { display: none; }
+.sim-values span { gap: 5px; }
+.sim-switches button {
+  min-height: 42px;
+  min-width: 0;
+  text-align: left;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 11px;
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 13px;
+}
+.sim-switches button svg, .sim-rooms p svg { flex-shrink: 0; }
+.sim-switches button b { font-size: 12px; font-weight: 550; margin-left: auto; color: var(--muted); }
+.sim-switches button[aria-checked="true"] { border-color: var(--border-accent); background: color-mix(in srgb, var(--accent) 13%, var(--surface)); }
+.sim-switches button[aria-checked="true"] :is(svg, b) { color: var(--accent-bright); }
+.sim-switches button:hover { border-color: var(--accent); }
+.sim-rooms p { margin-top: 8px; }
+@container (max-width: 970px) {
+  .sim-readings > div > svg { display: none; }
+  .sim-readings small { display: block; }
+}
+@container (max-width: 770px) {
+  .sim-layout { grid-template-columns: 1fr; }
+  .sim-map { position: static; }
+  .sim-readings { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .sim-readings > div:nth-child(3) { border-left: 0; padding-left: 0; }
+  .sim-readings > div > svg { display: block; width: min(16cqi, 100px); }
+  .sim-header > div { gap: 8px; }
+  .sim-twin .sim-header h2 { font-size: 25px; }
+}
