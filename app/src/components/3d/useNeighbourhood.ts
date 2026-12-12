@@ -16,7 +16,7 @@
  * was sie zeigt (`source`), damit die Oberfläche es benennen kann.
  */
 
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   generateNeighbourhood, neighbourhoodFromOsm, seedForPlan,
   type CityStyle, type Neighbourhood, type WorldDetail,
@@ -27,6 +27,7 @@ import { extractCadastreBuildings, extractParcels, parcelAtPoint } from '@/lib/c
 import { applyLod2, withoutOwnParcel, withoutOwnWithin, worldBuildingsFromCadastre } from '@/lib/composer/resolvers/alkisWorld'
 import { lod2Source } from '@/lib/composer/sources/lod2'
 import { extractBuildings, extractPois, extractRoads, pickOwnBuilding } from '@/lib/composer/resolvers/osmResolver'
+import { polygonCentroid } from '@/lib/composer/geo'
 import { plainFrame, polygonToLocal } from '@/lib/composer/frame'
 import type { PlanGeo } from '@/types'
 
@@ -70,117 +71,93 @@ export function useNeighbourhood(input: UseNeighbourhoodInput): NeighbourhoodRes
     [style, centre.x, centre.z, widthM, depthM, detail, planId],
   )
 
-  const [local, setLocal] = useState<Pick<NeighbourhoodResult, 'world' | 'source'> | null>(null)
-  const [loading, setLoading] = useState(false)
-  // Verhindert, dass eine spät eintreffende Antwort eine neuere überschreibt.
-  const runRef = useRef(0)
+  const query = useMemo(() => enabled && geo
+    ? { planId, geo: { lat: geo.lat, lng: geo.lng }, style, detail, centre }
+    : null, [enabled, geo?.lat, geo?.lng, style, detail, centre.x, centre.z, planId])
+  const [result, setResult] = useState<{ query: SurveyQuery; data?: SurveyData } | null>(null)
 
   useEffect(() => {
-    const run = ++runRef.current
-    setLocal(null)
-    if (!enabled || !geo) { setLoading(false); return }
+    if (!query) return
     const ac = new AbortController()
-    setLoading(true)
+    void loadNeighbourhood(query, ac.signal, data => setResult({ query, data }))
+      .catch(() => { /* Keep the last usable stage on a malformed response. */ })
+      .finally(() => {
+        if (!ac.signal.aborted) setResult(current => current?.query === query ? current : { query })
+      })
+    return () => ac.abort()
+  }, [query])
 
-    void (async () => {
-      try {
-        const at = { lat: geo.lat, lng: geo.lng }
-        // Beide Quellen parallel. Sie beantworten verschiedene Fragen und
-        // dürfen sich nicht gegenseitig aufhalten: OSM kennt die
-        // Straßen*achsen*, das Kataster kennt **jedes** Gebäude. Nacheinander
-        // addierten sich nur ihre Wartezeiten.
-        //
-        // Das Kataster darf ausfallen, ohne die Nachbarschaft zu verhindern —
-        // außerhalb von NRW gibt es dort schlicht nichts.
-        // LoD2 may take nearly a minute. It refines the first usable map
-        // asynchronously, so it must never be part of the initial barrier.
-        const heights = lod2Source.fetchAround(at, undefined, undefined, ac.signal).catch(() => [])
-        const [result, alkisSite] = await Promise.all([
-          worldOsmSource.fetchSite(at, ac.signal).catch(() => undefined),
-          worldAlkisSource
-            .fetchSite(at, WORLD_ALKIS_RADIUS_M, ac.signal, WORLD_LIMITS)
-            .catch(() => undefined),
-        ])
-        if (run !== runRef.current || ac.signal.aborted) return
-        // Früher stand hier `if (!result) return`. Das war ein Kopplungsfehler:
-        // fällt Overpass aus — und es fällt regelmäßig aus —, wurde die ganze
-        // Nachbarschaft verworfen, obwohl das Kataster längst geantwortet
-        // hatte. Gemessen sind das 694 vermessene Gebäude, die zugunsten einer
-        // erfundenen Siedlung weggeworfen wurden.
-        if (!result && !alkisSite) return
-
-        // Der Rahmen ist hier bewusst nordausgerichtet und im Plan-Mittelpunkt
-        // verankert: die 3D-Szene rechnet in Weltmetern um den Plan herum, und
-        // die Drehung des Grundstücks steckt bereits im Plan selbst.
-        const frame = plainFrame(at)
-        const reference = { x: 0, y: 0 }
-        const osmBuildings = result ? extractBuildings(result, frame, undefined) : []
-        const roads = result ? extractRoads(result, frame, reference) : []
-        const pois = result ? extractPois(result, frame, reference) : []
-
-        // Umriss vom Kataster, Aufbau von OSM.
-        //
-        // OSM erfasst Gebäude freiwillig und daher lückenhaft; in einem
-        // Wohngebiet fehlen regelmäßig ganze Straßenzüge, und die Lücken sehen
-        // in der 3D-Ansicht aus wie Wiese. ALKIS kennt jeden Baukörper. Was
-        // OSM besser weiß — Geschosszahl, Dachform, Material — wird über die
-        // Lage zugeordnet und übernommen.
-        const cadastre = alkisSite ? extractCadastreBuildings(alkisSite) : []
-        let fromCadastre = cadastre.length > 0
-          ? worldBuildingsFromCadastre(cadastre, frame, osmBuildings, reference)
-          : []
-
-        // Das eigene Grundstück gehört dem Plan, nicht der Nachbarschaft.
-        // Sonst stünde jeder Baukörper zweimal — einmal gezeichnet, einmal aus
-        // dem Kataster, minimal versetzt. Maßgeblich ist die Flurstücksgrenze,
-        // nicht die Entfernung: an der Kolpingstr. 9 liegt die Garagenzeile
-        // näher am Anker als das Wohnhaus.
-        if (fromCadastre.length > 0 && alkisSite) {
-          const own = parcelAtPoint(at, extractParcels(alkisSite))
-          fromCadastre = own
-            ? withoutOwnParcel(fromCadastre, polygonToLocal(frame, own.ring))
-            : withoutOwnWithin(fromCadastre, reference, 12)
-        }
-
-        const cadastral = fromCadastre.length > osmBuildings.length
-        const buildings = cadastral ? fromCadastre : osmBuildings
-        if (!buildings.length && !roads.length) return
-        const shift = (p: { x: number; y: number }) => ({ x: p.x + centre.x, y: p.y + centre.z })
-        const shiftedRoads = roads.map((r) => ({ ...r, path: r.path.map(shift) }))
-        const shiftedPois = pois.map((p) => ({ ...p, at: shift(p.at) }))
-        const publish = (items: typeof buildings) => {
-          if (run !== runRef.current || ac.signal.aborted) return
-          const world = neighbourhoodFromOsm({
-            style, detail, centre,
-            buildings: items.map(b => ({ ...b, footprint: b.footprint.map(shift), centre: shift(b.centre) })),
-            roads: shiftedRoads,
-            pois: shiftedPois,
-            ownId: cadastral ? undefined : pickOwnBuilding(items)?.osmId,
-            seed: seedForPlan(planId, style),
-          })
-          if (!world.houses.length && !world.network.segments.length) return
-          setLocal({ world, source: cadastral ? 'cadastre' : 'osm' })
-          setLoading(false)
-        }
-        publish(buildings)
-        if (!cadastral) return
-        const lod2 = await heights
-        if (!lod2.length || run !== runRef.current || ac.signal.aborted) return
-        const applied = applyLod2(fromCadastre, lod2, frame)
-        if (applied.matched) publish(applied.buildings)
-      } catch {
-        /* Ausfall ist vorgesehen — die erzeugte Welt bleibt stehen. */
-      } finally {
-        if (run === runRef.current && !ac.signal.aborted) setLoading(false)
-      }
-    })()
-
-    return () => { ac.abort() }
-  }, [enabled, geo?.lat, geo?.lng, style, detail, centre.x, centre.z, planId])
-
+  // An old answer can still be in React state for the first render after
+  // a location change. Show the generated fallback until this query publishes.
+  const current = result?.query === query ? result : null
   return {
-    world: local?.world ?? generated,
-    source: local?.source ?? 'generated',
-    loading,
+    world: current?.data?.world ?? generated,
+    source: current?.data?.source ?? 'generated',
+    loading: !!query && !current,
   }
+}
+
+type SurveyQuery = Pick<UseNeighbourhoodInput, 'planId' | 'style' | 'detail' | 'centre'> & { geo: PlanGeo }
+type SurveyData = Pick<NeighbourhoodResult, 'world' | 'source'>
+
+/** Resolve the first usable map independently of slow height data.
+ * Both stages check for cancellation even when a transport ignores abort. */
+export async function loadNeighbourhood(
+  { planId, geo, style, detail, centre }: SurveyQuery,
+  signal: AbortSignal,
+  onData: (data: SurveyData) => void,
+  sources = { osm: worldOsmSource, cadastre: worldAlkisSource, lod2: lod2Source },
+): Promise<void> {
+  if (signal.aborted) return
+  const at = { lat: geo.lat, lng: geo.lng }
+  const heights = sources.lod2.fetchAround(at, undefined, undefined, signal).catch(() => [])
+  const [result, alkisSite] = await Promise.all([
+    sources.osm.fetchSite(at, signal).catch(() => undefined),
+    sources.cadastre.fetchSite(at, WORLD_ALKIS_RADIUS_M, signal, WORLD_LIMITS).catch(() => undefined),
+  ])
+  if (signal.aborted || (!result && !alkisSite)) return
+
+  // Keep the entire survey in local metres until the last step. Only
+  // rendered geometry is translated to the centre of the plan.
+  const frame = plainFrame(at)
+  const reference = { x: 0, y: 0 }
+  const osmBuildings = result ? extractBuildings(result, frame, undefined) : []
+  const roads = result ? extractRoads(result, frame, reference) : []
+  const pois = result ? extractPois(result, frame, reference) : []
+  const cadastre = alkisSite ? extractCadastreBuildings(alkisSite) : []
+  // A closed GeoJSON ring repeats the first corner. Use the same area
+  // centroid as OSM so that corner cannot displace the roof or LoD2 match.
+  let fromCadastre = worldBuildingsFromCadastre(cadastre, frame, osmBuildings, reference)
+    .map(b => ({ ...b, centre: polygonCentroid(b.footprint) }))
+  if (fromCadastre.length && alkisSite) {
+    const own = parcelAtPoint(at, extractParcels(alkisSite))
+    fromCadastre = own
+      ? withoutOwnParcel(fromCadastre, polygonToLocal(frame, own.ring))
+      : withoutOwnWithin(fromCadastre, reference, 12)
+  }
+
+  const cadastral = fromCadastre.length > osmBuildings.length
+  const buildings = cadastral ? fromCadastre : osmBuildings
+  if (!buildings.length && !roads.length) return
+  const shift = (p: { x: number; y: number }) => ({ x: p.x + centre.x, y: p.y + centre.z })
+  const shiftedRoads = roads.map(r => ({ ...r, path: r.path.map(shift) }))
+  const shiftedPois = pois.map(p => ({ ...p, at: shift(p.at) }))
+  const publish = (items: typeof buildings) => {
+    const world = neighbourhoodFromOsm({
+      style, detail, centre,
+      buildings: items.map(b => ({ ...b, footprint: b.footprint.map(shift), centre: shift(b.centre) })),
+      roads: shiftedRoads,
+      pois: shiftedPois,
+      ownId: cadastral ? undefined : pickOwnBuilding(items)?.osmId,
+      seed: seedForPlan(planId, style),
+    })
+    if (!world.houses.length && !world.network.segments.length) return
+    onData({ world, source: cadastral ? 'cadastre' : 'osm' })
+  }
+  publish(buildings)
+  if (!cadastral) return
+  const lod2 = await heights
+  if (!lod2.length || signal.aborted) return
+  const applied = applyLod2(fromCadastre, lod2, frame)
+  if (applied.matched) publish(applied.buildings)
 }
