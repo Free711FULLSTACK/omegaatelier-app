@@ -11,8 +11,6 @@ import { Aquarium } from './Aquarium'
  *  - Smooth damped orbit controls. Hover-lift animation. Selection highlight ring.
  *  - Multi-floor stacking when more than one floor exists.
  *
- * The whole file is wrapped in `@ts-nocheck` because R3F's intrinsic JSX types
- * are notoriously fiddly and not worth the friction; runtime is solid.
  */
 
 
@@ -21,7 +19,7 @@ import type { ReactNode, TouchEvent as ReactTouchEvent } from 'react'
 import { EffectComposer, Bloom, N8AO, SMAA, Vignette, ChromaticAberration, BrightnessContrast, HueSaturation, DepthOfField, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
 import type { DepthOfFieldEffect } from 'postprocessing'
-import type { Wall, WallSubtype, Room, Floor, PlacedDevice, PlacedFurniture, Point, ModeKey } from '@/types'
+import type { Wall, WallSubtype, Room, Floor, PlanDocument, PlacedDevice, PlacedFurniture, Point, ModeKey } from '@/types'
 
 // ── v51 Rendering-Layer: Post-Processing (isoliert, tier-gegated, fallback-sicher)
 const CA_OFFSET = new THREE.Vector2(0.0005, 0.0005)
@@ -6964,14 +6962,23 @@ function OnDemandContactShadows(props: React.ComponentProps<typeof ContactShadow
   return <ContactShadows {...props} ref={group} frames={live ? Infinity : 1} />
 }
 
-function Scene({ env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, planPhoto = false }: {
+interface SceneProps {
   planPhoto?: boolean; env: EnvironmentState; floorVariant: FloorVariant; wallMaterialId: string; walkMode: boolean; siteMode?: boolean; pointerLock?: boolean; envPreset: EnvPreset; showHouse: boolean;
   stackView: boolean; houseStyle: HouseStyle; residents: number; onResidentStatus?: (s: ResidentStatus) => void; season: Season; precip: Precip;
   cityStyle: CityStyle; streetLife: boolean; onWorldSource?: (s: WorldSource) => void;
   onGroundStatus?: (note: string) => void;
   /** Echte Stadt als Umgebung (ersetzt die erzeugte Nachbarschaft), z. B. Amsterdam. */
   city?: CityId | null;
-}) {
+}
+
+function Scene(props: SceneProps) {
+  const doc = usePlanStore((s) => s.doc)
+  const floor = doc?.floors.find(f => f.id === doc.activeFloorId)
+  if (!doc || !floor) return null
+  return <FloorScene {...props} doc={doc} floor={floor} />
+}
+
+function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, planPhoto = false }: SceneProps & { doc: PlanDocument; floor: Floor }) {
   // Fotoplan: tagsüber ohne Kunstlicht (sonst helle Lichtpfützen in der Draufsicht), ab Dämmerung an.
   // Außenansicht (Fassade an) bei Tag ebenfalls ohne Kunstlicht: tagsüber wirken Fenster von außen
   // dunkel und spiegelnd — leuchtende Vorhänge am Nachmittag verraten das Rendering (Runde 9).
@@ -6982,9 +6989,6 @@ function Scene({ env, floorVariant, wallMaterialId, walkMode, siteMode = false, 
   // Fotoplan bei Tag = „gerenderter Grundriss" wie in Nicos Zielbild (Runde 9): helles, neutrales
   // Studiolicht von oben links, weiche Schatten nach rechts unten, unabhängig vom Sonnenstand.
   const studio = planPhoto && !lampsOn
-  const doc = usePlanStore((s) => s.doc)
-  const floor = useMemo(() => doc?.floors.find((f) => f.id === doc?.activeFloorId), [doc])
-  if (!floor) return null
   const { width, height } = floor.extent
   const wM = M(width), hM = M(height)
   const cx = wM / 2
