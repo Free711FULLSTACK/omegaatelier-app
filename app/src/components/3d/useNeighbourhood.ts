@@ -30,7 +30,7 @@ import { extractBuildings, extractPois, extractRoads, pickOwnBuilding } from '@/
 import { plainFrame, polygonToLocal } from '@/lib/composer/frame'
 import type { PlanGeo } from '@/types'
 
-export type WorldSource = 'generated' | 'osm'
+export type WorldSource = 'generated' | 'osm' | 'cadastre'
 
 /**
  * Radius der Katasterabfrage für die Nachbarschaft. Passt zum weiten
@@ -70,15 +70,15 @@ export function useNeighbourhood(input: UseNeighbourhoodInput): NeighbourhoodRes
     [style, centre.x, centre.z, widthM, depthM, detail, planId],
   )
 
-  const [osmWorld, setOsmWorld] = useState<Neighbourhood | null>(null)
+  const [local, setLocal] = useState<Pick<NeighbourhoodResult, 'world' | 'source'> | null>(null)
   const [loading, setLoading] = useState(false)
   // Verhindert, dass eine spät eintreffende Antwort eine neuere überschreibt.
   const runRef = useRef(0)
 
   useEffect(() => {
-    setOsmWorld(null)
-    if (!enabled || !geo) return
     const run = ++runRef.current
+    setLocal(null)
+    if (!enabled || !geo) { setLoading(false); return }
     const ac = new AbortController()
     setLoading(true)
 
@@ -92,17 +92,16 @@ export function useNeighbourhood(input: UseNeighbourhoodInput): NeighbourhoodRes
         //
         // Das Kataster darf ausfallen, ohne die Nachbarschaft zu verhindern —
         // außerhalb von NRW gibt es dort schlicht nichts.
-        const [result, alkisSite, lod2] = await Promise.all([
-          worldOsmSource.fetchSite(at, ac.signal),
+        // LoD2 may take nearly a minute. It refines the first usable map
+        // asynchronously, so it must never be part of the initial barrier.
+        const heights = lod2Source.fetchAround(at, undefined, undefined, ac.signal).catch(() => [])
+        const [result, alkisSite] = await Promise.all([
+          worldOsmSource.fetchSite(at, ac.signal).catch(() => undefined),
           worldAlkisSource
             .fetchSite(at, WORLD_ALKIS_RADIUS_M, ac.signal, WORLD_LIMITS)
             .catch(() => undefined),
-          // LoD2 braucht gemessen 40 bis 55 Sekunden und läuft regelmäßig in
-          // 502er. Es darf die Nachbarschaft deshalb nicht aufhalten: die Welt
-          // entsteht ohne, und die Höhen kommen nach, wenn sie kommen.
-          lod2Source.fetchAround(at, undefined, undefined, ac.signal).catch(() => []),
         ])
-        if (run !== runRef.current) return
+        if (run !== runRef.current || ac.signal.aborted) return
         // Früher stand hier `if (!result) return`. Das war ein Kopplungsfehler:
         // fällt Overpass aus — und es fällt regelmäßig aus —, wurde die ganze
         // Nachbarschaft verworfen, obwohl das Kataster längst geantwortet
@@ -143,53 +142,36 @@ export function useNeighbourhood(input: UseNeighbourhoodInput): NeighbourhoodRes
             : withoutOwnWithin(fromCadastre, reference, 12)
         }
 
-        // Gemessene Höhen und Dachformen aus LoD2 auflegen.
-        if (fromCadastre.length > 0 && lod2.length > 0) {
-          const applied = applyLod2(fromCadastre, lod2, frame)
-          fromCadastre = applied.buildings
-          console.info(
-            `%cOMEGA Höhen%c ${applied.matched} von ${fromCadastre.length} Gebäuden vermessen (LoD2)`,
-            'font-weight:600;color:#C7A24E', 'color:inherit',
-          )
-        }
-
-        const buildings = fromCadastre.length > osmBuildings.length ? fromCadastre : osmBuildings
-        if (buildings.length === 0 && roads.length === 0) return
-
-        // Die Quelle liefert Meter relativ zum Anker; die Szene erwartet sie
-        // relativ zum Plan-Mittelpunkt.
+        const cadastral = fromCadastre.length > osmBuildings.length
+        const buildings = cadastral ? fromCadastre : osmBuildings
+        if (!buildings.length && !roads.length) return
         const shift = (p: { x: number; y: number }) => ({ x: p.x + centre.x, y: p.y + centre.z })
-        const shifted = buildings.map((b) => ({
-          ...b,
-          footprint: b.footprint.map(shift),
-          centre: shift(b.centre),
-        }))
         const shiftedRoads = roads.map((r) => ({ ...r, path: r.path.map(shift) }))
         const shiftedPois = pois.map((p) => ({ ...p, at: shift(p.at) }))
-
-        const world = neighbourhoodFromOsm({
-          style, detail,
-          centre,
-          buildings: shifted,
-          roads: shiftedRoads,
-          pois: shiftedPois,
-          // Beim Katasterweg ist das eigene Grundstück bereits herausgefiltert;
-          // OSM braucht die Kennung weiterhin.
-          ownId: buildings === fromCadastre ? undefined : pickOwnBuilding(buildings)?.osmId,
-          seed: seedForPlan(planId, style),
-        })
-        // Ohne Straßen und ohne Häuser wäre die echte Welt ärmer als die
-        // erzeugte — dann lieber bei der Annahme bleiben.
-        // Ohne Häuser **und** ohne Straßen wäre die echte Welt ärmer als die
-        // erzeugte. Mit echten Häusern und ohne Straßen ist sie es nicht: der
-        // Luftbild-Boden zeigt die Straßen ohnehin, und vermessene Gebäude
-        // schlagen erfundene.
-        if (world.houses.length === 0 && world.network.segments.length === 0) return
-        if (run === runRef.current) setOsmWorld(world)
+        const publish = (items: typeof buildings) => {
+          if (run !== runRef.current || ac.signal.aborted) return
+          const world = neighbourhoodFromOsm({
+            style, detail, centre,
+            buildings: items.map(b => ({ ...b, footprint: b.footprint.map(shift), centre: shift(b.centre) })),
+            roads: shiftedRoads,
+            pois: shiftedPois,
+            ownId: cadastral ? undefined : pickOwnBuilding(items)?.osmId,
+            seed: seedForPlan(planId, style),
+          })
+          if (!world.houses.length && !world.network.segments.length) return
+          setLocal({ world, source: cadastral ? 'cadastre' : 'osm' })
+          setLoading(false)
+        }
+        publish(buildings)
+        if (!cadastral) return
+        const lod2 = await heights
+        if (!lod2.length || run !== runRef.current || ac.signal.aborted) return
+        const applied = applyLod2(fromCadastre, lod2, frame)
+        if (applied.matched) publish(applied.buildings)
       } catch {
         /* Ausfall ist vorgesehen — die erzeugte Welt bleibt stehen. */
       } finally {
-        if (run === runRef.current) setLoading(false)
+        if (run === runRef.current && !ac.signal.aborted) setLoading(false)
       }
     })()
 
@@ -197,8 +179,8 @@ export function useNeighbourhood(input: UseNeighbourhoodInput): NeighbourhoodRes
   }, [enabled, geo?.lat, geo?.lng, style, detail, centre.x, centre.z, planId])
 
   return {
-    world: osmWorld ?? generated,
-    source: osmWorld ? 'osm' : 'generated',
+    world: local?.world ?? generated,
+    source: local?.source ?? 'generated',
     loading,
   }
 }

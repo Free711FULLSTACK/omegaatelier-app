@@ -209,7 +209,7 @@ export function brickTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#5f5148'; cx.fillRect(0, 0, W, H)          // mortar joint
   bx.fillStyle = '#3a3a3a'; bx.fillRect(0, 0, W, H)          // mortar = recessed
   const bw = W / 4
@@ -248,7 +248,7 @@ export function boardTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#6b4a2c'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#8a8a8a'; bx.fillRect(0, 0, W, H)
   for (let p = 0; p < planks; p++) {
@@ -285,7 +285,7 @@ export function roofTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   /*
    * Die Ziegel werden **neutral** gezeichnet, nicht dunkel.
    *
@@ -359,7 +359,7 @@ export function asphaltSurface(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#57565a'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#8a8a8a'; bx.fillRect(0, 0, W, H)
   for (let i = 0; i < 9000; i++) {
@@ -399,7 +399,7 @@ export function paverTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#6d685f'; cx.fillRect(0, 0, W, H)          // joint sand
   bx.fillStyle = '#404040'; bx.fillRect(0, 0, W, H)
   for (let ry = 0; ry < n; ry++) for (let rx = 0; rx < n; rx++) {
@@ -430,7 +430,7 @@ export function plasterTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#f2efe9'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#9a9a9a'; bx.fillRect(0, 0, W, H)
   // großflächige, kaum sichtbare Wolken (gekachelt gezeichnet → nahtlos)
@@ -465,7 +465,7 @@ export function gravelTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#6f6b64'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#303030'; bx.fillRect(0, 0, W, H)
   for (let i = 0; i < 5200; i++) {
@@ -494,7 +494,7 @@ export function hedgeTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#1f2d17'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#202020'; bx.fillRect(0, 0, W, H)
   for (let i = 0; i < 2600; i++) {
@@ -523,7 +523,7 @@ export function lawnTextures(): Surface {
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H
   const cx = cv.getContext('2d')!
   const bv = document.createElement('canvas'); bv.width = W; bv.height = H
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   cx.fillStyle = '#5d7a37'; cx.fillRect(0, 0, W, H)
   bx.fillStyle = '#707070'; bx.fillRect(0, 0, W, H)
   for (let i = 0; i < 16; i++) {

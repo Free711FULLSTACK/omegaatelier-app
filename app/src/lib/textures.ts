@@ -31,6 +31,8 @@ const SIZE_LARGE = 512    // for floor parquet (more plank detail)
 function makeCanvas(size = SIZE): HTMLCanvasElement {
   const c = document.createElement('canvas')
   c.width = c.height = size
+  // The normal and roughness passes read back each material's height map.
+  c.getContext('2d', { willReadFrequently: true })
   return c
 }
 
@@ -1105,6 +1107,7 @@ export interface TextureBundle {
 }
 
 let _bundle: TextureBundle | null = null
+let pendingTextures: Promise<TextureBundle> | undefined
 
 // ─────────────────────────────────────────────────────────────────────
 // IndexedDB cache — eliminates the 300-500 ms first-open cost on
@@ -1124,7 +1127,7 @@ function openDB(): Promise<IDBDatabase | null> {
     if (typeof indexedDB === 'undefined') return resolve(null)
     let req: IDBOpenDBRequest
     try { req = indexedDB.open(DB_NAME, 1) } catch { return resolve(null) }
-    req.onerror = () => resolve(null)
+    req.onerror = req.onblocked = () => resolve(null)
     req.onsuccess = () => resolve(req.result)
     req.onupgradeneeded = () => {
       try { req.result.createObjectStore(DB_STORE) } catch { /* ignore */ }
@@ -1173,6 +1176,7 @@ async function blobToCanvas(blob: Blob): Promise<HTMLCanvasElement | null> {
     const ctx = c.getContext('2d')
     if (!ctx) return null
     ctx.drawImage(bmp, 0, 0)
+    bmp.close()
     return c
   } catch {
     return null
@@ -1242,6 +1246,12 @@ async function saveToCache(bundle: TextureBundle): Promise<void> {
  */
 export async function getTexturesAsync(): Promise<TextureBundle> {
   if (_bundle) return _bundle
+  // StrictMode and a rapid switch between photo and 3D can otherwise
+  // decode every bitmap twice before the first cache read has completed.
+  return pendingTextures ??= loadTextures().finally(() => { pendingTextures = undefined })
+}
+
+async function loadTextures(): Promise<TextureBundle> {
   const ok = await tryLoadFromCache()
   if (ok && _bundle) return _bundle
   const fresh = getTextures()  // synchronous generation

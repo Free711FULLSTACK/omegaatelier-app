@@ -16,7 +16,7 @@
  * way without importing the view itself.
  */
 
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -72,6 +72,9 @@ export function batchStatic(g: THREE.Group, minBatch = BATCH_MIN): { created: TH
   const created: THREE.Mesh[] = []
   const hidden: THREE.Mesh[] = []
   const groups = new Map<string, THREE.Mesh[]>()
+  // The neighbourhood uses thousands of instances of the same materials.
+  // Signatures are valid only for this batch, since daylight mutates colours.
+  const signatures = new Map<THREE.Material, string>()
 
   g.traverse((o) => {
     const m = o as THREE.Mesh
@@ -86,8 +89,13 @@ export function batchStatic(g: THREE.Group, minBatch = BATCH_MIN): { created: TH
     if (!geo?.attributes?.position) return
     if (geo.morphAttributes && Object.keys(geo.morphAttributes).length) return
     const attrs = Object.keys(geo.attributes).sort().join(',')
+    let signature = signatures.get(mat)
+    if (!signature) {
+      signature = materialSignature(mat)
+      signatures.set(mat, signature)
+    }
     const key = [
-      materialSignature(mat as THREE.Material), attrs, geo.index ? 'i' : 'n',
+      signature, attrs, geo.index ? 'i' : 'n',
       m.castShadow ? 1 : 0, m.receiveShadow ? 1 : 0, m.renderOrder, m.layers.mask,
     ].join('|')
     const list = groups.get(key)
@@ -133,7 +141,8 @@ export function Static({ children, batch = true, freeze = true, minBatch = BATCH
   children: React.ReactNode; batch?: boolean; freeze?: boolean; minBatch?: number
 }) {
   const ref = useRef<THREE.Group>(null)
-  useEffect(() => {
+  // Batch before the first paint to avoid an unmerged frame on every change.
+  useLayoutEffect(() => {
     const g = ref.current
     if (!g) return
     g.updateMatrixWorld(true)
