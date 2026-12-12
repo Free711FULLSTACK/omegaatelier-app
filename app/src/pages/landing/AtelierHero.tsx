@@ -2,14 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Bot, ChevronLeft, ChevronRight,
-  House, Map, Pause, Play, Ruler,
+  House, Map, Pause, Play, Ruler, Plus,
 } from 'lucide-react'
 import './atelier-hero.css'
 
 const views = [
-  { title: 'Haus am Feld', note: 'Architekturstudie', image: '/atelier/render.webp', alt: 'Zweigeschossiges Haus mit Holzlamellen und raumhohen Fenstern im Abendlicht' },
-  { title: 'Haus am Feld', note: 'Entwurfsskizze', image: '/atelier/sketch.webp', alt: 'Perspektivische Bleistiftskizze des Hauses' },
-  { title: 'Bungalow 142 m²', note: 'Aufnahme aus dem Editor', image: '/marketing/hero/film-poster-1600.webp', alt: 'Der eingerichtete Bungalow als offenes 3D-Modell' },
+  { label: 'Haus', title: 'Haus am Feld', note: 'Architekturstudie', image: '/atelier/render.webp', alt: 'Zweigeschossiges Haus mit Holzlamellen und raumhohen Fenstern im Abendlicht' },
+  { label: 'Skizze', title: 'Haus am Feld', note: 'Entwurfsskizze', image: '/atelier/sketch.webp', alt: 'Perspektivische Bleistiftskizze des Hauses' },
+  { label: 'Film', title: 'Bungalow 142 m²', note: 'Aufnahme aus dem Editor', image: '/marketing/hero/film-poster-1600.webp', alt: 'Der eingerichtete Bungalow als offenes 3D-Modell' },
 ]
 
 const entries = [
@@ -33,7 +33,7 @@ function Tour() {
     observer.observe(node)
     return () => { observer.disconnect(); node.pause() }
   }, [])
-  if (failed) return null
+  if (failed) return <p className="oa-tour-error" role="status">Film nicht verfügbar. Das Titelbild bleibt sichtbar.</p>
   return <>
     <video muted playsInline ref={film} preload="none" aria-hidden="true"
       onPlaying={() => setPaused(false)} onPause={() => setPaused(true)} onError={() => setFailed(true)}>
@@ -47,6 +47,24 @@ function Tour() {
   </>
 }
 
+/** The SVG follows the perspective of the local house study. Links share the
+ * same coordinate system as the image, including on narrow screens. */
+function HouseStudy() {
+  return <div className="oa-study">
+    <img src={views[0].image} width="1500" height="844" alt={views[0].alt} {...{fetchpriority: 'high'}} />
+    <svg viewBox="0 0 1500 844" fill="none" stroke="currentColor" aria-hidden="true">
+      <path pathLength="1" d="M97 249 932 220 1022 315V419M96 429 1262 416 1324 481V654L1246 729 31 710" />
+      <path pathLength="1" d="M932 220V419M1262 416V689L1324 653M713 230V422M1035 419V687M270 438V675L1262 689" />
+    </svg>
+    <a className="oa-study-link oa-study-material" href="#fassade" aria-label="Fassaden vergleichen">
+      <Plus size={16}/><span>Fassade</span>
+    </a>
+    <a className="oa-study-link oa-study-light" href="#licht" aria-label="Tageslicht testen">
+      <Plus size={16}/><span>Licht</span>
+    </a>
+  </div>
+}
+
 export function AtelierHero() {
   const [index, setIndex] = useState(0)
   const view = views[index]
@@ -54,21 +72,35 @@ export function AtelierHero() {
   return <>
     <section className="oa-cover" aria-labelledby="lp-title" data-view={index}>
       <div className="oa-cover-art" key={index}>
-        <img src={view.image} alt={view.alt} {...{fetchpriority: 'high'}} />
+        {index === 0 ? <HouseStudy /> : <img src={view.image} alt={view.alt} />}
         {index === 2 && <Tour />}
       </div>
       <div className="oa-cover-copy oa-wrap">
-        <p className="oa-cover-kicker">3D-Planung &amp; Smart Home</p>
-        <h1 id="lp-title">Räume planen.<br /><em>Zuhause erleben.</em></h1>
-        <p className="oa-cover-lead">Zeichnen Sie Ihren Grundriss, richten Sie ihn in 3D ein und testen Sie, wie Licht und Geräte zusammenspielen.</p>
+        <p className="oa-cover-kicker">3D-Hausplanung &amp; Smart Home</p>
+        <h1 id="lp-title">Vom Grundriss<br /><em>zum Zuhause.</em></h1>
+        <p className="oa-cover-lead">Richten Sie Ihre Räume ein, testen Sie das Licht und gehen Sie schon vor dem Einzug durch Ihr Haus.</p>
         <div className="oa-cover-actions">
-          <Link to="/app">Kostenlos starten <ArrowRight size={17} /></Link>
+          <Link to="/app">Kostenlos planen <ArrowRight size={17} /></Link>
           <a href="#unternehmen">Für Unternehmen <ArrowDownRight size={16} /></a>
         </div>
+        <p className="oa-cover-access">Direkt im Browser · Einstieg ohne Anmeldung</p>
       </div>
-      <div className="oa-cover-controls oa-wrap" role="group" aria-label="Projektansichten">
+      <div className="oa-cover-controls oa-wrap" role="group" aria-label="Projektansichten"
+        onKeyDown={event => {
+          if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault()
+            step(event.key === 'ArrowLeft' ? -1 : 1)
+          }
+        }}>
         <div className="oa-cover-count" aria-hidden="true">0{index + 1}<i><span style={{ width: (index + 1) / views.length * 100 + '%' }} /></i>0{views.length}</div>
         <p aria-live="polite" aria-atomic="true">{view.title}<span>{view.note}</span></p>
+        <div className="oa-view-picks">
+          {views.map(({ label, image }, i) => <button key={label} aria-pressed={i === index}
+            onClick={() => setIndex(i)} aria-label={label + ' zeigen'}>
+            <img src={i === 2 ? '/marketing/hero/film-poster-960.webp' : image} alt="" width="58" height="40" />
+            {i === 2 && <Play size={14} fill="currentColor" aria-hidden />}
+          </button>)}
+        </div>
         <button aria-label="Vorherige Ansicht" onClick={() => step(-1)}><ChevronLeft size={18} /></button>
         <button aria-label="Nächste Ansicht" onClick={() => step(1)}><ChevronRight size={18} /></button>
       </div>

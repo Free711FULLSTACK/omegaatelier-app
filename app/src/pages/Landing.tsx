@@ -119,7 +119,7 @@ function LightSection() {
     return () => window.clearInterval(t)
   }, [auto, reduced, seen])
   return (
-    <section ref={box} className={`lp-light lp-light--${LIGHTS[i].id}`} aria-labelledby="lp-light-title">
+    <section ref={box} id="licht" className={`lp-light lp-light--${LIGHTS[i].id}`} aria-labelledby="lp-light-title">
       <div className="lp-light-stage">
         {LIGHTS.map((l, k) => (
           <Picture key={l.id} name={`licht-${l.id}`} className={`lp-light-shot${k === i ? ' is-on' : ''}`} alt={k === i ? `Dasselbe Haus um ${l.time} Uhr in OmegaAtelier` : ''} />
@@ -155,7 +155,7 @@ const FACADES = [
 function FacadeSection() {
   const [i, setI] = useState(0)
   return (
-    <section className={`lp-light lp-light--${FACADES[i].mood} lp-facade`} aria-labelledby="lp-facade-title">
+    <section id="fassade" className={`lp-light lp-light--${FACADES[i].mood} lp-facade`} aria-labelledby="lp-facade-title">
       <div className="lp-light-stage">
         {FACADES.map((f, k) => (
           <Picture key={f.id} name={`fassade-${f.id}`} className={`lp-light-shot${k === i ? ' is-on' : ''}`} alt={k === i ? `Der Bungalow als gebautes Haus (${f.label}) — Außenansicht aus OmegaAtelier` : ''} />
