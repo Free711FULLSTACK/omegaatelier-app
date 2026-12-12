@@ -5,6 +5,14 @@ import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
 import fs from 'node:fs'
 import { execSync } from 'node:child_process'
+import { MODELS } from './src/assets/modelRegistry'
+
+// Only advertise known, installed public GLBs. A source checkout without the
+// optional media uses the built-in meshes without requesting the SPA's HTML.
+const modelFiles = [
+  ...Object.values(MODELS).map(model => model.file),
+  ...['amsterdam', 'paris', 'dresden'].flatMap(city => [`city/${city}`, `city/${city}-2k`]),
+].filter(file => fs.existsSync(path.resolve(__dirname, 'public', 'models', file + '.glb')))
 
 /**
  * Stadtkulissen (public/models/city) stammen aus 3D Warehouse — Weitergabe
@@ -53,6 +61,7 @@ function gitCommit(): string {
 
 export default defineConfig({
   define: {
+    __OMEGA_MODELS__: JSON.stringify(modelFiles),
     __HAS_PROMO__: ['mp4', 'webm'].some(ext => fs.existsSync(path.resolve(__dirname, 'public', 'omega-promo.' + ext))),
     __BUILD_TIME__: JSON.stringify(new Date().toISOString().slice(0, 16).replace('T', ' ')),
     __BUILD_COMMIT__: JSON.stringify(gitCommit()),

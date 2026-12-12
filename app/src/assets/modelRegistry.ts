@@ -45,8 +45,13 @@ export const MODELS: Record<string, ModelDef> = {
   'vase-floor':   { file: 'vase-floor', scale: 2.1 },
 }
 
+declare const __OMEGA_MODELS__: readonly string[]
+export function modelInstalled(file: string): boolean {
+  return typeof __OMEGA_MODELS__ !== 'undefined' && __OMEGA_MODELS__.includes(file)
+}
+
 export function hasModel(id: string): boolean {
-  return Object.prototype.hasOwnProperty.call(MODELS, id)
+  return Object.prototype.hasOwnProperty.call(MODELS, id) && modelInstalled(MODELS[id].file)
 }
 
 /** Base-aware URL (works under the GitHub Pages sub-path and at root). */

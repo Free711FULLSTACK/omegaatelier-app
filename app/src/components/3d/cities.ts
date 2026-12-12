@@ -6,6 +6,7 @@
  * `_claude/tools/citybuild.py` und Übergabe §2C.
  */
 import type { HouseStyle } from '@/lib/houseStyle'
+import { modelInstalled, modelUrl } from '@/assets/modelRegistry'
 
 export type CityId = 'amsterdam' | 'paris' | 'dresden'
 
@@ -17,14 +18,23 @@ export type CityId = 'amsterdam' | 'paris' | 'dresden'
  */
 export const CITY_SCENES_ENABLED: boolean = import.meta.env.DEV || import.meta.env.VITE_CITY_SCENES === '1'
 
-export const CITY_IDS: CityId[] = CITY_SCENES_ENABLED ? ['amsterdam', 'paris', 'dresden'] : []
+const available = (city: CityId) => modelInstalled('city/' + city) || modelInstalled('city/' + city + '-2k')
+export const CITY_IDS: CityId[] = CITY_SCENES_ENABLED ? (['amsterdam', 'paris', 'dresden'] as const).filter(available) : []
+
+function cityFiles(city: CityId) {
+  const full = 'city/' + city
+  const light = full + '-2k'
+  return {
+    full: modelUrl(modelInstalled(full) ? full : light),
+    light: modelUrl(modelInstalled(light) ? light : full),
+  }
+}
 
 export const CITIES: Record<CityId, { label: string; place: string; full: string; light: string; houseStyle: HouseStyle }> = {
   amsterdam: {
     label: 'Amsterdam',
     place: 'Grachtenhaus in der Altstadt',
-    full: '/models/city/amsterdam.glb',
-    light: '/models/city/amsterdam-2k.glb',
+    ...cityFiles('amsterdam'),
     // „Fassade" in der Stadt: das eigene Haus passt sich der Straße an.
     houseStyle: { facade: 'klinker', facadeTint: '#ffffff', roof: 'gable', roofTint: '#5f6167' },
   },
@@ -33,8 +43,7 @@ export const CITIES: Record<CityId, { label: string; place: string; full: string
   paris: {
     label: 'Paris',
     place: 'Stadthaus mit Blick auf den Eiffelturm',
-    full: '/models/city/paris.glb',
-    light: '/models/city/paris-2k.glb',
+    ...cityFiles('paris'),
     // Kalkstein und Zinkgrau wie die Haussmann-Nachbarn. Glatter Putz in
     // Kalksteinton — „stone" nutzt die Klinkertextur und wirkte rot (Runde 5).
     houseStyle: { facade: 'plaster', facadeTint: '#efe3cc', roof: 'hip', roofTint: '#7f8790' },
@@ -44,8 +53,7 @@ export const CITIES: Record<CityId, { label: string; place: string; full: string
   dresden: {
     label: 'Dresden',
     place: 'Stadthaus am Neumarkt vor der Frauenkirche',
-    full: '/models/city/dresden.glb',
-    light: '/models/city/dresden-2k.glb',
+    ...cityFiles('dresden'),
     houseStyle: { facade: 'plaster', facadeTint: '#e6cdaa', roof: 'gable', roofTint: '#7f8790' },
   },
 }
