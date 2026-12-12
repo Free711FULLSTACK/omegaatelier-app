@@ -66,8 +66,21 @@ export interface HrVectorMap {
 }
 
 export function canTargetRooms(map: HrVectorMap | null) {
-  return !!map?.layout_revision && (map.map_source === 'realtime' ||
+  return map?.ok === true && !!map.layout_revision && (map.map_source === 'realtime' ||
     (map.map_source === 'stored' && map.room_reference === 'last_cleaning'))
+}
+
+/** Revisions identify geometry. Local room labels and the active floor can change independently. */
+function matchesSelection(before: HrVectorMap, after: HrVectorMap, ids: number[]) {
+  if (!canTargetRooms(before) || !canTargetRooms(after) ||
+      before.map_source !== after.map_source || before.layout_revision !== after.layout_revision ||
+      before.map_id !== after.map_id || before.floor_id !== after.floor_id || before.floor !== after.floor) return false
+  return ids.every(id => {
+    const original = before.rooms.filter(r => r.id === id)
+    const current = after.rooms.filter(r => r.id === id)
+    return original.length === 1 && current.length === 1 && typeof original[0].name === 'string' &&
+      original[0].name === current[0].name
+  })
 }
 
 export interface HrFloor { id: string | number; name: string; time?: number }
@@ -122,7 +135,7 @@ async function diagnose(url: string): Promise<string> {
   let reachable = false
   try {
     const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 2500)
-    await fetch(url + '/api/health', { mode: 'no-cors', cache: 'no-store', signal: ac.signal })
+    await fetch(url + '/api/health', { mode: 'no-cors', cache: 'no-store', redirect: 'error', signal: ac.signal })
     clearTimeout(t); reachable = true
   } catch { /* nicht erreichbar */ }
   if (reachable) {
@@ -153,7 +166,7 @@ export class HomeRun {
     try {
       r = await fetch(this.cfg.url + path, {
         method: body === undefined ? 'GET' : 'POST', headers: this.headers(body !== undefined),
-        body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', signal,
+        body: body === undefined ? undefined : JSON.stringify(body), cache: 'no-store', redirect: 'error', signal,
       })
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') throw e
@@ -182,9 +195,11 @@ export class HomeRun {
   }
   map = (force = false) => this.req<HrVectorMap>('/api/map/vector' + (force ? '?force=1' : ''))
   async cleanMapRooms(map: HrVectorMap, ids: number[], passes: number, confirmedFloor: boolean) {
+    if (!ids.length || ids.length > 100 || new Set(ids).size !== ids.length ||
+        !ids.every(id => Number.isInteger(id) && id >= 0 && id <= 255) ||
+        !Number.isInteger(passes) || passes < 1 || passes > 5) throw new Error('Ungültige Raumauswahl oder Anzahl der Durchgänge.')
     const fresh = await this.map(true)
-    if (!canTargetRooms(fresh) || fresh.layout_revision !== map.layout_revision ||
-        fresh.map_id !== map.map_id || !ids.length || !ids.every(id => fresh.rooms.some(r => r.id === id))) {
+    if (!matchesSelection(map, fresh, ids)) {
       throw new Error('Die Raumkarte hat sich geändert. Bitte die Karte neu laden und den Raum erneut wählen.')
     }
     if (fresh.map_source === 'stored' && !confirmedFloor) {
@@ -221,7 +236,7 @@ export class HomeRun {
     const loop = async () => {
       while (!stop) {
         try {
-          const r = await fetch(this.cfg.url + '/api/events', { headers: this.headers(), cache: 'no-store', signal: ac.signal })
+          const r = await fetch(this.cfg.url + '/api/events', { headers: this.headers(), cache: 'no-store', redirect: 'error', signal: ac.signal })
           if (r.status === 401 || r.status === 403) throw new HrError('Das Backend verlangt ein Token.', 'auth', r.status)
           if (!r.ok || !r.body) throw new HrError(`Ereignisstrom: HTTP ${r.status}`, 'http', r.status)
           onLink(true); wait = 1000
