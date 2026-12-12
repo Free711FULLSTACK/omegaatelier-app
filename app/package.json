@@ -32,7 +32,8 @@
     "verify:robopath": "vite-node scripts/verify-robopath.ts",
     "lint": "cd .. && eslint --config app/eslint.config.mjs app/src app/scripts app/functions app/supabase/functions bridge/*.ts app/vite.config.ts --max-warnings=0",
     "verify:assistant": "node scripts/verify-omega-assistant.mjs",
-    "verify:homerun": "node scripts/verify-homerun.mjs"
+    "verify:homerun": "node scripts/verify-homerun.mjs",
+    "verify:credits": "node scripts/verify-credits.mjs"
   },
   "dependencies": {
     "@react-three/drei": "9.114.3",
@@ -52,6 +53,7 @@
     "zustand": "5.0.1"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@napi-rs/canvas": "^0.1.60",
     "@types/node": "^22.20.1",
     "@types/react": "18.3.12",
