@@ -11,7 +11,7 @@ import {
   ProcessSection,
   ArchitectureDemo,
 } from '@/components/marketing/Marketing'
-import { FEATURE_TIER, tierLabel, type FeatureKey } from '@/lib/entitlements'
+import { BILLING_INTERVALS, FEATURE_TIER, tierLabel, type FeatureKey } from '@/lib/entitlements'
 import '@/styles/marketing-pages.css'
 
 const CONTACT_EMAIL = 'n.zimmermann711@outlook.de'
@@ -332,7 +332,8 @@ export function AboutPage() {
 export function ContactPage() {
   const [searchParams] = useSearchParams()
   const requestedPackage = searchParams.get('paket')
-  const packageName = requestedPackage === 'pro' ? 'Pro' : requestedPackage === 'max' ? 'Max' : ''
+  const interval = BILLING_INTERVALS.find(p => p.id === searchParams.get('laufzeit'))
+  const packageName = requestedPackage === 'pro' ? (interval ? 'Pro · ' + interval.label : 'Pro') : requestedPackage === 'max' ? 'Max' : ''
   // „Demo anfragen" von der Startseite (Für Unternehmen)
   const isBusiness = searchParams.get('thema') === 'unternehmen'
   const [draftHref, setDraftHref] = useState('')
@@ -380,8 +381,8 @@ export function ContactPage() {
             <div className="oa-field"><label htmlFor="contact-name">Name <span aria-hidden="true">*</span></label><input id="contact-name" name="name" autoComplete="name" required maxLength={120} placeholder="Dein Name" /></div>
             <div className="oa-field"><label htmlFor="contact-email">E-Mail-Adresse <span aria-hidden="true">*</span></label><input id="contact-email" name="email" type="email" autoComplete="email" required maxLength={254} placeholder="name@beispiel.de" /></div>
           </div>
-          <div className="oa-field"><label htmlFor="contact-project">Projektart</label><select id="contact-project" name="projectType" defaultValue={isBusiness ? 'Unternehmen / Demo' : 'Neubau'}><option>Unternehmen / Demo</option><option>Neubau</option><option>Renovierung</option><option>Interior</option><option>Immobilie</option><option>Andere Projektidee</option><option>Frage zum Paket</option></select></div>
-          <div className="oa-field"><label htmlFor="contact-message">Deine Idee oder Frage <span aria-hidden="true">*</span></label><textarea id="contact-message" name="message" rows={7} required maxLength={1800} aria-describedby="contact-message-help" placeholder="Die Ausgangssituation, dein Ziel und die Fragen, die du klären möchtest …" /><p id="contact-message-help" className="oa-field-help">Bis zu 1.800 Zeichen. Bitte keine vertraulichen Dokumente oder sensiblen Angaben einfügen.</p></div>
+          <div className="oa-field"><label htmlFor="contact-project">Projektart</label><select id="contact-project" name="projectType" defaultValue={isBusiness ? 'Unternehmen / Demo' : packageName ? 'Frage zum Paket' : 'Neubau'}><option>Unternehmen / Demo</option><option>Neubau</option><option>Renovierung</option><option>Interior</option><option>Immobilie</option><option>Andere Projektidee</option><option>Frage zum Paket</option></select></div>
+          <div className="oa-field"><label htmlFor="contact-message">Deine Idee oder Frage <span aria-hidden="true">*</span></label><textarea id="contact-message" name="message" defaultValue={interval && requestedPackage==='pro' ? 'Welche Konditionen und wie viele Credits sind bei Omega Atelier Pro (' + interval.label + ') enthalten?' : ''} rows={7} required maxLength={1800} aria-describedby="contact-message-help" placeholder="Die Ausgangssituation, dein Ziel und die Fragen, die du klären möchtest …" /><p id="contact-message-help" className="oa-field-help">Bis zu 1.800 Zeichen. Bitte keine vertraulichen Dokumente oder sensiblen Angaben einfügen.</p></div>
           <p className="oa-form-privacy">Mit * markierte Angaben werden für den Entwurf benötigt. Informationen zur Verarbeitung deiner Nachricht findest du in der <Link to="/datenschutz">Datenschutzerklärung</Link>.</p>
           <button className="oa-button" type="submit">E-Mail-Entwurf erstellen <span aria-hidden="true">↗</span></button>
           <div className="oa-draft-status" role="status" aria-live="polite">

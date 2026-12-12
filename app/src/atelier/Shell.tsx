@@ -1,6 +1,6 @@
 import { PrivateSwitchBot } from '@/components/twin/PrivateSwitchBot'
 import { AtelierNavIcon } from './AtelierNavIcon'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { Home, FolderOpen, PlusCircle, Sparkles, Compass, MessageCircle, UserRound, Bookmark, Search, Bell, Menu, LogOut, ArrowUpRight, Plus, SlidersHorizontal, HelpCircle, Heart, Crown, Percent, GalleryHorizontalEnd, House, Sun, Moon } from 'lucide-react'
 import { de } from '@/i18n/de'
@@ -9,7 +9,9 @@ import { useUIStore } from '@/store/useUIStore'
 import { useAuthStore } from '@/store/useAuthStore'
 import { useTier } from '@/hooks/useTier'
 import Backup from './Backup'
-import { Billing, useAccountInfo, ManageSubscription } from './Billing'
+import { Intro } from './Intro'
+import { useAccountInfo } from './account'
+import { Billing, ManageSubscription } from './Billing'
 import { TEMPLATES } from '@/data/templates'
 import { RoomChoice, FloorStart, type OpenPlan } from './Creation'
 import { Community, Notices, Messages } from './Community'
@@ -45,24 +47,28 @@ export default function AtelierShell(){
   const account=useAccountInfo()
   const [dialog,setDialog]=useState<'more'|'billing'|null>(null)
   const template = new URLSearchParams(loc.search).get('vorlage')
-  const [intro,setIntro]=useState(()=>!route&&!template&&!sessionStorage.getItem('omega.intro.seen'))
+  const [intro,setIntro]=useState(()=>{
+    if(route || template || matchMedia('(prefers-reduced-motion: reduce)').matches)return false
+    try { return !sessionStorage.getItem('omega.intro.seen') } catch { return false }
+  })
+  const finishIntro=useCallback(()=>setIntro(false),[])
+  useEffect(()=>{ setDialog(null) },[loc.key])
   const [term,setTerm]=useState('')
   const [issue,setIssue]=useState('')
   const drafts=useMemo(()=>localDrafts(),[loc.key])
-  const latest=drafts.find(d=>d.id===loadLocalPlan()?.id)??drafts[0]
+  const latest=useMemo(()=>{
+    const id=loadLocalPlan()?.id
+    return drafts.find(d=>d.id===id)??drafts[0]
+  },[drafts])
   useEffect(()=>{
-    if(!initialized || route || template || tier!=='free'||account.sub)return
+    if(intro || !initialized || !account.ready || route || template || tier!=='free'||account.sub)return
     const key='omega.offer.seen.'+(user?.id??'guest')
-    if(Date.now()-Number(localStorage.getItem(key))>86400000){localStorage.setItem(key,String(Date.now()));setDialog('billing')}
-  },[initialized,route,template,tier,user?.id,account.sub])
-  useEffect(()=>{
-    if(!intro)return
-    sessionStorage.setItem('omega.intro.seen','1')
-    const finish=()=>setIntro(false)
-    const timer=setTimeout(finish,matchMedia('(prefers-reduced-motion: reduce)').matches?400:1450)
-    window.addEventListener('keydown',finish)
-    return()=>{clearTimeout(timer);window.removeEventListener('keydown',finish)}
-  },[intro])
+    try {
+      if(Date.now()-Number(localStorage.getItem(key))<86400000)return
+      localStorage.setItem(key,String(Date.now()))
+      setDialog('billing')
+    } catch { /* The Pro button remains available when storage is disabled. */ }
+  },[intro,initialized,account.ready,route,template,tier,user?.id,account.sub])
   const create=()=>go('/app/erstellen',{state:{background:loc.pathname+loc.search}})
   const open:OpenPlan=(doc,mode,draw)=>{
     const state=usePlanStore.getState()
@@ -96,14 +102,14 @@ export default function AtelierShell(){
   }
   const quick=[[Plus,'Erstellen',create],[FolderOpen,nav.designs,()=>go('/app/entwuerfe')],[Sparkles,nav.ai,()=>go('/app/ki')],[GalleryHorizontalEnd,'Mediathek',()=>go('/app/galerie')]] as const
   let body
-  if(!page)body=<><h1>Startseite</h1><div className="at-hero"><img src="/atelier/render.webp" alt="Omega-Konzeptstudie eines Hauses mit verglastem Wohnbereich"/><div><h2>{latest?latest.title:'Dein Raum beginnt hier.'}</h2><button className="at-pill pale" onClick={()=>latest?open(latest):go('/app/erstellen/raum')}>{latest?'Entwurf fortsetzen':'Raum planen'} <ArrowUpRight size={17}/></button></div>{latest&&<small>{relative(latest.updatedAt)}</small>}</div>
+  if(!page)body=<><div className="at-account"><h1>Mein Atelier</h1><button onClick={()=>setDialog('billing')}><Sparkles size={16}/> {account.credits===null?'Pro & Credits':account.credits+' Credits'}</button></div><div className="at-hero"><img src="/atelier/render.webp" alt="Omega-Konzeptstudie eines Hauses mit verglastem Wohnbereich"/><div><h2>{latest?latest.title:'Dein Raum beginnt hier.'}</h2><button className="at-pill pale" onClick={()=>latest?open(latest):go('/app/erstellen/raum')}>{latest?'Entwurf fortsetzen':'Raum planen'} <ArrowUpRight size={17}/></button></div>{latest&&<small>{relative(latest.updatedAt)}</small>}</div>
     <div className="at-quick">{quick.map(([Icon,name,fn])=><button onClick={fn} key={name}><Icon size={19}/>{name}<ArrowUpRight size={14}/></button>)}</div><Examples open={open}/></>
   else if(page==='entwuerfe'||page==='entwuerfe/alle')body=<Designs drafts={drafts} open={open} create={create} all={page.endsWith('/alle')}/>
   else if(page==='erstellen/raum')body=<RoomChoice drafts={drafts}/>
   else if(page==='erstellen/grundriss')body=<FloorStart open={open}/>
   else if(page==='galerie')body=<Gallery/>
   else if(page==='erkunden')body=<><h1>Erkunden</h1><Community open={open} drafts={drafts}/><Examples open={open}/></>
-  else if(page==='ki')body=<Suspense fallback={<p>Bildstudio wird geöffnet …</p>}><AIStudio/></Suspense>
+  else if(page==='ki')body=<Suspense fallback={<p>Bildstudio wird geöffnet …</p>}><AIStudio credits={account.credits} reserved={account.reserved} billing={()=>setDialog('billing')}/></Suspense>
   else if(page==='kurzbefehle')body=<Suspense fallback={<p>Kurzbefehle werden geladen …</p>}><ShortcutsPage/></Suspense>
   else if(page==='mein-zwilling')body=<PrivateSwitchBot/>
   else if(page==='smart-home')body=<Suspense fallback={<p role="status">Smart Home wird geladen …</p>}><SmartHome drafts={drafts} open={open}/></Suspense>
@@ -120,9 +126,9 @@ export default function AtelierShell(){
   else return <Navigate to="/app" replace/>
   return <div className="oa-app"><aside className="at-sidebar"><Link to="/app" className="at-brand"><b>Ω</b><span>Omega<i>Atelier</i></span></Link><nav aria-label="App-Navigation">{mainNav.slice(0,6).map(n=>navItem(n))}{account.offer&&<button onClick={()=>setDialog('billing')} title="Aktives Angebot"><Percent size={20}/><span>Rabatt {Math.floor(account.remaining/60)}:{String(account.remaining%60).padStart(2,'0')}</span></button>}{mainNav.slice(6).map(n=>navItem(n))}<button onClick={()=>setDialog('more')} title="Mehr"><Menu size={20}/><span>Mehr</span></button><button onClick={exitApp} title={nav.exit}><LogOut size={20}/><span>{nav.exit}</span></button></nav></aside>
     <main key={page} className="at-main"><Backup/>{issue&&<p role="alert">{issue}</p>}{body}</main><nav className="at-mobile" aria-label="Mobile Navigation">{[0,1,2,4,7].map(i=>navItem(mainNav[i],true))}</nav>
-    {intro&&<button className="at-intro" onClick={()=>setIntro(false)} aria-label="Intro überspringen"><b>Ω</b><span>OMEGA ATELIER</span></button>}
+    {intro&&<Intro finish={finishIntro}/>}
     {creating&&<AtelierDialog wide title="Erstellen" close={()=>go(background,{replace:true})}><div className="at-create-grid">{de.create.map(([name,desc,slug,img])=><Link key={slug} to={url(slug)} replace><img src={'/atelier/'+img+'.webp'} alt=""/><div><strong>{name}</strong><ArrowUpRight size={20}/></div><small>{desc}</small></Link>)}</div></AtelierDialog>}
     {!intro&&dialog==='more'&&<AtelierDialog title="Mehr" close={()=>setDialog(null)}><small>Darstellung</small><div className="at-theme" role="group" aria-label="Darstellung">{([['light','Hell',Sun],['dark','Dunkel',Moon]] as const).map(([t,l,I])=><button key={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}><I size={17}/>{l}</button>)}</div><div className="at-links">{[[SlidersHorizontal,'Profileinstellungen','/settings'],[HelpCircle,'Hilfe und Feedback','/kontakt'],[Heart,'Gefällt mir!','/kontakt?thema=feedback']] .map(([Ic,t,p])=>{const I=Ic as typeof Home;return <Link key={String(t)} to={String(p)}><I/>{String(t)}</Link>})}<button onClick={()=>setDialog('billing')}><Crown/> Auf PRO aufrüsten</button></div></AtelierDialog>}
-    {!intro&&dialog==='billing'&&<Billing close={()=>setDialog(null)} offer={account.offer}/>}
+    {!intro&&dialog==='billing'&&<Billing close={()=>setDialog(null)} offer={account.offer} subscribed={account.sub}/>}
   </div>
 }

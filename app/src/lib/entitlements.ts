@@ -136,7 +136,7 @@ export const PLANS: PlanSpec[] = [
   },
 ]
 
-// Weitere Laufzeiten werden sichtbar, sobald die Konditionen feststehen.
+// Unconfigured intervals are enquiry-only. Never infer a price or grant.
 function configuredInteger(value:string|undefined){
   if(!value?.trim())return null
   const n=Number(value)
