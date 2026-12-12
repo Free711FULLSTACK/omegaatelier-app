@@ -76,36 +76,35 @@ function Inlay({ item }: { item: MapFurniture }) {
   </>
 }
 
-export const Miniatures = memo(function Miniatures({ items, camera }: { items: MapFurniture[]; camera: Camera }) {
-  const sorted = items.slice().sort((a,b) => camera.at(a.c).y - camera.at(b.c).y)
-  return <g pointerEvents="none">
-    <g opacity=".38" transform="translate(9 11)" fill="#362018" filter="url(#rs-occlusion)">
-      {sorted.map(item => <path key={item.id} d={outline(item.corners.map(p => camera.at(p)))} />)}
-    </g>
-    {sorted.map(item => {
-      const h = Math.min(56, Math.max(12, item.h * .63))
-      const transform = camera.matrix(item.c, item.rot, h)
-      const legs = /^(table|desk|chair|grand-piano|office-chair)/.test(item.fid)
-      const bottom = legs ? h - 9 : 0
-      const dark = /^(kitchen|grand-piano)/.test(item.fid)
-      const soft = /^(bed|armchair|sofa|lounge|shower|toilet|bathtub)/.test(item.fid)
-      const piano = item.fid === 'grand-piano'
-      return <g key={item.id}>
-        {camera.rise > .01 && !/^plant/.test(item.fid) && item.corners.map((pt, i) => {
-          const next = item.corners[(i+1) % item.corners.length]
-          const a = camera.at(pt, h), b = camera.at(next, h)
-          const light = a.y < b.y
-          const leg = camera.at({ x: pt.x*.8 + item.c.x*.2, y: pt.y*.8 + item.c.y*.2 })
-          const color = dark ? (light ? '#4b524f' : '#212321') : soft ? (light ? '#cabcaa' : '#928575') : (light ? '#8a6346' : '#61402c')
-          return <g key={i}>
-            {legs && <path d={`M${leg.x},${leg.y} v${-h*camera.rise}`} stroke={dark ? '#282824' : '#684636'} strokeWidth="7" strokeLinecap="round"/>}
-            {a.x > b.x && !piano && <path d={outline([a, b, camera.at(next, bottom), camera.at(pt, bottom)])} fill={color}/>}
-          </g>
-        })}
-        <g transform={transform}>
-          <g transform={`translate(${-item.w/2} ${-item.d/2})`}><Inlay item={item}/></g>
-        </g>
-      </g>
-    })}
+/** Soft contact shadows of all pieces, drawn once under walls and furniture. */
+export const FurnitureShadows = memo(function FurnitureShadows({ items, camera }: { items: MapFurniture[]; camera: Camera }) {
+  return <g opacity=".34" transform="translate(7 9)" fill="#2e1c14" filter="url(#rs-occlusion)">
+    {items.map(item => <path key={item.id} d={outline(item.corners.map(p => camera.at(p)))} />)}
   </g>
 })
+
+/** One raised piece: visible side faces, optional legs and the detailed top. */
+export function FurniturePiece({ item, camera }: { item: MapFurniture; camera: Camera }) {
+  const h = Math.min(56, Math.max(12, item.h * .63))
+  const legs = /^(table|desk|chair|grand-piano|office-chair)/.test(item.fid)
+  const bottom = legs ? h - 9 : 0
+  const dark = /^(kitchen|grand-piano)/.test(item.fid)
+  const soft = /^(bed|armchair|sofa|lounge|shower|toilet|bathtub)/.test(item.fid)
+  const piano = item.fid === 'grand-piano'
+  return <g>
+    {camera.rise > .01 && !/^plant/.test(item.fid) && item.corners.map((pt, i) => {
+      const next = item.corners[(i+1) % item.corners.length]
+      const a = camera.at(pt, h), b = camera.at(next, h)
+      const light = a.y < b.y
+      const leg = camera.at({ x: pt.x*.8 + item.c.x*.2, y: pt.y*.8 + item.c.y*.2 })
+      const color = dark ? (light ? '#4b524f' : '#212321') : soft ? (light ? '#cabcaa' : '#928575') : (light ? '#8a6346' : '#61402c')
+      return <g key={i}>
+        {legs && <path d={`M${leg.x},${leg.y} v${-h*camera.rise}`} stroke={dark ? '#282824' : '#684636'} strokeWidth="7" strokeLinecap="round"/>}
+        {a.x > b.x && !piano && <path d={outline([a, b, camera.at(next, bottom), camera.at(pt, bottom)])} fill={color}/>}
+      </g>
+    })}
+    <g transform={camera.matrix(item.c, item.rot, h)}>
+      <g transform={`translate(${-item.w/2} ${-item.d/2})`}><Inlay item={item}/></g>
+    </g>
+  </g>
+}

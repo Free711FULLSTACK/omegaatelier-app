@@ -15,7 +15,7 @@ try {
   const load = name => vite.ssrLoadModule('/src/features/robomap/' + name)
   const { TEMPLATES } = await vite.ssrLoadModule('/src/data/templates.ts')
   const { buildRoboSim, buildLiveSim, newState, sampleSim } = await load('model.ts')
-  const { cameraFor, wallsFor, demoTrail, deviceTrail, previewPlan, devicePosition } = await load('studioGeometry.ts')
+  const { cameraFor, wallChunks, wallShape, chunkHeight, WALL, demoTrail, demoRuns, deviceTrail, previewPlan, devicePosition } = await load('studioGeometry.ts')
   const { toLiveInput } = await load('homerun.ts')
   const { StudioMap } = await load('StudioMap.tsx')
   const { LiveStudio } = await load('RobotStudio.tsx')
@@ -35,15 +35,26 @@ try {
   const end = sampleSim(sim, sim.T.returnEnd, newState())
   assert.ok(end.area > 0 && end.area <= sim.totalArea)
   assert.ok(Math.hypot(end.x-sim.dock.robot.x, end.y-sim.dock.robot.y) < 1)
+  const chunks = wallChunks(sim.walls, sim.rooms)
+  assert.ok(chunks.some(c => c.roomA && c.roomB) && chunks.some(c => c.roomA !== c.roomB), 'inner and outer walls recognised')
+  const runs = demoRuns(sim)
+  assert.ok(runs.some(r => r.clean) && runs.some(r => !r.clean), 'lanes and transit separated')
+  assert.ok(runs.every((r, i) => r.s1 >= r.s0 && (!i || r.s0 >= runs[i-1].s0) && r.d.startsWith('M') && !r.d.includes('NaN')))
   const path = demoTrail(sim)
   assert.ok(path.startsWith('M') && !path.includes('NaN'))
   assert.ok(path.split('L').length < sim.n)
   for (const turn of [0,1,2,3]) {
     for (const flat of [false,true]) {
       const cam = cameraFor(sim.grid, turn, flat)
-      const w = wallsFor(sim.walls, cam)
-      assert.ok(w.caps && w.glass && !w.caps.includes('NaN'))
-      assert.equal(!!w.left, !flat)
+      const shapes = chunks.map(c => wallShape(c, cam))
+      assert.ok(shapes.length && shapes.every(w => w.top && !/NaN/.test(w.top + w.frame + w.faces.map(f => f.d).join(''))))
+      assert.ok(shapes.some(w => w.win) && shapes.some(w => !w.win))
+      assert.equal(shapes.some(w => w.faces.length), !flat)
+      // Cut-away: a wall never hides a room behind it at full height.
+      for (const c of chunks) {
+        const h = chunkHeight(c, cam)
+        assert.ok(h >= WALL.front * WALL.window - 1e-6 && h <= WALL.back + 1e-6)
+      }
       for (const room of sim.rooms) {
         for (const corner of room.poly) {
           const p = cam.at(corner)
