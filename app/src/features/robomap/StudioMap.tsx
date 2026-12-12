@@ -195,7 +195,7 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
   const travelled = metres === undefined || metres > 0
   const dock = !map || !!map.charger_px
   const legend = [
-    route && travelled && runs.length > 0 && ['clean', 'Gereinigt'],
+    route && travelled && runs.length > 0 && ['clean', map && !map.route_info?.live ? 'Letzte Fahrt' : 'Gereinigt'],
     route && planned && ['plan', 'Geplante Bahnen'],
     zones.some(z => z.kind === 'nogo') && ['nogo', 'Sperrzone'],
     zones.some(z => z.kind === 'nomop') && ['nomop', 'Kein Wischen'],

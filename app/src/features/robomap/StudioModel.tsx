@@ -23,9 +23,6 @@ export const Materials = memo(function Materials() {
     <linearGradient id="rs-plinth" x2="1" y2=".3">
       <stop stopColor="#525550"/><stop offset=".5" stopColor="#27312d"/><stop offset="1" stopColor="#151f1c"/>
     </linearGradient>
-    <linearGradient id="rs-face" x2=".18" y2="1">
-      <stop stopColor="#e2d8c9"/><stop offset=".54" stopColor="#b7a999"/><stop offset="1" stopColor="#8a7f73"/>
-    </linearGradient>
     <linearGradient id="rs-end" x2=".5" y2="1">
       <stop stopColor="#ab9e91"/><stop offset="1" stopColor="#5a5450"/>
     </linearGradient>
