@@ -61,16 +61,49 @@ def scan():
     return devices
 
 
-def choose_device(cfg, devices):
+def cloud_devices(cfg):
+    """Robot vacuums visible to the Tuya project. Best effort; any failure means manual entry."""
+    from tuya_cloud import TuyaCloud
+    found = {}
+    try:
+        client = TuyaCloud(cfg)
+        for path in ("/v2.0/cloud/thing/device?page_size=20",
+                     "/v1.0/iot-01/associated-users/devices?size=20"):
+            try:
+                res = client.get(path)
+            except Exception:
+                continue
+            result = res.get("result") if isinstance(res, dict) and res.get("success") else None
+            items = result if isinstance(result, list) else (result or {}).get("devices") or (result or {}).get("list") or []
+            for d in items:
+                if isinstance(d, dict) and isinstance(d.get("id"), str) and d.get("category") in (None, "sd"):
+                    found[d["id"]] = str(d.get("name") or d.get("customName") or "Gerät")
+            if found:
+                break
+    except Exception:
+        return []
+    return list(found.items())
+
+
+def choose_device(cfg, devices, listed):
+    version = float(cfg.get("version") or 3.3)
+    known_ip = "" if placeholder(cfg.get("ip")) or cfg.get("ip") == "192.168.1.50" else cfg["ip"]
+    print("\n4/5  Gerät")
     if devices:
-        pick = ask("Nummer wählen, m = manuell", "1" if len(devices) == 1 else "")
+        pick = ask("Nummer aus der WLAN-Suche, m = manuell", "1" if len(devices) == 1 else "")
         if pick.isdigit() and 1 <= int(pick) <= len(devices):
             d = devices[int(pick) - 1]
             return d["gwId"], d["ip"], float(d.get("version") or 3.3)
+    if listed:
+        print("  Im Tuya-Projekt gefunden:")
+        for i, (did, name) in enumerate(listed, 1):
+            print(f"  [{i}] {name}  Geräte-ID …{did[-6:]}")
+        pick = ask("Nummer wählen, m = manuell", "1" if len(listed) == 1 else "")
+        if pick.isdigit() and 1 <= int(pick) <= len(listed):
+            return listed[int(pick) - 1][0], ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip), version
     print("  Geräte-ID steht in der Tuya IoT Platform unter Cloud → Projekt → Devices.")
     did = ask("Geräte-ID", "" if placeholder(cfg.get("device_id")) else cfg["device_id"])
-    ip = ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", "" if placeholder(cfg.get("ip")) or cfg.get("ip") == "192.168.1.50" else cfg["ip"])
-    return did, ip, float(cfg.get("version") or 3.3)
+    return did, ask("IP-Adresse im Heim-WLAN (leer = nur Cloud)", known_ip), version
 
 
 def choose_region(cloud):
@@ -129,12 +162,18 @@ def main():
     print("Staubi einrichten · Philips HomeRun ↔ OmegaAtelier")
     cfg = json.loads(CONFIG.read_text()) if CONFIG.exists() else {}
     cloud = dict(cfg.get("cloud") or {})
-    did, ip, version = choose_device(cfg, scan())
+    devices = scan()
     region, endpoint = choose_region(cloud)
     client_id, secret = credentials(cloud)
-    print("\n4/5  Gerät")
+    probe = {**cfg, "cloud": {**cloud, "endpoint": endpoint, "client_id": client_id, "client_secret": secret}}
+    listed = cloud_devices(probe) if client_id and secret and not devices else []
+    did, ip, version = choose_device(cfg, devices, listed)
     model = ask("Modell laut Etikett", cfg.get("model") or "XU7100")
     phone = ask("Auch vom iPhone im selben WLAN erreichbar machen? j/n", "j" if cfg.get("listen_host") == "0.0.0.0" else "n")
+    maps = ask("Karte über Tuya laden (Sweeping Robot Open Service im Projekt)? j/n",
+               "n" if cfg.get("cloud_map_enabled") is False else "j")
+    controls = ask("Start, Pause und Heimfahrt auch über die Cloud erlauben? Das bewegt den echten Roboter. j/n",
+                   "j" if cfg.get("cloud_controls_enabled") is True else "n")
     if not (did and client_id and secret):
         sys.exit("\nAbgebrochen: Geräte-ID, Access ID und Access Secret werden gebraucht.")
 
@@ -148,6 +187,8 @@ def main():
         cfg["listen_host"] = "0.0.0.0"
     else:
         cfg.pop("listen_host", None)
+    cfg["cloud_map_enabled"] = maps.lower().startswith("j")
+    cfg["cloud_controls_enabled"] = controls.lower().startswith("j")
     cfg.pop("local_key", None)  # lives in robot_secrets.json
     cfg.pop("_note", None)
 
