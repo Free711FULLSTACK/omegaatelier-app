@@ -35,8 +35,16 @@ REGIONS = [
 QUICK = "--quick" in sys.argv
 
 
-def ask(label, current="", optional=False):
-    if QUICK and (current or optional):
+# Pages of the OmegaAtelier app allowed to send commands (and read with Private
+# Network Access). Without them the app's buttons are refused with 403.
+APP_ORIGINS = ["https://omegaatelier.de", "https://www.omegaatelier.de", "https://omegaatelier.online",
+               "https://www.omegaatelier.online", "https://omegaatelier.pages.dev"] + [
+    f"http://{host}:{port}" for port in (5173, 5216, 4173, 4216, 42920) for host in ("127.0.0.1", "localhost")]
+
+
+def ask(label, current="", optional=False, confirm=False):
+    """confirm=True: decisions with real-world effect are asked even in --quick."""
+    if QUICK and not confirm and (current or optional):
         print(f"  {label}: {current or '–'}")
         return current
     shown = f" [{current}]" if current else ""
@@ -197,7 +205,7 @@ def main():
     maps = ask("Karte über Tuya laden (Sweeping Robot Open Service im Projekt)? j/n",
                "n" if cfg.get("cloud_map_enabled") is False else "j")
     controls = ask("Start, Pause und Heimfahrt auch über die Cloud erlauben? Das bewegt den echten Roboter. j/n",
-                   "j" if cfg.get("cloud_controls_enabled") is True else "n")
+                   "j" if cfg.get("cloud_controls_enabled") is True else "n", confirm=True)
     if not (did and client_id and secret):
         sys.exit("\nAbgebrochen: Geräte-ID, Access ID und Access Secret werden gebraucht.")
 
@@ -213,6 +221,7 @@ def main():
         cfg.pop("listen_host", None)
     cfg["cloud_map_enabled"] = maps.lower().startswith("j")
     cfg["cloud_controls_enabled"] = controls.lower().startswith("j")
+    cfg["cors_origins"] = sorted(set((cfg.get("cors_origins") or []) + APP_ORIGINS))
     cfg.pop("local_key", None)  # lives in robot_secrets.json
     cfg.pop("_note", None)
 

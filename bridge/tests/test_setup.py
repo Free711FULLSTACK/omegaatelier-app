@@ -92,5 +92,20 @@ class Verify(unittest.TestCase):
         self.assertEqual((device["name"], problem, ok), ("Staubi", None, True))
 
 
+class Ask(unittest.TestCase):
+    def test_quick_mode_still_asks_decisions_with_real_world_effect(self):
+        with mock.patch.object(setup, "QUICK", True), \
+                mock.patch("builtins.input", return_value="j") as typed, \
+                mock.patch("builtins.print"):
+            self.assertEqual(setup.ask("Modell", "XU7100"), "XU7100")
+            typed.assert_not_called()
+            self.assertEqual(setup.ask("Cloud-Steuerung? j/n", "n", confirm=True), "j")
+            typed.assert_called_once()
+
+    def test_app_origins_cover_published_and_local_pages(self):
+        for origin in ("https://omegaatelier.de", "http://127.0.0.1:42920", "http://localhost:5173"):
+            self.assertIn(origin, setup.APP_ORIGINS)
+
+
 if __name__ == "__main__":
     unittest.main()

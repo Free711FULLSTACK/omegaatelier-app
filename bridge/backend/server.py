@@ -72,6 +72,7 @@ def _poll_loop():
 
 _poll_wake = threading.Event()
 _last_client = [time.time()]
+_origins_seen = set()
 if hasattr(controller, "_wake"):
     controller._wake = _poll_wake.set
 threading.Thread(target=_poll_loop, daemon=True).start()
@@ -114,6 +115,10 @@ def note_client():
         if now - _last_client[0] > UNWATCHED_AFTER:
             _poll_wake.set()
         _last_client[0] = now
+        # Which app pages talk to this bridge; shown in /api/health to fill cors_origins.
+        origin = request.headers.get("Origin")
+        if origin and len(_origins_seen) < 20:
+            _origins_seen.add(origin[:120])
 
 
 @app.before_request
@@ -251,7 +256,9 @@ def api_state():
 def api_health():
     return jsonify({"ok": True, "source": controller.source,
                     "connected": controller.connected, "profile": controller.profile,
-                    "fallback": controller.fallback, "error": getattr(controller, "blocked", None)})
+                    "fallback": controller.fallback, "error": getattr(controller, "blocked", None),
+                    "origins_seen": sorted(_origins_seen),
+                    "origins_allowed": config.get("cors_origins")})
 
 
 @app.get("/api/diagnostics")
