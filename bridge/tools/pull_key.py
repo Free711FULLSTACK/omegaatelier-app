@@ -38,6 +38,19 @@ def device_spec(spec, properties):
             if len(codes_by_id[dp]) == 1:
                 result[group].append({"code": code, "dp_id": dp, "type": item.get("type"),
                                       "values": item.get("values", "{}")})
+    # Datapoints the device reports in its shadow but its specification omits
+    # (on the XU7100: switch_go=1, battery_percentage=8, create_map=104). Kept
+    # apart and only when unambiguous; the generic profile ignores them. (Claude, Runde 16)
+    listed = {item["code"] for group in ("status", "functions") for item in result[group]}
+    result["properties"] = []
+    for item in properties:
+        code = item.get("code")
+        ids = ids_by_code.get(code, set())
+        if not isinstance(code, str) or code in listed or len(ids) != 1:
+            continue
+        dp = next(iter(ids))
+        if len(codes_by_id[dp]) == 1:
+            result["properties"].append({"code": code, "dp_id": dp, "type": item.get("type")})
     return result
 
 
@@ -79,7 +92,8 @@ def main():
     print("Saved this device's local key privately. Restart the bridge to load it.")
     imported = secrets.get("device_spec", {})
     print(f"Mapped {len(imported.get('status', []))} status and "
-          f"{len(imported.get('functions', []))} function definitions.")
+          f"{len(imported.get('functions', []))} function definitions, "
+          f"{len(imported.get('properties', []))} further reported datapoints.")
 
 
 if __name__ == "__main__":

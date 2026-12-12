@@ -34,27 +34,25 @@ verify:homerun grün) und unverändert gesichert:
   durch die Ein-Schritt-Einrichtung. Helfer `omegarobo://` neu gebaut
   (`bridge/tools/install-helper.sh`, installiert in `~/Applications`).
 
-## Stand Saugroboter (19:40)
+## Stand Saugroboter (20:10)
 
-- Tuya-Zugang ist eingerichtet und gespeichert (`bridge/config.json`, 0600, nicht
-  in Git). Geräte-ID …afeptz, Modell XU7100, Karte an, Cloud-Steuerung aus.
-- **Blocker:** Tuya antwortet mit Code 28841004 „Your quota of Trial Edition is
-  used up“. Nico muss die IoT-Core-Testphase verlängern (Cloud → Cloud Services →
-  IoT Core → View Details → Extend Trial Period). Danach `./homerun setup --quick`:
-  Secret ist gespeichert, holt den lokalen Schlüssel.
-- Ursache laut Tuya-Usage (Dezember, Stand 10.12.): 51.200 API-Aufrufe bei 30.000
-  pro Monat erlaubt. Die Statusabfrage alle 15 s rund um die Uhr (30.019) und je ein
-  neuer Tuya-Login pro Kartenabruf (8.872 Token-Abrufe) waren die Hauptverbraucher.
-  Behoben: ein gemeinsamer Tuya-Client in `stored_map`, Karte 5 min im Cache (15 s
-  nur in Fahrt), Status 15 s nur in Fahrt mit Zuschauer, sonst 60 s, ohne Zuschauer
-  15 min (etwa 200 Aufrufe am Tag). Bei Tuya-Code 28841004/28841002 pausiert die
-  Bridge eine Stunde und meldet `error: tuya_quota` bzw. `tuya_expired`.
-- IoT Core läuft bis 29.12.2026, Verlängerung vorher beantragen.
-- Staubi hängt gerade im iPhone-Hotspot (172.20.10.12, Tuya 3.3). Der Mac sieht
-  seinen Broadcast, erreicht aber Port 6668 nicht (Hotspot isoliert die Geräte).
-  Zu Hause findet die Bridge die neue Adresse selbst (`_hunt`, UDP-Broadcast).
-- Idee für später: Tuya-Fehlercodes (Kontingent, abgelaufen) bis in die App
-  durchreichen, damit dort nicht nur „Tuya Cloud nicht erreichbar“ steht.
+- **Staubi ist verbunden.** Neues Tuya-Konto und Projekt „Omega Atelier Staubi“
+  (Central Europe, IoT Core Basispaket, App-Konto per QR verknüpft). Das alte
+  Projekt „Omega Atelier HomeRun“ hat sein Dezember-Kontingent verbraucht
+  (51.200 von 30.000 Aufrufen bis 10.12.).
+- `bridge/config.json` und `bridge/robot_secrets.json` (0600, nicht in Git) mit
+  lokalem Schlüssel. Lokale Belegung vollständig aus Spezifikation plus Geräte-Schatten
+  (`device_spec.properties`): power=DP1, battery=DP8, create_map=DP104 u. a.
+- Gerade im iPhone-Hotspot (Staubi 172.20.10.12, Mac 192.0.0.2): Port 6668 ist nicht
+  erreichbar, die Bridge spiegelt den Status über die Cloud (`fallback: lan_unreachable`).
+  Zu Hause findet sie Staubi per Broadcast und wechselt von selbst auf lokal.
+- Kontingent-Schutz: ein Tuya-Client für den Kartenpfad, Karte 5 min im Cache
+  (15 s in Fahrt), Status 15 s nur in Fahrt mit Zuschauer, sonst 60 s, ohne Zuschauer
+  15 min. Bei Tuya-Code 28841004/28841002 Pause für eine Stunde, `error` in state/health.
+- Offen: Karten-Dienst „Sweeping Robot Open Service“ ist im neuen Projekt nicht
+  abonniert (bräuchte eine kostenlose Testbestellung, Nico hat noch nicht zugestimmt).
+  Bis dahin liefert `/api/map/vector` in der Cloud keine Karte.
+- Neue IoT-Core-Testphase läuft einen Monat; rechtzeitig verlängern.
 
 ## Vorschläge für Runde 17
 

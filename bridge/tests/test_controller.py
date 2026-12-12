@@ -62,6 +62,19 @@ class SpecSchema(unittest.TestCase):
         self.assertEqual(c.spec_schema(None), {})
         self.assertEqual(c.spec_schema({"category": "sd", "functions": [{"code": "mode", "dp_id": "x1"}]}), {})
 
+    def test_shadow_properties_fill_gaps_but_never_override(self):
+        spec = json.loads(json.dumps(SPEC))
+        spec["functions"] = [f for f in spec["functions"] if f["code"] != "power_go"]
+        spec["properties"] = [
+            {"code": "switch_go", "dp_id": 1, "type": "bool"},
+            {"code": "battery_percentage", "dp_id": 8, "type": "value"},
+            {"code": "create_map", "dp_id": 104, "type": "bool"},
+            {"code": "mode", "dp_id": 40, "type": "enum"},  # contradicts the specification
+        ]
+        s = c.spec_schema(spec)
+        self.assertEqual((s["power"]["dp"], s["battery"]["dp"], s["create_map"]["dp"]), ("1", "8", "104"))
+        self.assertNotIn("mode", s)  # spec says DP 4, shadow says DP 40: fail closed
+
     def test_semantic_name_is_not_taken_from_an_unrelated_code(self):
         spec = {"category": "sd", "functions": [{"code": "power", "dp_id": 40, "type": "Integer"}]}
         self.assertNotIn("power", c.spec_schema(spec))

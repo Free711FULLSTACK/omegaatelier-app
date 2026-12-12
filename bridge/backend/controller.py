@@ -69,7 +69,8 @@ def spec_schema(spec):
     if not isinstance(spec, dict) or spec.get("category") not in (None, "sd"):
         return {}
     by_code = {}
-    for section in ("status", "functions"):
+    # "properties": shadow datapoints the specification omits; lowest precedence.
+    for section in ("status", "functions", "properties"):
         for item in spec.get(section) or []:
             if not isinstance(item, dict):
                 continue
