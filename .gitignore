@@ -2,6 +2,7 @@ node_modules/
 dist/
 *.map
 .env*
+!bridge/.env.example
 config.json
 robot_secrets.json
 api_token*

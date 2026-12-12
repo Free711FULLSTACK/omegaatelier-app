@@ -11,6 +11,15 @@ import { useUIStore } from '@/store/useUIStore'
 import { AmbientScene } from '@/components/ui/AmbientScene'
 import { InsightsDialog } from '@/components/insights/InsightsDialog'
 import { ComposerWizard } from '@/components/composer/ComposerWizard'
+import { OmegaSideBubble } from '@/components/assistant/OmegaSideBubble'
+import type { CleaningChain, FloorplanMutation } from '@/services/universalIntentRouter'
+
+// Keep the existing store and robot client out of the eager route bundle.
+const planOmegaIntent = async (input: string) => (await import('@/services/omegaAssistantActions')).planAssistantIntent(input)
+const executeOmegaCleaning = async (chain: CleaningChain, confirmedFloor: boolean) =>
+  (await import('@/services/omegaAssistantActions')).executeCleaningChain(chain, confirmedFloor)
+const applyOmegaMutation = async (mutation: FloorplanMutation) =>
+  (await import('@/services/omegaAssistantActions')).applyFloorplanMutation(mutation)
 
 /**
  * Lazily-loaded routes. Each becomes its own chunk, so the heavy Editor (and
@@ -142,6 +151,11 @@ export default function App() {
           <ImageBlasterStudio open={blasterOpen} onClose={() => setBlasterOpen(false)} />
         </Suspense>
       )}
+      <OmegaSideBubble
+        onPlanIntent={planOmegaIntent}
+        onExecuteCleaningChain={executeOmegaCleaning}
+        onApplyFloorplanMutation={applyOmegaMutation}
+      />
     </BrowserRouter>
     </>
   )
