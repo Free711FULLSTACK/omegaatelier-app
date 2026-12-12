@@ -59,10 +59,10 @@ verify:homerun grün) und unverändert gesichert:
 2. Landing Page weiter (AtelierHero).
 3. Sobald Staubi eingerichtet ist: `./homerun learn spec`, Belegung prüfen,
    danach gezielt Live-Funktionen testen.
-4. Autostart `de.omegaatelier.private-preview` (Port 42920, genutzt von
-   `app/src/components/twin/privateApi.ts`) zeigt auf den gelöschten Ordner
-   `~/Documents/ChatGPT/omegaatelier/app`. Mit Nico klären, ob er auf das Repo
-   umgestellt werden soll.
+4. Private Vorschau (Port 42920, `app/src/components/twin/privateApi.ts`): Autostart
+   läuft seit 19:00 aus `~/omegaatelier-app/app`. Es fehlen die privaten Daten aus dem
+   gelöschten Ordner (`.git/omega-private`: ticket-key, switchbot.json, home-files.json,
+   Fotos; `app/.env` mit VITE_SUPABASE_*). Die Vorschau zeigt den Stand des letzten Builds.
 
 ## Regeln für den echten Roboter
 
