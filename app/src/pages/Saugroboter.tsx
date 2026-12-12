@@ -1,14 +1,12 @@
 /** Personal desktop files require an explicit plan link, regardless of the local preview port. */
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { TEMPLATES } from '@/data/templates'
 import type { Floor, PlanDocument } from '@/types'
-import { DemoStudio } from '@/features/robomap/RobotStudio'
+import { RobotWorkspace } from '@/features/robomap/RobotWorkspace'
 import { localDrafts } from '@/atelier/drafts'
-import { computeRoboSim } from '@/features/robomap/compute'
 
 const OWN_KEY = 'omega.robomap.wohnung'
-const Detail = lazy(() => import('@/features/robomap/RoboMapView').then(m => ({ default: m.RoboMapView })))
 
 function current(): { floor: Floor; title: string } | null {
   try {
@@ -77,13 +75,10 @@ export function SaugroboterPage() {
 
 function RobotRoute({ close }: { close: () => void }) {
   const route = useLocation()
-  const [mode, setMode] = useState<'overview' | 'detail' | 'connect' | 'live'>(() => {
-    const query = new URLSearchParams(route.search)
-    if (query.has('live')) return 'live'
-    return query.has('at') || query.get('ansicht') === 'details' ? 'detail' : 'overview'
-  })
-  const plan = new URLSearchParams(route.search).get('plan')
-  const entwurf = new URLSearchParams(route.search).get('entwurf')
+  const query = new URLSearchParams(route.search)
+  const initial = query.has('live') ? 'live' : query.has('at') || query.get('ansicht') === 'details' ? 'detail' : 'overview'
+  const plan = query.get('plan')
+  const entwurf = query.get('entwurf')
   const fromDraft = useMemo(() => draftFloor(entwurf), [entwurf, route.key])
   const { floor, title, own: mine } = useMemo(() => pick(plan), [plan, route.key])
   const loopback = ['localhost', '127.0.0.1'].includes(location.hostname)
@@ -116,10 +111,6 @@ function RobotRoute({ close }: { close: () => void }) {
     </div>
   </main>
   const personal = fromDraft ?? (file ? loaded?.floor : null)
-  const props = { floor: personal ?? floor, title: personal?.name ?? title }
-  if (mode === 'overview') return <DemoStudio {...props} onSwitch={() => setMode('connect')} onDetails={() => setMode('detail')} onClose={close}/>
-  return <Suspense fallback={<main className="rs-studio"><div className="rs-empty" role="status">Roboteransicht wird geladen …</div></main>}>
-    <Detail {...props} ownPlan={personal ?? mine} compute={computeRoboSim} live={mode !== 'detail'} setupFirst={mode === 'connect'}
-      onOverview={() => setMode('overview')} onClose={mode === 'live' ? close : () => setMode('overview')} />
-  </Suspense>
+  return <RobotWorkspace floor={personal ?? floor} title={personal?.name ?? title} ownPlan={personal ?? mine}
+    initial={initial} onClose={close}/>
 }

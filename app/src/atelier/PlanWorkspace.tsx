@@ -23,10 +23,9 @@ import { savePicture } from './media'
 import { FACADE_KINDS, ROOF_KINDS, STONE_COLORS, loadHouseStyle, saveHouseStyle, type HouseStyle } from '@/lib/houseStyle'
 import '@/styles/app-tokens.css'
 import './workspace-3d.css'
-import { computeRoboSim } from '@/features/robomap/compute'
 const Scene=lazy(()=>import('@/components/3d/ThreeDView').then(m=>({default:m.ThreeDView})))
 const Twin=lazy(()=>import('@/components/twin/DigitalTwinView').then(m=>({default:m.DigitalTwinView})))
-const RoboMap=lazy(()=>import('@/features/robomap/RoboMapView').then(m=>({default:m.RoboMapView})))
+const RoboMap=lazy(()=>import('@/features/robomap/RobotWorkspace').then(m=>({default:m.RobotWorkspace})))
 const Connectors=lazy(()=>import('@/components/connectors/ConnectorManager').then(m=>({default:m.ConnectorManager})))
 type Panel='menu'|'catalog'|'floor'|'wall'|'ceiling'|'light'|'help'|null
 /** Media-Query als Zustand (Desktop-Rahmen ab 1024 px, Claude Runde 8). */
@@ -180,7 +179,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   }
   // Tastenkürzel der Werkzeugleiste (nur 2D, nicht in Eingabefeldern; R dreht weiterhin gewählte Möbel/Geräte).
   useEffect(()=>{
-    if(view!=='2d')return
+    if(view!=='2d'||robo)return
     const down=(e:KeyboardEvent)=>{
       const t=e.target as HTMLElement
       if(e.metaKey||e.ctrlKey||e.altKey||t?.tagName==='INPUT'||t?.tagName==='TEXTAREA'||t?.tagName==='SELECT'||t?.isContentEditable)return
@@ -193,7 +192,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     window.addEventListener('keydown',down)
     return()=>window.removeEventListener('keydown',down)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[view,s.selection.type])
+  },[view,robo,s.selection.type])
   // Tageszeit direkt in der 3D-Leiste (Claude, Runde 4): Morgen → Tag → Abend → Nacht.
   // Nachts leuchten in der Stadtkulisse die Fenster (CityModel, Fenstermaske).
   const LIGHTS=[[8,'Morgen',Sunrise],[15,'Tag',Sun],[19,'Abend',Sunset],[23,'Nacht',Moon]] as const
@@ -363,7 +362,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
           {!furnGroups.length&&!devGroups.length&&<p className="at-empty">Keine Treffer für „{term}".</p>}
         </div></>}</>}
     </AtelierDialog>}
-    {robo&&<Suspense fallback={null}><RoboMap floor={floor} title={doc.title} compute={computeRoboSim} onClose={()=>setRobo(false)}/></Suspense>}
+    {robo&&<Suspense fallback={<div role="status" className="at-loading">Roboterkarte wird geladen …</div>}><RoboMap floor={floor} title={doc.title} ownPlan={floor} onClose={()=>setRobo(false)}/></Suspense>}
     {connectors&&<Suspense fallback={null}><Connectors onClose={()=>setConnectors(false)}/></Suspense>}
   </div>
 }

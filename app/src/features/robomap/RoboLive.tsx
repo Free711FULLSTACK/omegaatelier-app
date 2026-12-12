@@ -91,7 +91,7 @@ export function RoboLiveView(props: RoboLiveProps) {
   return <RoboConnection key={connection} {...props} cfg={cfg} applyCfg={applyCfg} />
 }
 
-function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute, onImportPlan, cfg, applyCfg }: RoboLiveProps & { cfg: HrConfig; applyCfg: (c: HrConfig) => void }) {
+function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planProp, compute, onImportPlan, cfg, applyCfg }: RoboLiveProps & { cfg: HrConfig; applyCfg: (c: HrConfig) => void }) {
   const ownPlan = planProp?.rooms?.length ? planProp : null
   const query = new URLSearchParams(location.search)
   const privateApartment = ownPlan && (query.get('plan') === 'wohnung' || (ownPlan as RoboFloor).roboLayout === 'wohnung')
@@ -112,7 +112,8 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
   const [diag, setDiag] = useState<HrDiagnostics | null>(null)
   const [mapStatus, setMapStatus] = useState<MapStatus>('idle')
   const [cached, setCached] = useState(true)
-  const [studio, setStudio] = useState(() => location.pathname === '/saugroboter' && !query.has('zone') &&
+  const hasStudio = setupFirst || location.pathname === '/saugroboter'
+  const [studio, setStudio] = useState(() => hasStudio && !query.has('zone') &&
     !query.has('remote') && !query.has('ansicht') && !query.has('at'))
   const [mapErr, setMapErr] = useState('')
   const [vmap, setVmap] = useState<HrVectorMap | null>(null)
@@ -576,7 +577,7 @@ function RoboConnection({ title, onClose, onSimulation, plan: planProp, compute,
         onMode={(m) => { if (m === 'plan' && !planReady) { if (!alignBusy) openAlign(); return } setMode(m) }} onAlign={openAlign} floors={floors} diag={diag} log={log} link={link} err={err} busy={busy}
         title={title} cfg={cfg} mapStatus={mapStatus} mapErr={mapErr} passes={passes} setPasses={setPasses}
         onClose={onClose} onSimulation={onSimulation} onSetup={() => setSetup(true)} onReplay={replay}
-        onStudio={!studio && rsim && vmap && location.pathname === '/saugroboter' ? () => { setRemoteOpen(false); setStudio(true) } : undefined}
+        onStudio={!studio && rsim && vmap && hasStudio ? () => { setRemoteOpen(false); setStudio(true) } : undefined}
         onCmd={(a) => {
           const L: Record<string, string> = { start: st?.state === 'paused' ? 'Fortsetzen' : 'Start', pause: 'Pause', stop: 'Stopp', home: 'Zur Station', locate: 'Roboter finden' }
           void run(L[a], () => hr.command(a))
