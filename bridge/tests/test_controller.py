@@ -205,5 +205,45 @@ class Selection(unittest.TestCase):
         self.assertFalse(c.lan_reachable({"ip": ""}))
 
 
+class CloudQuota(unittest.TestCase):
+    """Uses the real refresh(); the Tuya client is a local fake."""
+
+    def test_used_up_tuya_quota_pauses_cloud_calls_for_an_hour(self):
+        calls = []
+
+        class Cloud:
+            def __init__(self, status):
+                self.status = status
+
+            def device_detail(self, device_id):
+                calls.append("detail")
+                return {"success": False, "code": 28841004}
+
+            def device_status(self, device_id):
+                calls.append("status")
+                return self.status
+
+            def device_specs(self, device_id):
+                calls.append("specs")
+                return {"success": False}
+
+        ctl = c.CloudMirrorBackend({"device_id": "dev1", "cloud": CLOUD})
+        ctl.cloud = Cloud({"success": False, "code": 28841004, "msg": "Your quota of Trial Edition is used up"})
+        ctl.refresh()
+        self.assertEqual(ctl.blocked, "tuya_quota")
+        self.assertFalse(ctl.connected)
+        self.assertEqual(ctl.state()["error"], "tuya_quota")
+        before = len(calls)
+        ctl.refresh()
+        ctl.refresh()
+        self.assertEqual(len(calls), before)  # no calls while blocked
+        ctl._blocked_until = 0
+        ctl._detail_at = 0
+        ctl.cloud = Cloud({"success": True, "result": [{"code": "status", "value": "standby"}]})
+        ctl.refresh()
+        self.assertIsNone(ctl.blocked)
+        self.assertTrue(ctl.connected)
+
+
 if __name__ == "__main__":
     unittest.main()

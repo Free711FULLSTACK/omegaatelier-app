@@ -251,7 +251,7 @@ def api_state():
 def api_health():
     return jsonify({"ok": True, "source": controller.source,
                     "connected": controller.connected, "profile": controller.profile,
-                    "fallback": controller.fallback})
+                    "fallback": controller.fallback, "error": getattr(controller, "blocked", None)})
 
 
 @app.get("/api/diagnostics")

@@ -786,7 +786,24 @@ class CloudMirrorBackend(BaseBackend):
         except Exception:
             pass
 
+    # Tuya refuses every call while the plan quota is used up (28841004) or the plan
+    # expired (28841002). Pause for an hour instead of spending calls on refusals.
+    BLOCK_CODES = {28841004: "tuya_quota", 28841002: "tuya_expired"}
+    BLOCK_FOR = 3600.0
+    blocked = None
+    _blocked_until = 0.0
+
+    def _check_block(self, response):
+        code = response.get("code") if isinstance(response, dict) else None
+        if code in self.BLOCK_CODES:
+            self.blocked = self.BLOCK_CODES[code]
+            self._blocked_until = time.time() + self.BLOCK_FOR
+            return True
+        return False
+
     def refresh(self):
+        if time.time() < self._blocked_until:
+            return self.raw()
         self._detail()
         if self._controls and time.monotonic() >= self._spec_due:
             self._spec_due = time.monotonic() + 60
@@ -807,6 +824,9 @@ class CloudMirrorBackend(BaseBackend):
                 pass
         try:
             response = self.cloud.device_status(self.device_id)
+            if self._check_block(response):
+                raise ConnectionError("Tuya plan blocks API calls")
+            self.blocked = None
             if not isinstance(response, dict) or response.get("success") is not True or not isinstance(response.get("result"), list):
                 raise ConnectionError("Tuya status unavailable")
             values = {}
@@ -849,7 +869,7 @@ class CloudMirrorBackend(BaseBackend):
         def number(code):
             value = values.get(code)
             return value if type(value) in (int, float) and 0 <= value <= 1000000 else None
-        return {"source": self.source, "connected": connected, "online": self._online,
+        return {"source": self.source, "connected": connected, "online": self._online, "error": self.blocked,
                 "state": STATES.get(status, "unknown") if isinstance(status, str) else "unknown",
                 "battery": battery, "fan": values.get("suction"),
                 "water": values.get("cistern"), "mode": values.get("mode"),
