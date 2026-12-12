@@ -33,7 +33,11 @@
     "lint": "cd .. && eslint --config app/eslint.config.mjs app/src app/scripts app/functions app/supabase/functions bridge/*.ts app/vite.config.ts --max-warnings=0",
     "verify:assistant": "node scripts/verify-omega-assistant.mjs",
     "verify:homerun": "node scripts/verify-homerun.mjs",
-    "verify:credits": "node scripts/verify-credits.mjs"
+    "verify:credits": "node scripts/verify-credits.mjs",
+    "verify:viewmorph": "vite-node scripts/verify-viewmorph.ts",
+    "verify:atelier": "node scripts/verify-atelier.mjs",
+    "verify:robot": "node scripts/verify-robot-studio.mjs",
+    "verify:smart-home": "node scripts/verify-smart-home.mjs"
   },
   "dependencies": {
     "@react-three/drei": "9.114.3",
@@ -66,6 +70,7 @@
     "playwright-core": "1.58.2",
     "typescript": "5.6.3",
     "vite": "5.4.11",
+    "vite-node": "2.1.9",
     "vite-plugin-pwa": "0.21.0"
   }
 }
