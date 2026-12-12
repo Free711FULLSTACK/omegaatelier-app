@@ -52,7 +52,13 @@ export default function AtelierShell(){
     try { return !sessionStorage.getItem('omega.intro.seen') } catch { return false }
   })
   const finishIntro=useCallback(()=>setIntro(false),[])
-  useEffect(()=>{ setDialog(null) },[loc.key])
+  // StrictMode replays mount effects. Close only on navigation, otherwise
+  // a skipped intro can mark the offer as seen and immediately dismiss it.
+  const dialogLocation = useRef(loc.key)
+  useEffect(() => {
+    if (dialogLocation.current !== loc.key) setDialog(null)
+    dialogLocation.current = loc.key
+  }, [loc.key])
   const [term,setTerm]=useState('')
   const [issue,setIssue]=useState('')
   const drafts=useMemo(()=>localDrafts(),[loc.key])

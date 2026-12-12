@@ -4,8 +4,8 @@ import { cleanStretches, JUMP_CM } from './pathKind'
 
 /** Oblique bird's-eye camera. All geometric quantities (including height) are centimetres. */
 export function cameraFor(grid: RoboSim['grid'], turn: number, flat: boolean) {
-  const bearing = (flat ? 0 : -Math.PI / 8) + turn * Math.PI / 2
-  const elevation = flat ? Math.PI / 2 : 0.7854
+  const bearing = (flat ? 0 : -Math.PI / 6) + turn * Math.PI / 2
+  const elevation = flat ? Math.PI / 2 : Math.PI / 4
   const c = Math.cos(bearing), s = Math.sin(bearing)
   const k = Math.sin(elevation), rise = Math.cos(elevation)
   const cx = grid.ox + grid.w * grid.cell / 2, cy = grid.oy + grid.h * grid.cell / 2
@@ -18,7 +18,7 @@ export function cameraFor(grid: RoboSim['grid'], turn: number, flat: boolean) {
     return `matrix(${cos} ${sin * k} ${-sin} ${cos * k} ${p.x} ${p.y})`
   }
   const width = (Math.abs(c) * grid.w + Math.abs(s) * grid.h) * grid.cell
-  const height = (Math.abs(s) * grid.w + Math.abs(c) * grid.h) * grid.cell * k + rise * 76
+  const height = (Math.abs(s) * grid.w + Math.abs(c) * grid.h) * grid.cell * k + rise * 108
   return { at, matrix, width, height, k, rise, bearing, plane: matrix({ x: 0, y: 0 }) }
 }
 export type Camera = ReturnType<typeof cameraFor>
@@ -28,21 +28,39 @@ export const outline = (poly: V2[]) => poly.length ? 'M' + poly.map(({ x, y }) =
 
 /** Group all visible wall faces by material. Thousands of laser pixels cost only a few SVG paths. */
 export function wallsFor(walls: MapWallPiece[], camera: Camera) {
-  const paths = { left: '', right: '', caps: '', glass: '', shade: '' }
+  const paths = { left: '', right: '', caps: '', glass: '', panes: '', frames: '', shade: '' }
   for (const { a, b, t, extA, extB, win } of walls) {
     const length = Math.hypot(b.x - a.x, b.y - a.y)
     if (length < 0.1) continue
     const ux = (b.x - a.x) / length, uy = (b.y - a.y) / length
     const corner = (x: number, y: number) => ({ x: a.x + x * ux - y * uy, y: a.y + x * uy + y * ux })
     const ring = [corner(-extA, -t/2), corner(length + extB, -t/2), corner(length + extB, t/2), corner(-extA, t/2)]
-    const top = ring.map(p => camera.at(p, win ? 28 : 57)), base = ring.map(p => camera.at(p))
+    const height = win ? 49 : 68
+    const top = ring.map(p => camera.at(p, height)), base = ring.map(p => camera.at(p))
     paths[win ? 'glass' : 'caps'] += outline(top)
     paths.shade += outline(base)
+    if (win) {
+      // The pane sits between two solid jambs. Keep profiles out of laser maps.
+      paths.frames += outline([camera.at(a, height), camera.at(b, height)]).slice(0, -1)
+      const count = Math.ceil(length / 110)
+      for (let i = 1; i < count; ++i) {
+        const x = length * i / count
+        paths.frames += outline([camera.at(corner(x, -t/2), height), camera.at(corner(x, t/2), height)]).slice(0, -1)
+      }
+    }
     if (camera.rise < .01) continue
     for (let i = 0; i < 4; i++) {
       const j = (i + 1) % 4
       if (base[i].x <= base[j].x) continue
-      paths[top[i].y < top[j].y ? 'left' : 'right'] += outline([top[i], top[j], base[j], base[i]])
+      const side = win ? 'panes' : top[i].y < top[j].y ? 'left' : 'right'
+      paths[side] += outline([top[i], top[j], base[j], base[i]])
+      if (win && (i === 0 || i === 2)) {
+        const count = Math.ceil(length / 110)
+        for (let m = 1; m < count; ++m) {
+          const point = corner(length * m / count, i ? t/2 : -t/2)
+          paths.frames += outline([camera.at(point), camera.at(point, height)]).slice(0, -1)
+        }
+      }
     }
   }
   return paths

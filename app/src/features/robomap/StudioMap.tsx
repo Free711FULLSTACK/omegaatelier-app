@@ -2,11 +2,9 @@ import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'r
 import { Box, Focus, Minus, Plus, RotateCw, Route, Tag } from 'lucide-react'
 import type { HrVectorMap } from './homerun'
 import type { RoboSim, V2 } from './model'
-import { cameraFor, demoTrail, deviceTrail, outline, wallsFor, type Camera } from './studioGeometry'
-import { Miniatures } from './StudioFurniture'
-
-const PALETTE = ['#d7c2a8', '#b9c9b0', '#c4b8aa', '#acc2c1', '#ddcba9', '#acc9c9', '#a8b8c5', '#d2ada0', '#b5c3af']
-export const swatch = (i: number) => PALETTE[i % PALETTE.length]
+import { cameraFor, demoTrail, deviceTrail, type Camera } from './studioGeometry'
+import { Materials, Floor, Structure } from './StudioModel'
+export { swatch } from './StudioModel'
 
 interface Props {
   sim: RoboSim
@@ -19,87 +17,7 @@ interface Props {
   active: boolean
 }
 
-const Materials = memo(function Materials() {
-  return <defs>
-    <linearGradient id="rs-linen" x2="0" y2="1"><stop stopColor="#fffcf6"/><stop offset="1" stopColor="#d7ccbc"/></linearGradient>
-    <linearGradient id="rs-oak" x2=".3" y2="1"><stop stopColor="#b58b66"/><stop offset="1" stopColor="#8e6443"/></linearGradient>
-    <linearGradient id="rs-light" x2=".45" y2="1"><stop stopColor="white" stopOpacity=".33"/><stop offset="1" stopColor="#574336" stopOpacity=".1"/></linearGradient>
-    <linearGradient id="rs-porcelain" x2=".9" y2=".45"><stop stopColor="white"/><stop offset="1" stopColor="#ded9cc"/></linearGradient>
-    <pattern id="rs-wood" patternUnits="userSpaceOnUse" width="168" height="48">
-      <path d="M0 0H168M0 24H168M0 48H168M48 0V24M114 24V48" stroke="#58402b" strokeOpacity=".13" strokeWidth="1.25" fill="none"/>
-      <rect width="168" height="24" fill="#ffffec" opacity=".055"/>
-    </pattern>
-    <pattern id="rs-stone" patternUnits="userSpaceOnUse" width="55" height="55">
-      <path d="M0 55V0H55" stroke="white" strokeOpacity=".32" strokeWidth="3" fill="none"/>
-    </pattern>
-    <pattern id="rs-restricted" patternUnits="userSpaceOnUse" width="20" height="20" patternTransform="rotate(45)">
-      <rect width="10" height="20" fill="#b23827" opacity=".4"/>
-    </pattern>
-    <filter id="rs-shadow" x="-35%" y="-35%" width="170%" height="170%"><feGaussianBlur stdDeviation="25"/></filter>
-    <filter id="rs-occlusion" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="8"/></filter>
-  </defs>
-})
-
-type StaticProps = Pick<Props, 'sim' | 'map' | 'selection' | 'choose'> & { camera: Camera }
-const Floor = memo(function Floor({ sim, map, camera, selection, choose }: StaticProps) {
-  const rooms = useMemo(() => sim.rooms.map(r => {
-    const source = map?.rooms.find(room => String(room.id) === r.id)
-    const res = map?.resolution_cm || 5
-    const d = source ? source.rings.map(ring => outline(ring.map(([x, y]) => ({ x: x * res, y: y * res })))).join('') : outline(r.poly)
-    return { ...r, d }
-  }), [sim, map])
-  const base = rooms.map(r => r.d).join('')
-  return <>
-    <g pointerEvents="none">
-      <path d={base} transform={'translate(0 46) ' + camera.plane} filter="url(#rs-shadow)" fill="#000" opacity=".65"/>
-      <path d={base} transform={`translate(0 ${camera.rise*22}) ${camera.plane}`} strokeWidth="8" strokeLinejoin="round" fill="#726b61" stroke="#726b61"/>
-    </g>
-    <g transform={camera.plane}>
-      {rooms.map(r => {
-        const picked = selection.includes(r.id)
-        return <g key={r.id} fillRule="evenodd">
-          <path d={r.d} className={choose ? 'rs-room' : undefined} fill={picked ? '#fac56f' : swatch(r.idx)}
-            role={choose ? 'button' : undefined} tabIndex={choose ? 0 : undefined}
-            aria-label={choose ? r.name + ' auf der Karte' : undefined} aria-pressed={choose ? picked : undefined}
-            onClick={choose && (() => choose(r.id))}
-            onKeyDown={choose && (e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(r.id) } })}>
-            <title>{r.name + ' · ' + Math.round(r.area) + ' m²'}</title>
-          </path>
-          <g pointerEvents="none">
-            <path d={r.d} fill={/bad|wc|küche|dusch/i.test(r.name) ? 'url(#rs-stone)' : 'url(#rs-wood)'} />
-            <path d={r.d} fill="url(#rs-light)" stroke={picked ? '#e2982b' : '#fff7de'} strokeWidth={picked ? 9 : 2} />
-            {selection.length > 0 && !picked && <path d={r.d} fill="#362d20" opacity=".26"/>}
-          </g>
-        </g>
-      })}
-      <g pointerEvents="none">
-        {sim.carpets.map(item => <path key={item.id} d={outline(item.corners)} fill="#f3ead9" stroke="#c9bb9f" strokeWidth="6" opacity=".8"/>)}
-        {(sim.zones ?? sim.live?.nogos ?? []).map((z,i) => <path key={i} d={outline(z.poly)} fill="url(#rs-restricted)" stroke="#b0422d" strokeWidth="4"/>)}
-        {sim.live?.vwalls.map((line,i) => <path key={i} d={outline(line)} stroke="#b0422d" strokeWidth="6" />)}
-      </g>
-    </g>
-  </>
-})
-
-const Structure = memo(function Structure({ sim, camera, dock }: { sim: RoboSim; camera: Camera; dock: boolean }) {
-  const w = wallsFor(sim.walls, camera)
-  return <g pointerEvents="none">
-    <path d={w.shade} fill="#3c3028" opacity=".43" stroke="#3c3028" strokeWidth="15" filter="url(#rs-occlusion)" transform="translate(6 7)" />
-    <Miniatures camera={camera} items={sim.furniture}/>
-    <path d={w.left} fill="#7d7771"/>
-    <path d={w.right} fill="#aca69b"/>
-    <path d={w.caps} fill="url(#rs-porcelain)" stroke="#fff9ee" strokeWidth="1.25" strokeLinejoin="round"/>
-    <path d={w.glass} fill="#9dbcc0" stroke="#ddf3ef" strokeWidth="2"/>
-    {dock && <g transform={camera.matrix(sim.dock.c, Math.atan2(sim.dock.n.y, sim.dock.n.x) - Math.PI / 2, 20)}>
-      <title>Ladestation</title>
-      <rect x="-32" y="-25" width="64" height="50" rx="9" fill="#292927" stroke="#eee2c9" strokeWidth="3"/>
-      <path d="M-21 7H21" stroke="#0f1210" strokeWidth="12"/>
-      <path d="M-10 -10H10" stroke="#82e6c6" strokeWidth="4" strokeLinecap="round"/>
-    </g>}
-  </g>
-})
-
-const Names = memo(function Names({ camera, sim, selection, px }: Omit<StaticProps, 'choose' | 'map'> & { px: number }) {
+const Names = memo(function Names({ camera, sim, selection, px }: Pick<Props, 'sim' | 'selection'> & { camera: Camera; px: number }) {
   const used: { x: number; y: number; half: number }[] = []
   const ranked = sim.rooms.slice().sort((a,b) => Number(selection.includes(b.id)) - Number(selection.includes(a.id)) || b.area - a.area)
   return <g pointerEvents="none" textAnchor="middle" fontWeight="580" fontSize="12">
