@@ -401,7 +401,9 @@ export function neighbourhoodFromOsm(input: OsmWorldInput): Neighbourhood {
     walkRoutes,
     vehicles: buildTraffic(vehicleRoutes.length, input.seed, budget.traffic),
     people: buildPedestrians(walkRoutes.length, input.seed, budget.people),
-    extentM: network.extentM,
+    // The survey can include buildings even if no road data is available.
+    extentM: houses.reduce((extent, h) => Math.max(extent,
+      h.distanceM + Math.hypot(h.widthM, h.depthM) / 2), network.extentM),
   }
 }
 

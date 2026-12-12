@@ -239,15 +239,25 @@ export function subdividePlots(
       // Fit a whole number of plots across the frontage, then distribute the
       // rounding slack so the row exactly fills the block — no leftover gap.
       const target = rng.range(minW, maxW)
-      const count = Math.max(1, Math.round(blockW / target))
-      const base = blockW / count
+      // Lay out the central block outwards from the actual plan. Rounding
+      // the lot count first sometimes reserved the whole frontage for one
+      // modest home, or left just centimetres beside its entrance.
+      const home = block.gi === 0 && block.gj === 0
+      const spare = blockW / 2 - input.ownHalfW
+      const margin = Math.min(9, Math.max(5.5, spare - 12))
+      const flank = spare - margin
+      const perSide = flank < 10.5 ? 0 : Math.max(1, Math.round(flank / target))
+      const count = home ? perSide * 2 + 1 : Math.max(1, Math.round(blockW / target))
+      const base = home && perSide ? flank / perSide : blockW / count
 
       for (let k = 0; k < count; k++) {
         const jitter = rng.range(-0.12, 0.12)
-        const widthM = base * (1 + jitter)
+        const widthM = home ? (k === perSide ? blockW - 2 * base * perSide : base) : base * (1 + jitter)
         // Re-centre each plot on its nominal slot; the jitter only shifts the
         // building within its own frontage, never past its neighbour.
-        const cxPlot = block.minX + base * (k + 0.5)
+        const cxPlot = home && k === perSide ? centre.x
+          : home && k > perSide ? block.maxX - base * (count - k - 0.5)
+          : block.minX + base * (k + 0.5)
         const corner = k === 0 || k === count - 1
         const frontSign: 1 | -1 = frontage === 'north' ? -1 : 1
         const cz = frontage === 'north'
@@ -419,11 +429,22 @@ export function houseForPlot(plot: Plot, style: CityStyle, lodInput?: { centre: 
       // Hinten bündig mit dem Hauptbau: dadurch springt die Front des Anbaus
       // von selbst zurück, und aus zwei Quadern wird ein Winkel statt eines
       // breiteren Kastens.
-      at: { x: freeSide * (widthM / 2 + ww / 2 - 0.15), z: depthM / 2 - wd / 2 },
+      at: { x: freeSide * (widthM / 2 + ww / 2 - 0.15), z: (wd - depthM) / 2 },
       widthM: ww,
       depthM: wd,
       heightM: single ? spec.building.storeyHeightM * 1.05 : heightM,
       roof: single ? (rng.bool(0.45) ? 'flat' : 'pent') : 'gable',
+    }
+  }
+
+  // The footprint of a garage or wing is only known at this point. Move
+  // trees on an occupied side behind the house, clear of the roof and eaves.
+  for (const tree of trees) {
+    const side = Math.sign(tree.at.x)
+    if ((garage !== 'none' && garageSide === side) || (wing && Math.sign(wing.at.x) === side)
+      || Math.abs(tree.at.x) + 1.1 > plot.widthM / 2) {
+      tree.at.x = side * (plot.widthM / 2 - 1.75)
+      tree.at.z = -depthM / 2 - Math.min(backYardM - 1.35, 2.2 + tree.scale)
     }
   }
 

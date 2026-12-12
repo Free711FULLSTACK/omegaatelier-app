@@ -22,6 +22,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useFrame } from '@react-three/fiber'
+import { gardenBounds, nextDetailAnchor } from './sitePlan'
 import * as THREE from 'three'
 import { useSkyEnvironment } from './skyEnvironment'
 import { quantise, type Rgb } from '@/lib/world/roofColours'
@@ -32,6 +33,7 @@ import {
   type Surface,
 } from '@/lib/proceduralTextures'
 import { seasonPalette, snowed, mixHex, type Season } from '@/lib/season'
+import type { Wall } from '@/types'
 import type { DayPhase } from '@/lib/environment'
 import {
   alongSegment, cityStyleSpec,
@@ -60,9 +62,10 @@ const GROUND_Y = -0.13
  * shadow-pass traversal — with a few hundred houses that is the single largest
  * avoidable per-frame cost in the scene.
  */
-const SHADOW_RANGE_M = 28
+const SHADOW_RANGE_M = 68
 
 interface Props {
+  walls?: readonly Wall[]
   world: Neighbourhood
   phase: DayPhase
   /** The environment's continuous exterior-albedo scale (see lib/environment). */
@@ -147,6 +150,7 @@ function buildMaterials(world: Neighbourhood, season: Season, daylight: number, 
     lawn: S(ground(mixHex(pal.lawn, sp.lawn, 0.6)), 1),
     /** Vorfeld bis zum Horizont — bewusst ohne Textur, siehe unten. */
     apron: S(ground(mixHex(pal.lawn, sp.lawn, 0.6)), 1),
+    gardenLawn: S(ground('#c2dbad'), 1),
     lawnPlot: S(ground(mixHex(pal.lawn, sp.lawn, 0.45)), 1),
     road: S('#ffffff', 0.95),
     kerb: S(pal.kerb, 0.85),
@@ -250,6 +254,10 @@ function buildMaterials(world: Neighbourhood, season: Season, daylight: number, 
   // fernes Grasbüschel groß wirkt — das sieht ohnehin niemand.
   // Die Nahfläche behält ihre Grastextur in vernünftiger Kachelung.
   const lawnRepeat = Math.min(48, span / 2.2)
+  // The texture already contains green grass. Multiplying it by a second
+  // dark green gave the neighbourhood a near-black surround at midday.
+  m.lawn.color.set(dim(mixHex(ground(mixHex(pal.lawn, sp.lawn, 0.6)), '#f2ffdf', 0.83)))
+  m.lawnPlot.color.set(dim(mixHex(ground(mixHex(pal.lawn, sp.lawn, 0.45)), '#e3f6d2', 0.81)))
   m.lawn.map = clone(grassTexture(), lawnRepeat, lawnRepeat)
   m.lawn.side = THREE.DoubleSide
   // Das Vorfeld dagegen bleibt **texturlos**.
@@ -260,8 +268,8 @@ function buildMaterials(world: Neighbourhood, season: Season, daylight: number, 
   // flimmern. Genau das war als „flackert sehr extrem" zu sehen. Eine ruhige
   // Einfarbfläche kann nicht flimmern, und aus dieser Entfernung erkennt
   // ohnehin niemand einzelne Grashalme.
-  m.apron.color.copy(m.lawn.color)
   m.apron.side = THREE.DoubleSide
+  m.gardenLawn.map = clone(grassTexture(), 2, 2)
   m.lawnPlot.map = clone(grassTexture(), 6, 6)
   // Straßen und Wege bekommen dasselbe vollständige Material wie die Fassaden:
   // Relief als Normalkarte statt als `bumpMap`, und vor allem eine
@@ -270,10 +278,10 @@ function buildMaterials(world: Neighbourhood, season: Season, daylight: number, 
   // Asphalt erkennt, nicht der Grauton.
   const asph = asphaltSurface()
   surfaceOn(m.road, asph, span / 3, 1.4)
-  m.road.color.set(dim(spec.palette.road))
+  m.road.color.set(dim(mixHex(spec.palette.road, '#fffcf5', 0.42)))
   if (spec.street.surface === 'pavers') surfaceOn(m.road, pav, span / 4, 2)
   surfaceOn(m.walk, pav, span / 2, 0.8)
-  m.walk.color.set(dim(spec.palette.sidewalk))
+  m.walk.color.set(dim(mixHex(spec.palette.sidewalk, '#fffcf5', 0.42)))
   surfaceOn(m.drive, pav, 2, 4)
   m.drive.color.set(dim('#e6e2da'))
 
@@ -588,8 +596,8 @@ function houseNode(h: HouseSpec, mats: MatBag, rich: boolean, realGround = false
   const W = h.widthM
   const D = h.depthM
   const H = h.heightM
-  // Local frame: the group is rotated so −z always points at the street.
-  const front = -1
+  // Generated plots rotate +Z towards their street. The garden is on −Z.
+  const front = h.footprint ? -1 : 1
   const detail = h.lod === 'full'
   const mid = h.lod !== 'massing'
   /** Darf der Generator am Boden noch etwas erfinden? */
@@ -1109,6 +1117,108 @@ export function car(
   )
 }
 
+/** A garden with a clear approach, clipped borders and informal tree groups.
+ * The planting uses existing materials so all of it joins the static batches. */
+function homeGarden(world: Neighbourhood, mats: MatBag, walls: readonly Wall[]) {
+  const bounds = gardenBounds(world, walls)
+  if (!bounds) return null
+  const { west, east, north, south, width, depth, start, gateX, fromNorth } = bounds
+  const { m } = mats
+  const direction = fromNorth ? -1 : 1
+  const gateZ = fromNorth ? north : south
+  const rear = fromNorth ? south : north
+  const length = Math.abs(gateZ - start.z) + 1.1
+  const centre = (west + east) / 2
+  const nodes: React.ReactNode[] = []
+  const box = (material: THREE.Material, x: number, z: number, w: number, d: number, h: number, base = 0) => {
+    if (w < 0.05 || d < 0.05) return
+    nodes.push(
+      <mesh key={nodes.length} position={[x, GROUND_Y + base + h / 2, z]} material={material} castShadow={h > 0.12} receiveShadow>
+        <boxGeometry args={[w, h, d]} />
+      </mesh>,
+    )
+  }
+  const hedge = (x: number, z: number, w: number, d: number, height: number) => {
+    box(m.hedge, x, z, w, d, height)
+    box(m.hedgeTop, x, z, w, d, 0.13, height)
+  }
+
+  // Keep the walk flush with the pavement. The landing of a side entrance
+  // reaches an L-shaped approach, never cutting across the house itself.
+  box(m.gardenLawn, centre, (north + south) / 2, east - west, south - north, 0.014)
+  const elbow = Math.abs(start.x - gateX)
+  if (elbow) box(m.drive, (start.x + gateX) / 2, start.z, elbow + 1.7, 1.7, 0.074)
+  const offset = elbow ? 0.85 : 0
+  const pathZ = start.z + direction * (length + offset) / 2
+  box(m.gravel, gateX, pathZ, 2.08, length - offset, 0.048)
+  box(m.drive, gateX, pathZ, 1.7, length - offset, 0.069)
+  hedge(centre, rear, east - west, 0.68, 1.21)
+  for (const side of [-1, 1]) {
+    const edge = side === -1 ? west : east
+    const frontage = Math.abs(edge - gateX) - 1.48
+    hedge(edge, (north + south) / 2, 0.64, south - north - 0.68, 1.08)
+    hedge(edge - side * frontage / 2, gateZ, frontage, 0.68, 0.84)
+    box(m.wall, gateX + side * 1.29, gateZ, 0.45, 0.53, 1.08)
+    box(m.dark, gateX + side * 1.29, gateZ, 0.5, 0.58, 0.08, 1.08)
+    box(m.lamp, gateX + side * 1.29, gateZ, 0.32, 0.4, 0.1, 1.16)
+    for (let i = 3; i < length - 2; i += 5.2) {
+      const px = gateX + side * 1.31, pz = gateZ - direction * i
+      if (Math.abs(px - edge) < 0.7) continue
+      box(m.lampPole, px, pz, 0.16, 0.16, 0.48)
+      box(m.lamp, px, pz, 0.16, 0.16, 0.09, 0.48)
+    }
+  }
+
+  // Stagger the crowns and vary their heights. Leave room both for the
+  // terrace included in the plan extent and for the gate and approach.
+  const species: TreeKind = world.style === 'med' ? 'olive' : world.style === 'scandi' ? 'birch' : 'broadleaf'
+  const accent: TreeKind = world.style === 'med' ? 'cypress' : world.style === 'us' ? 'birch' : 'conifer'
+  const plant = (x: number, z: number, s: number, kind: TreeKind) => {
+    const radius = s * 1.3
+    if (x < west + radius || x > east - radius || z < north + radius || z > south - radius) return
+    if (x > -radius && x < width + radius && z > -radius && z < depth + radius) return
+    if (Math.abs(x - gateX) < radius + 1.6 && (z - start.z) * direction > -radius - 1) return
+    if (elbow && Math.abs(z - start.z) < radius + 1 && Math.abs(x - start.x) < elbow + radius) return
+    nodes.push(tree('tree-' + nodes.length, kind, { x, z }, s, mats))
+  }
+  for (const side of [-1, 1]) {
+    const edge = side === -1 ? west : east
+    for (const row of [north, south]) {
+      const sign = row === north ? 1 : -1
+      const gap = row === north ? -north : south - depth
+      const cx = edge - side * 3.8, cz = row + sign * 4.3
+      plant(cx, cz, side === sign ? 1.94 : 1.61, species)
+      plant(cx - side * 3, cz - sign * 1.6, 1.26, accent)
+      plant(cx + side * 0.8, cz + sign * 4.2, 1.42, species)
+      if (gap > 9) {
+        const n = Math.floor((east - west - 12) / 8)
+        for (let i = 0; i < n; i++) {
+          const x = edge - side * (10.4 + i * 7.8)
+          if ((x - centre) * side < 2) break
+          plant(x, row + sign * (3.4 + (i % 2) * 2.6), 1.45 + 0.19 * (i % 3), species)
+        }
+      }
+      // Evergreen planting beds along the garden walls.
+      if (gap < 6 || (row === gateZ && Math.abs(gateX - edge) < 6)) continue
+      const x = edge - side * 1.39
+      const bedLength = Math.min(12, gap - 1)
+      box(m.soil, x, row + sign * (bedLength / 2 + 0.6), 1.72, bedLength, 0.044)
+      for (let j = 0; j < bedLength - 0.8; j += 1.18) {
+        const y = 0.46 + 0.13 * Math.sin(j * 3)
+        nodes.push(
+          <mesh key={nodes.length} position={[x + 0.26 * Math.cos(j * 2), GROUND_Y + y, row + sign * (1.24 + j)]}
+            scale={[0.64, y * 1.35, 0.76]} castShadow receiveShadow material={mats.foliage[Math.round(j) % 3]}>
+            <icosahedronGeometry args={[1, 1]} />
+          </mesh>,
+        )
+      }
+    }
+    const margin = side === -1 ? -west : east - width
+    if (margin > 5.4) plant(edge - side * 3, depth * 0.52, 1.62, species)
+  }
+  return <group key="home-garden">{nodes}</group>
+}
+
 /* ────────────────────────────── Streets ─────────────────────────────── */
 
 /**
@@ -1127,38 +1237,60 @@ function streetNodes(world: Neighbourhood, mats: MatBag, rich: boolean, realGrou
   const { m, spec } = mats
   const out: React.ReactNode[] = []
   const ground = !realGround
+  const roads = new Map(world.network.segments.map(road => [road.id, road]))
 
   for (const seg of world.network.segments) {
     const mid = { x: (seg.a.x + seg.b.x) / 2, z: (seg.a.z + seg.b.z) / 2 }
-    const rotY = seg.horizontal ? 0 : Math.PI / 2
+    const rotY = -Math.atan2(seg.dir.z, seg.dir.x)
     const L = seg.lengthM
     const W = seg.widthM
+    // Stop kerbs and pavement before perpendicular roads. The previous
+    // full-length kerbs crossed every intersection like a raised barrier.
+    const junction = (node: string) => {
+      const edges = world.network.nodes.get(node)?.edges ?? []
+      let straight = false, inset = 0
+      for (const id of edges) {
+        const road = roads.get(id)
+        if (!road || road === seg) continue
+        const cross = Math.abs(seg.dir.x * road.dir.z - seg.dir.z * road.dir.x)
+        if (cross < 0.001) straight = true
+        if (cross > 0.65) inset = Math.max(inset, road.widthM / 2 + road.sidewalkM + 0.3)
+      }
+      // Extend the asphalt around a bend, but never lay two coplanar,
+      // differently textured strips on top of a straight road joint.
+      return { inset, cap: straight || edges.length > 2 ? 0 : W / 2 }
+    }
+    const a = junction(seg.from), b = junction(seg.to)
+    const start = a.inset, end = b.inset
+    const offset = (start - end) / 2
+    const pavedLength = Math.max(0, L - start - end)
+    const asphaltY = seg.horizontal ? 0.006 : 0.01
 
     if (ground) out.push(
       <group key={`st-${seg.id}`} position={[mid.x, GROUND_Y, mid.z]} rotation={[0, rotY, 0]}>
-        <mesh position={[0, 0.004, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.road}><planeGeometry args={[L, W]} /></mesh>
-        {seg.sidewalkM > 0 && [-1, 1].map((s) => (
-          <group key={s}>
-            <mesh position={[0, 0.03, s * (W / 2 + 0.09)]} material={m.kerb}><boxGeometry args={[L, 0.12, 0.18]} /></mesh>
-            <mesh position={[0, 0.006, s * (W / 2 + 0.18 + seg.sidewalkM / 2)]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.walk}>
-              <planeGeometry args={[L, seg.sidewalkM]} />
+        <mesh position={[(b.cap - a.cap) / 2, asphaltY, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.road}><planeGeometry args={[L + a.cap + b.cap, W]} /></mesh>
+        {seg.sidewalkM > 0 && pavedLength > 0 && [-1, 1].map((s) => (
+          <group key={s} position-x={offset}>
+            <mesh position={[0, 0.03, s * (W / 2 + 0.09)]} material={m.kerb}><boxGeometry args={[pavedLength, 0.12, 0.18]} /></mesh>
+            <mesh position={[0, 0.07, s * (W / 2 + 0.18 + seg.sidewalkM / 2)]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow material={m.walk}>
+              <planeGeometry args={[pavedLength, seg.sidewalkM]} />
             </mesh>
           </group>
         ))}
         {/* Painted markings — the biggest "real road" cue, and per-region. */}
-        {spec.street.edgeLines && [-1, 1].map((s) => (
-          <mesh key={`e${s}`} position={[0, 0.007, s * (W / 2 - 0.16)]} rotation={[-Math.PI / 2, 0, 0]} material={m.edgeLine}><planeGeometry args={[L, 0.1]} /></mesh>
+        {spec.street.edgeLines && pavedLength > 0 && [-1, 1].map((s) => (
+          <mesh key={`e${s}`} position={[offset, asphaltY + 0.007, s * (W / 2 - 0.16)]} rotation={[-Math.PI / 2, 0, 0]} material={m.edgeLine}><planeGeometry args={[pavedLength, 0.1]} /></mesh>
         ))}
-        {(spec.street.centreLine || seg.kind === 'collector') && (
-          Array.from({ length: Math.max(1, Math.floor(L / 6)) }).map((_, i, arr) => (
-            <mesh key={`d${i}`} position={[(i / arr.length - 0.5) * L + L / (arr.length * 2), 0.007, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.dash}>
+        {pavedLength > 4 && (spec.street.centreLine || seg.kind === 'collector') && (
+          Array.from({ length: Math.max(1, Math.floor(pavedLength / 6)) }).map((_, i, arr) => (
+            <mesh key={`d${i}`} position={[offset + (i / arr.length - 0.5) * pavedLength + pavedLength / (arr.length * 2), asphaltY + 0.007, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.dash}>
               <planeGeometry args={[2.2, 0.14]} />
             </mesh>
           ))
         )}
         {/* Roadside parking bays on the quiet streets — the estate reads used. */}
-        {rich && seg.kind === 'residential' && (
-          <mesh position={[0, 0.0065, W / 2 - 1.05]} rotation={[-Math.PI / 2, 0, 0]} material={m.edgeLine}><planeGeometry args={[L * 0.5, 0.08]} /></mesh>
+        {rich && pavedLength > 10 && seg.kind === 'residential' && (
+          <mesh position={[0, asphaltY + 0.007, W / 2 - 1.05]} rotation={[-Math.PI / 2, 0, 0]} material={m.edgeLine}><planeGeometry args={[L * 0.5, 0.08]} /></mesh>
         )}
       </group>,
     )
@@ -1184,7 +1316,7 @@ function streetNodes(world: Neighbourhood, mats: MatBag, rich: boolean, realGrou
       if (ground) out.push(
         <group key={`cr-${node.id}`} position={[node.at.x, GROUND_Y, node.at.z]}>
           {Array.from({ length: 7 }).map((_, b) => (
-            <mesh key={b} position={[(b - 3) * 0.62, 0.008, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.zebra}><planeGeometry args={[0.42, 7]} /></mesh>
+            <mesh key={b} position={[(b - 3) * 0.62, 0.02, 0]} rotation={[-Math.PI / 2, 0, 0]} material={m.zebra}><planeGeometry args={[0.42, 7]} /></mesh>
           ))}
         </group>,
       )
@@ -1511,41 +1643,23 @@ function parkNode(park: ParkSpec, mats: MatBag, rich: boolean, realGround = fals
 
 /* ────────────────────────────── Component ───────────────────────────── */
 
-/**
- * Wie grob der Kamera-Anker gerastert wird, in Metern.
- *
- * Die Detailstufe muss an der Kamera hängen (siehe unten), aber sie darf nicht
- * an *jedem Bild* neu bestimmt werden — das hieße, den gesamten Knotenbaum aus
- * hunderten Gebäuden pro Frame neu aufzubauen. 25 m ist der Kompromiss: fein
- * genug, dass die Aufwertung beim Heranfahren rechtzeitig kommt, grob genug,
- * dass eine ruhige Kamerabewegung nur wenige Neuaufbauten auslöst.
- */
-const LOD_ANCHOR_STEP_M = 25
-
 /** Rang der Detailstufen — `massing` ist die grobste. */
 const RANK_LOD: Record<HouseLod, number> = { massing: 0, simple: 1, full: 2 }
 
-export function Neighbourhood3D({ world, phase, daylightScale, season, rich, groundTexture, sampleGround }: Props) {
-  /**
-   * Der Bezugspunkt der Detailstufe.
-   *
-   * Bisher stand die Stufe jedes Nachbargebäudes fest, sobald die Welt gebaut
-   * war — berechnet aus der Entfernung zum **Plan-Mittelpunkt**. Bei knapp 700
-   * Katastergebäuden ist damit fast alles `massing`, also eine reine Box, und
-   * die bleibt eine Box, egal wie nah man heranzoomt. Genau deshalb wurde die
-   * Ansicht beim Hineinzoomen schlechter statt besser.
-   *
-   * Jetzt zählt die Entfernung zur Kamera. Gerastert auf
-   * {@link LOD_ANCHOR_STEP_M}, damit der Knotenbaum nicht pro Frame entsteht.
-   */
-  const [anchor, setAnchor] = useState<{ x: number; z: number }>({ x: 0, z: 0 })
-  const lastAnchor = useRef(anchor)
-  useFrame(({ camera }) => {
-    const q = (v: number) => Math.round(v / LOD_ANCHOR_STEP_M) * LOD_ANCHOR_STEP_M
-    const next = { x: q(camera.position.x), z: q(camera.position.z) }
-    if (next.x === lastAnchor.current.x && next.z === lastAnchor.current.z) return
-    lastAnchor.current = next
-    setAnchor(next)
+export function Neighbourhood3D({ walls, world, phase, daylightScale, season, rich, groundTexture, sampleGround }: Props) {
+  // LOD follows the point being inspected, not the camera on its orbit.
+  // Wait for a pan to settle before re-batching thousands of meshes.
+  const [anchor, setAnchor] = useState(world.network.centre)
+  const pending = useRef({ target: anchor, since: 0 })
+  useFrame(({ controls, clock }) => {
+    const focus = (controls as { target?: Vec2 } | null)?.target ?? world.network.centre
+    const next = nextDetailAnchor(anchor, focus)
+    const last = pending.current
+    if (next.x !== last.target.x || next.z !== last.target.z) {
+      pending.current = { target: next, since: clock.elapsedTime }
+    } else if (next !== anchor && clock.elapsedTime - last.since >= 0.25) {
+      setAnchor(next)
+    }
   })
 
   /**
@@ -1637,9 +1751,7 @@ export function Neighbourhood3D({ world, phase, daylightScale, season, rich, gro
     }
   }, [mats, skyEnv])
 
-  const built = useMemo(() => {
-    const nodes: React.ReactNode[] = []
-
+  const roofOverride = useMemo(() => {
     // Dachfarben aus dem Luftbild.
     //
     // Der Regionalstil würfelt sie sonst aus einer Palette — über einem echten
@@ -1659,7 +1771,7 @@ export function Neighbourhood3D({ world, phase, daylightScale, season, rich, gro
         // um Gauben und Schattenkanten wegzumitteln, klein genug, um nicht auf
         // dem Nachbardach oder im Garten zu landen.
         const r = Math.max(1.5, Math.min(h.widthM, h.depthM) / 3)
-        const hex = sampleGround(h.centre.x, h.centre.z, r)
+        const hex = sampleGround(h.centre.x - world.network.centre.x, h.centre.z - world.network.centre.z, r)
         if (!hex) continue
         sampled.push({ house: h, rgb: hexToRgb(hex) })
       }
@@ -1677,6 +1789,14 @@ export function Neighbourhood3D({ world, phase, daylightScale, season, rich, gro
       }
     }
 
+    return roofOverride
+  }, [world, mats, sampleGround])
+  useEffect(() => () => {
+    new Set(roofOverride.values()).forEach(material => material.dispose())
+  }, [roofOverride])
+
+  const built = useMemo(() => {
+    const nodes: React.ReactNode[] = []
     // Ground plane under everything — blocks, verges and the space beyond.
     const size = world.extentM * 2.4
 
@@ -1779,15 +1899,15 @@ export function Neighbourhood3D({ world, phase, daylightScale, season, rich, gro
       )
     }
 
+    if (walls && !groundTexture) nodes.push(homeGarden(world, mats, walls))
     nodes.push(...streetNodes(world, mats, rich, !!groundTexture))
     // Die Stufen sind absichtlich enger als die des Weltgenerators: dort geht
     // es um das Budget der ganzen Szene, hier um das, was gerade im Bild ist.
-    const FULL_M = 55, SIMPLE_M = 130
+    const FULL_M = rich ? 55 : 38, SIMPLE_M = rich ? 130 : 90
     for (const h of world.houses) {
       const d = Math.hypot(h.centre.x - anchor.x, h.centre.z - anchor.z)
       const lod: HouseLod = d <= FULL_M ? 'full' : d <= SIMPLE_M ? 'simple' : 'massing'
-      // Nie *unter* die Einstufung des Generators fallen: der kennt das
-      // Gesamtbudget der Szene und hat Gründe für seine Obergrenze.
+      // Respect the global detail ceiling of the generator.
       const effective: HouseLod = RANK_LOD[lod] < RANK_LOD[h.lod] ? lod : h.lod
       const shown = effective === h.lod ? h : { ...h, lod: effective }
       nodes.push(houseNode(shown, mats, rich, !!groundTexture, roofOverride.get(h)))
@@ -1801,7 +1921,7 @@ export function Neighbourhood3D({ world, phase, daylightScale, season, rich, gro
     }
 
     return { nodes }
-  }, [world, mats, rich, groundTexture, sampleGround, anchor])
+  }, [world, mats, rich, groundTexture, roofOverride, anchor, walls])
 
   // Freigabe hängt an **`mats`**, nicht am Knotenbaum.
   //
