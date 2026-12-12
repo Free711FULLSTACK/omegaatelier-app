@@ -22,9 +22,16 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, "pylib"))
 
 from flask import Flask, jsonify, request, Response, send_from_directory
-from controller import make_controller
+from controller import make_controller, reselect_due
 
 controller = make_controller()
+# Set by the login autostart (tools/autostart.sh). Exiting lets launchd restart
+# the bridge on the better route: LAN at home, read-only cloud mirror away.
+SUPERVISED = os.environ.get("HOMERUN_SUPERVISED") == "1"
+if SUPERVISED:
+    # The app polls constantly; a per-request access log would grow without bound.
+    import logging
+    logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
 # background poller pushes state to SSE subscribers
 _subs: "list[queue.Queue]" = []
@@ -45,6 +52,9 @@ def _poll_loop():
             controller.refresh()
         except Exception as e:
             pass
+        if SUPERVISED and reselect_due(controller):
+            print("Verbindungsweg geändert (LAN/Cloud). Neustart über launchd.", flush=True)
+            os._exit(75)
         st = controller.state()
         if st != _last_state:
             _last_state = st
@@ -226,7 +236,8 @@ def api_state():
 @app.get("/api/health")
 def api_health():
     return jsonify({"ok": True, "source": controller.source,
-                    "connected": controller.connected, "profile": controller.profile})
+                    "connected": controller.connected, "profile": controller.profile,
+                    "fallback": controller.fallback})
 
 
 @app.get("/api/diagnostics")
@@ -733,6 +744,8 @@ def spa(p="index.html"):
 
 if __name__ == "__main__":
     port = int(os.environ.get("PORT", 8787))
-    host = config.get("listen_host", "0.0.0.0")
+    # config.json wins. The login autostart sets HOMERUN_HOST=127.0.0.1, so a Mac on a
+    # foreign network never exposes the bridge unless listen_host opts in (Claude, Runde 16).
+    host = config.get("listen_host") or os.environ.get("HOMERUN_HOST") or "0.0.0.0"
     print(f"HomeRun Local backend on http://{host}:{port}  (controller: {controller.source})")
     app.run(host=host, port=port, threaded=True)

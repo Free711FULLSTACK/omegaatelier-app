@@ -9,7 +9,7 @@ The semantic <-> DP mapping lives in dp_schema.json and is refined by
 tools/learn_dps.py once we can actually poll the robot.
 """
 from __future__ import annotations
-import base64, json, os, re, struct, threading, time
+import base64, json, os, re, socket, struct, threading, time
 from philips_profile import BOOL_COMMANDS, ENUM_SETTINGS, STATES, VacuumProfile
 from tuya_cloud import TuyaCloud
 from vacuum_assistant import METRICS, BINDINGS, parse_controls, validate
@@ -39,18 +39,95 @@ def _schema_dp(name):
     return e.get("dp") if isinstance(e, dict) else None
 
 
+# Without a verified dp_schema.json the semantic map comes from the robot's own
+# imported Tuya specification (./homerun key). Nothing is guessed: a code the
+# device does not advertise stays unmapped and its command does nothing. The
+# simulator gets private placeholder ids that never reach a device. (Claude, Runde 16)
+SEMANTIC_CODES = {
+    "power": ("power_go", "switch_go"),
+    "pause": ("pause",),
+    "return_home": ("switch_charge", "back_charge"),
+    "mode": ("mode", "work_mode"),
+    "status": ("status", "device_status", "robot_status"),
+    "direction": ("direction_control",),
+    "fan": ("suction", "clean_speed"),
+    "water": ("cistern", "water_set"),
+    "battery": ("battery_percentage", "electricity_left", "residual_electricity"),
+    "clean_area": ("clean_area",),
+    "clean_time": ("clean_time",),
+    "locate": ("seek", "find_robot"),
+    "fault": ("fault",),
+    "command_trans": ("command_trans",),
+    "create_map": ("create_map",),
+    "volume": ("volume_set",),
+    "language": ("voice_language", "language"),
+}
+
+
+def spec_schema(spec):
+    """Semantic DP map from an imported device_spec. Contradictions fail closed."""
+    if not isinstance(spec, dict) or spec.get("category") not in (None, "sd"):
+        return {}
+    by_code = {}
+    for section in ("status", "functions"):
+        for item in spec.get(section) or []:
+            if not isinstance(item, dict):
+                continue
+            code, dp = item.get("code"), str(item.get("dp_id", ""))
+            if not isinstance(code, str) or not re.fullmatch(r"[1-9][0-9]{0,2}", dp) or int(dp) > 255:
+                continue
+            known = by_code.get(code, False)
+            if known is None or (known and known["dp"] != dp):
+                by_code[code] = None
+                continue
+            entry = {"dp": dp, "code": code, "type": str(item.get("type", "")).lower()}
+            values = item.get("values")
+            try:
+                values = json.loads(values) if isinstance(values, str) else (values or {})
+            except ValueError:
+                values = {}
+            levels = values.get("range") if isinstance(values, dict) else None
+            if isinstance(levels, list) and all(isinstance(v, str) for v in levels):
+                entry["values"] = levels
+            if not known or section == "functions":
+                by_code[code] = entry
+    dps = {}
+    for code, entry in by_code.items():
+        if entry:
+            dps.setdefault(entry["dp"], []).append(code)
+    schema = {code: e for code, e in by_code.items() if e and len(dps[e["dp"]]) == 1}
+    semantic = {}
+    for name, codes in SEMANTIC_CODES.items():
+        found = next((schema[c] for c in codes if c in schema), None)
+        if found:
+            semantic[name] = found
+    for name in SEMANTIC_CODES:
+        # A device code that merely shares a semantic name must not stand in for it.
+        schema.pop(name, None)
+    schema.update(semantic)
+    return schema
+
+
+def _use_schema(schema):
+    """A verified dp_schema.json always wins over a derived map."""
+    if not SCHEMA and schema:
+        SCHEMA.update(schema)
+
+
 class BaseBackend:
     """Common shape. Subclasses implement _read_raw() and _write(dp, value)."""
     source = "base"
     model = ""
     profile = "xu7100"
+    fallback = None  # "lan_unreachable" when the cloud mirror stands in for the LAN
 
     def capabilities(self):
         features = ["start", "pause", "stop", "home", "locate", "fan", "water", "diagnostics"]
         if self.profile == "xu7100":
             features.extend(["map", "rooms", "goto", "mapping"])
         return {"model": self.model, "profile": self.profile, "features": features,
-                "fan_levels": SCHEMA["fan"]["values"], "water_levels": SCHEMA["water"]["values"]}
+                "fan_levels": (SCHEMA.get("fan") or {}).get("values") or [],
+                "water_levels": (SCHEMA.get("water") or {}).get("values") or []}
 
     def __init__(self):
         self._lock = threading.Lock()
@@ -858,8 +935,39 @@ class SimBackend(BaseBackend):
         if dp == _schema_dp("water"): self._water = value
 
 
+SIM_SCHEMA = {name: {"dp": "sim_" + name}
+              for name in ("status", "battery", "mode", "clean_area", "clean_time", "fault")}
+SIM_SCHEMA["fan"] = {"dp": "sim_fan", "values": FAN_LEVELS}
+SIM_SCHEMA["water"] = {"dp": "sim_water", "values": WATER_LEVELS}
+LAN_PORT = 6668
+RESELECT_AFTER = 60.0
+
+
+def _cloud_ready(cfg):
+    cloud = cfg.get("cloud") or {}
+    credentials = (cloud.get("endpoint"), cloud.get("client_id"), cloud.get("client_secret"), cfg.get("device_id"))
+    return all(isinstance(v, str) and v and not v.startswith("your_") for v in credentials)
+
+
+def lan_reachable(cfg, timeout=1.5):
+    """TCP probe of the robot's Tuya port; sends nothing to the device."""
+    ip = cfg.get("ip")
+    if not isinstance(ip, str) or not ip:
+        return False
+    try:
+        with socket.create_connection((ip, LAN_PORT), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def make_controller():
-    """Use local control, otherwise configured Tuya status, otherwise simulator."""
+    """Use local control, otherwise configured Tuya status, otherwise simulator.
+
+    With a local key and cloud credentials, a robot that is not reachable on the
+    LAN (Mac away from home) is mirrored read-only through Tuya instead of
+    showing a dead local connection. (Claude, Runde 16)
+    """
     cfg = _load_json(os.path.join(ROOT, "config.json"), {})
     secrets = _load_json(os.path.join(ROOT, "robot_secrets.json"), {})
     if secrets and cfg.get("device_id") and cfg["device_id"] != secrets.get("device_id"):
@@ -867,17 +975,20 @@ def make_controller():
     model = str(cfg.get("model") or "").strip()
     cfg = {**cfg, **secrets}
     prefer_cloud = cfg.get("connection_mode") == "cloud"
-    if prefer_cloud or not cfg.get("local_key"):
-        cloud = cfg.get("cloud") or {}
-        credentials = (cloud.get("endpoint"), cloud.get("client_id"), cloud.get("client_secret"), cfg.get("device_id"))
-        if all(isinstance(v, str) and v and not v.startswith("your_") for v in credentials):
+    away = (not prefer_cloud and cfg.get("local_key") and _cloud_ready(cfg)
+            and not lan_reachable(cfg))
+    if prefer_cloud or away or not cfg.get("local_key"):
+        if _cloud_ready(cfg):
             controller = CloudMirrorBackend(cfg)
+            controller.fallback = "lan_unreachable" if away else None
             controller.refresh()
         elif prefer_cloud:
             raise ValueError("Cloud status requires a configured Tuya project and device.")
         else:
+            _use_schema(SIM_SCHEMA)
             controller = SimBackend()
     else:
+        _use_schema(spec_schema(cfg.get("device_spec")))
         verified_model = re.fullmatch(r"XU7100(?:/[0-9]{2})?", model, re.I)
         controller = TuyaBackend(cfg) if verified_model else GenericTuyaBackend(cfg)
         try:
@@ -885,7 +996,32 @@ def make_controller():
         except OSError:
             controller.connected = False
     controller.model = model
+    # Only what reselect_due needs; keys and cloud secrets stay out of this object.
+    controller._route = {"ip": cfg.get("ip"), "lan_key": bool(cfg.get("local_key")),
+                         "pinned": prefer_cloud, "cloud": _cloud_ready(cfg)}
+    controller._next_probe = time.time() + RESELECT_AFTER
     return controller
+
+
+def reselect_due(controller, now=None):
+    """True when a fresh start would choose a better connection.
+
+    Only the login autostart acts on this: it exits and launchd starts the
+    bridge again, which then picks LAN at home and the read-only cloud mirror
+    away from home. Probes at most once a minute.
+    """
+    route = getattr(controller, "_route", None) or {}
+    if not route.get("lan_key") or route.get("pinned") or not route.get("cloud"):
+        return False
+    now = time.time() if now is None else now
+    if now < getattr(controller, "_next_probe", 0):
+        return False
+    controller._next_probe = now + RESELECT_AFTER
+    if getattr(controller, "fallback", None) == "lan_unreachable":
+        return lan_reachable(route)
+    if controller.source == "robot" and not controller.connected:
+        return not lan_reachable(route)
+    return False
 
 
 if __name__ == "__main__":

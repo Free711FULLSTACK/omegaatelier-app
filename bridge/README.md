@@ -14,6 +14,29 @@ The rest of the Philips HomeRun line (for example the XU3000, XU5000, and XU9000
 
 ### OmegaAtelier on this Mac
 
+**Kurzweg (Runde 16):** Im Finder `bridge/Staubi einrichten.command` doppelklicken
+oder `./homerun setup` ausführen. Der Assistent sucht Staubi im WLAN, fragt Access ID
+und Access Secret des Tuya-Projekts ab (Secret verdeckt), prüft beides bei Tuya,
+schreibt `config.json` nur für dich lesbar, holt den lokalen Schlüssel und startet
+die Bridge neu. Dem Roboter sendet er dabei keine Befehle.
+
+`./homerun autostart install` startet die Bridge bei jedem Login über launchd
+(`~/Library/LaunchAgents/de.omegaatelier.homerun-bridge.plist`, Protokoll
+`~/Library/Logs/omega-homerun-bridge.log`). Der Autostart lauscht nur auf
+`127.0.0.1`. Für das iPhone im WLAN im Assistenten zustimmen oder
+`"listen_host": "0.0.0.0"` samt `cors_origins` setzen.
+
+Verbindungsweg: Zu Hause steuert die Bridge Staubi lokal per WLAN. Ist der Roboter
+nicht erreichbar (Mac unterwegs), spiegelt sie den Status über die Tuya-Cloud,
+nur lesend. `/api/health` meldet dann `"fallback": "lan_unreachable"`. Unter dem
+Autostart prüft sie das höchstens einmal pro Minute und wechselt per Neustart
+automatisch zurück. `"connection_mode": "cloud"` legt den Cloud-Weg fest.
+
+Ohne geprüfte `backend/dp_schema.json` leitet die Bridge die Datenpunkte aus der
+Gerätebeschreibung ab, die `./homerun key` vom Roboter importiert. Nicht gemeldete
+Funktionen bleiben unbelegt, es wird nichts geraten. `./homerun test` prüft das
+offline.
+
 In this local edition, set `model` in `config.json` to the model number on the
 robot's label, including any regional suffix. The field accepts any Philips
 model number. The bridge serves one configured robot at a time.

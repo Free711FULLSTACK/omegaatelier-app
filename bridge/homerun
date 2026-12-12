@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 # homerun — one entrypoint for the whole local stack.
 #   homerun start     start the control server (web UI + API) on :8787
+#   homerun setup     Staubi einrichten: WLAN-Suche, Tuya-Zugang, Schlüssel, Neustart
+#   homerun autostart install|restart|status|uninstall   Bridge beim Login starten
+#   homerun test      offline tests for DP mapping and LAN/cloud route selection
 #   homerun key       pull local_key from the cloud (after app account is linked)
 #   homerun learn     learn this robot's real DP schema (needs key)
 #   homerun map       test cloud map fetch/render
@@ -16,6 +19,9 @@ cd "$DIR"
 cmd="${1:-start}"
 case "$cmd" in
   start)   echo "→ http://localhost:8787  (Ctrl-C to stop)"; exec "$PY" backend/server.py ;;
+  setup)   [[ -x "$PY" ]] || "$DIR/tools/autostart.sh" install; exec "$PY" tools/setup.py ;;
+  autostart) shift; exec "$DIR/tools/autostart.sh" "${1:-status}" ;;
+  test)    exec "$PY" -m unittest discover -s tests ;;
   gemini) exec "$PY" backend/gemini_assistant.py ;;
   key)     exec "$PY" tools/pull_key.py ;;
   learn)   shift; exec "$PY" tools/learn_dps.py "${1:-spec}" ;;
