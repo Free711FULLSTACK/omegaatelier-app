@@ -37,7 +37,9 @@
     "verify:viewmorph": "vite-node scripts/verify-viewmorph.ts",
     "verify:atelier": "node scripts/verify-atelier.mjs",
     "verify:robot": "node scripts/verify-robot-studio.mjs",
-    "verify:smart-home": "node scripts/verify-smart-home.mjs"
+    "verify:smart-home": "node scripts/verify-smart-home.mjs",
+    "verify:site": "node scripts/verify-site.mjs",
+    "verify:site-browser": "node scripts/verify-site-browser.mjs"
   },
   "dependencies": {
     "@react-three/drei": "9.114.3",

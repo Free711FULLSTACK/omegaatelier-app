@@ -1,0 +1,48 @@
+.at-editor.desk .at-apprail { overflow-y: auto; scrollbar-width: thin }
+@media (max-height: 780px) {
+  .at-editor.desk .at-apprail { gap: 3px; padding-block: 6px }
+  .at-editor.desk .at-apprail button { min-height: max(47px, calc((100dvh - 106px) / 10)); gap: 3px }
+}
+.at-editor.view-3d .at-views, .at-editor.view-3d .at-tools {
+  background: #161619f2;
+  color: #f7f2e9;
+  border: 1px solid #ffffff24;
+  border-radius: 15px;
+  box-shadow: 0 5px 25px #00000028;
+}
+.at-editor.view-3d .at-views button, .at-editor.view-3d .at-tools button {
+  white-space: nowrap;
+  color: #f1ebe2;
+  border-radius: 10px;
+}
+.at-editor.view-3d .at-views button:hover, .at-editor.view-3d .at-tools.bottom button:hover { background: #ffffff19 }
+.at-editor.view-3d .at-views button[aria-pressed=true], .at-editor.view-3d .at-tools.bottom button[aria-pressed=true] {
+  background: #d7ae77;
+  color: #181510;
+}
+.at-editor.view-3d .at-views button:focus-visible, .at-editor.view-3d .at-tools.bottom button:focus-visible {
+  outline: 2px solid #f3cb96;
+  outline-offset: 1px;
+}
+.at-editor.view-3d .at-tools.bottom button:disabled { opacity: .48 }
+@media (min-width: 1024px) {
+  /* Leave the lower-right shortcut accessible beside the assistant. */
+  .at-editor.desk.view-3d .at-tools.bottom.right { right: 50%; transform: translateX(50%) }
+}
+@media (max-width: 1023px) {
+  .at-editor.view-3d .at-views { top: 65px; max-width: calc(100vw - 12px) }
+  .at-editor.view-3d .at-plan-name { white-space: nowrap; overflow: hidden; max-width: 38vw; text-overflow: ellipsis }
+  .at-editor.view-3d .at-tools.bottom.right { max-width: calc(100vw - 94px); overflow-x: auto }
+  .at-editor.view-3d .at-site-note { top: 118px }
+}
+@media (max-width: 540px) {
+  .at-editor.view-3d .at-views button { font-size: clamp(11px, 3.2vw, 13px); padding: 8px 10px }
+  .at-editor.view-3d .at-views svg { display: none }
+}
+
+.at-editor.view-3d .at-style-pop { max-height: calc(100dvh - 155px); overflow-y: auto }
+.at-editor.view-3d .at-tools.top button:disabled { opacity: .48 }
+@media (max-width: 360px) {
+  .at-editor.view-3d .at-plan-name { max-width: calc(100vw - 198px); font-size: 12px }
+  .at-editor.view-3d .at-views button { padding-inline: 8px }
+}

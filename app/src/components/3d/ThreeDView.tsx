@@ -14,7 +14,7 @@ import { Aquarium } from './Aquarium'
  */
 
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense, Component, createContext, useContext } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense, Component, createContext, useContext } from 'react'
 import type { ReactNode, TouchEvent as ReactTouchEvent } from 'react'
 import { EffectComposer, Bloom, N8AO, SMAA, Vignette, ChromaticAberration, BrightnessContrast, HueSaturation, DepthOfField, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
@@ -79,7 +79,7 @@ import { cinematicReact } from '@/lib/cinematic'
 import { useUIStore } from '@/store/useUIStore'
 import { consumePlanMorph, morphPose, morphStartFromViewport, type MorphSpec } from '@/lib/viewMorph'
 import * as THREE from 'three'
-import { getTier, isHQ, isMobileDevice } from '@/lib/quality'
+import { getTier, isHQ, isMobileDevice, prefersReducedMotion } from '@/lib/quality'
 import { seasonPalette, snowed, mixHex, seasonFromDate, SEASONS, SEASON_LABEL, type Season } from '@/lib/season'
 import { precipParams, seedField, advanceField, seasonalPrecip, PRECIP_LABEL, type Precip } from '@/lib/precipitation'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
@@ -94,6 +94,9 @@ import { useOrthophotoGround } from './useOrthophotoGround'
 import { SkyDome } from './SkyDome'
 import { useNeighbourhood, type WorldSource } from './useNeighbourhood'
 import { HouseFacade } from './HouseFacade'
+import { siteOverview, sitePose, type SiteFrame, type SiteOverview } from './sitePlan'
+import { SiteControls } from './SiteControls'
+import { SceneBoundary, SceneRecovery } from './SceneRecovery'
 import { CityModel, CITIES, type CityId } from './CityModel'
 import { onCityOccluders, unblockCityPose } from './cityView'
 import { StreetLife } from './StreetLife'
@@ -5519,7 +5522,7 @@ function ensureTileTextures(): {
   ctx.fillStyle = '#877f73'; ctx.fillRect(0, 0, S, S)               // grout (visible from distance)
   // Bump map (grout dark = recessed)
   const bv = document.createElement('canvas'); bv.width = bv.height = S
-  const bx = bv.getContext('2d')!
+  const bx = bv.getContext('2d', { willReadFrequently: true })!
   bx.fillStyle = '#000000'; bx.fillRect(0, 0, S, S)                  // grout = low
   for (let ty = 0; ty < tiles; ty++) {
     for (let tx = 0; tx < tiles; tx++) {
@@ -5710,9 +5713,21 @@ const arrivalBus = new Set<() => void>()
  * absolute camera that lands zoomed into a corner on any plan but the original.
  * Runs once per mount so it never fights the user's orbiting.
  */
-function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false }: { wM: number; hM: number; cx: number; cz: number; site?: boolean; city?: boolean; facade?: boolean }) {
+function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false, request }: { request?: number; wM: number; hM: number; cx: number; cz: number; site?: boolean; city?: boolean; facade?: boolean }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as { target: THREE.Vector3; enabled: boolean; update: () => void } | null
+  // Millimetre offsets between asphalt, kerbs and paint lose precision
+  // from 100+ m up. Move the near plane with altitude only in the site view.
+  useLayoutEffect(() => {
+    if (!site || !(camera instanceof THREE.PerspectiveCamera)) return
+    const saved = camera.near
+    return () => { camera.near = saved; camera.updateProjectionMatrix() }
+  }, [site, camera])
+  useFrame(() => {
+    if (!site || !(camera instanceof THREE.PerspectiveCamera)) return
+    const near = Math.min(20, Math.max(0.3, camera.position.y * 0.26))
+    if (Math.abs(camera.near - near) > 0.1) { camera.near = near; camera.updateProjectionMatrix() }
+  })
   const fitted = useRef(false)
   if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__OMEGA_CAM__ = { camera, occ: () => worldOccluders.length }
   // Cinematic intro fly-in: start pulled further back + higher and orbited a
@@ -5730,7 +5745,7 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
   /** Zuletzt angesteuerte Zielpose — für das Umlenken, wenn die Stadt später lädt. */
   const lastTo = useRef<THREE.Vector3 | null>(null)
   drone.current = () => {
-    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city })
+    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city, aspect: size.width / size.height })
     lastTo.current = toPos.clone()
     const dir = new THREE.Vector2(toPos.x - cx, toPos.z - cz).normalize()
     const far = Math.max(wM, hM) * 7 + 70
@@ -5755,7 +5770,7 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
     // Ziel ist die Pose der aktiven Ansicht: Puppenhaus ('persp') oder
     // Lageplan ('site') — so landet auch der Wechsel Ich-Perspektive → Lageplan
     // direkt in der Übersicht statt erst im Puppenhaus.
-    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city })
+    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city, aspect: size.width / size.height })
     lastTo.current = toPos.clone()
     const vx = toPos.x - cx, vz = toPos.z - cz
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -5785,7 +5800,13 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
         return
       }
     }
-    if (city && !reduced) { drone.current(); return }
+    if (reduced) {
+      camera.position.copy(toPos)
+      camera.lookAt(target)
+      if (controls) { controls.target.copy(target); controls.update() }
+      return
+    }
+    if (city) { drone.current(); return }
     // Start: 1.35× further out, higher, and rotated ~18° around the target.
     const ang = Math.atan2(vz, vx) + 0.32
     const r = Math.hypot(vx, vz) * 1.35
@@ -5796,6 +5817,28 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
     if (controls) { controls.target.copy(target); controls.enabled = false; controls.update() }
     intro.current = { fromPos, toPos, target, t: 0, dur: 1.15 }
   }, [camera, controls, wM, hM, cx, cz])
+  // A new flight must take sole ownership of the camera. In particular, do
+  // not let a half-finished 2D dolly keep changing the FOV in the Lageplan.
+  const clearIntro = useCallback(() => {
+    const saved = morph.current
+    if (saved && camera instanceof THREE.PerspectiveCamera) {
+      camera.fov = saved.endFov
+      camera.far = saved.endFar
+      camera.updateProjectionMatrix()
+      const fog = scene.fog
+      if (saved.fog?.kind === 'lin' && fog instanceof THREE.Fog) { fog.near = saved.fog.near; fog.far = saved.fog.far }
+      if (saved.fog?.kind === 'exp' && fog instanceof THREE.FogExp2) fog.density = saved.fog.density
+    }
+    morph.current = null
+    intro.current = null
+    lastTo.current = null
+  }, [camera, scene])
+  // Restore the lens before a walkthrough takes ownership, even if a
+  // 2D-to-3D transition did not get to render its final frame.
+  useLayoutEffect(() => clearIntro, [clearIntro])
+  useLayoutEffect(() => {
+    if (request && intro.current) clearIntro()
+  }, [request, clearIntro])
   // Die Stadt lädt in eigener Suspense oft erst nach dem Kamerastart. Kommen
   // ihre Gebäudedaten, wird die Zielpose neu geprüft und — falls die Sicht dort
   // verdeckt wäre — im Flug bzw. sanft umgelenkt (nur, solange niemand die
@@ -5803,7 +5846,7 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
   useEffect(() => onCityOccluders(() => {
     const prev = lastTo.current
     if (!prev || !city) return
-    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city })
+    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city, aspect: size.width / size.height })
     if (toPos.distanceTo(prev) < 0.5) return
     const a = intro.current
     if (!a && camera.position.distanceTo(prev) > 1) { lastTo.current = toPos; return }
@@ -5823,9 +5866,10 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
     window.addEventListener('keydown', key)
     return () => { gl.domElement.removeEventListener('pointerdown', skip); window.removeEventListener('keydown', key) }
   }, [gl])
-  useFrame((_, dt) => {
+  useFrame(({ invalidate }, dt) => {
     const a = intro.current
     if (!a) return
+    invalidate()
     a.t = Math.min(1, a.t + Math.min(dt, 0.1) / a.dur)
     const m = morph.current
     if (m && camera instanceof THREE.PerspectiveCamera) {
@@ -5841,10 +5885,8 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
       else if (m.fog?.kind === 'exp' && f instanceof THREE.FogExp2) f.density = m.fog.density * (p.radius - extra) / Math.max(1e-3, p.radius)
       if (controls) { controls.target.set(p.target.x, p.target.y, p.target.z); controls.update() }
       if (a.t >= 1) {
-        camera.fov = m.endFov; camera.far = m.endFar; camera.updateProjectionMatrix()
-        if (m.fog?.kind === 'lin' && f instanceof THREE.Fog) { f.near = m.fog.near; f.far = m.fog.far }
-        else if (m.fog?.kind === 'exp' && f instanceof THREE.FogExp2) f.density = m.fog.density
-        morph.current = null; intro.current = null; if (controls) controls.enabled = true
+        clearIntro()
+        if (controls) controls.enabled = true
       }
       return
     }
@@ -5859,18 +5901,18 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false 
 }
 
 // ── Cinematic camera presets ──────────────────────────────────────────
-export type CamPreset = 'persp' | 'corner' | 'top' | 'front' | 'site' | 'facade'
+export type CamPreset = 'persp' | 'corner' | 'top' | 'front' | 'site' | 'siteTop' | 'facade'
 const CAM_PRESET_LABEL: Record<CamPreset, string> = {
-  persp: 'Perspektive', corner: 'Ecke', top: 'Draufsicht', front: 'Front', site: 'Lageplan', facade: 'Fassade',
+  persp: 'Perspektive', corner: 'Ecke', top: 'Draufsicht', front: 'Front', site: 'Lageplan', siteTop: 'Lageplan von oben', facade: 'Fassade',
 }
 function easeInOutCubic(t: number): number {
   return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2
 }
 /** Pose einer Ansicht; in der Stadt mit freier Sicht aufs Haus (cityView.ts —
  *  in Dresden stand der Lageplan sonst im Kirchenschiff der Frauenkirche). */
-function presetPose(preset: CamPreset, frame: { cx: number; cz: number; span: number; city?: boolean }): { pos: THREE.Vector3; target: THREE.Vector3 } {
+function presetPose(preset: CamPreset, frame: SiteFrame): { pos: THREE.Vector3; target: THREE.Vector3 } {
   const p = presetPoseRaw(preset, frame)
-  return frame.city && preset !== 'top' ? { pos: unblockCityPose(p.pos, p.target), target: p.target } : p
+  return frame.city && preset !== 'top' && preset !== 'siteTop' ? { pos: unblockCityPose(p.pos, p.target), target: p.target } : p
 }
 /**
  * Nachbarhäuser der erzeugten Umgebung als Hindernisse für die Fassadenkamera
@@ -5920,7 +5962,7 @@ function facadePose(cx: number, cz: number, span: number): { pos: THREE.Vector3;
   }
   return { pos: new THREE.Vector3(best.px, hgt, best.pz), target: new THREE.Vector3(cx, ty, cz) }
 }
-function presetPoseRaw(preset: CamPreset, frame: { cx: number; cz: number; span: number; city?: boolean }): { pos: THREE.Vector3; target: THREE.Vector3 } {
+function presetPoseRaw(preset: CamPreset, frame: SiteFrame): { pos: THREE.Vector3; target: THREE.Vector3 } {
   const { cx, cz, span, city = false } = frame
   // Stadt (Häuserzeile entlang x, Gracht bei +z): von schräg vorn über der Gracht
   // statt diagonal — diagonal stünde die Kamera vor der Fassade des Nachbarhauses.
@@ -5929,15 +5971,8 @@ function presetPoseRaw(preset: CamPreset, frame: { cx: number; cz: number; span:
   const horiz = (D * 0.66) / Math.SQRT2
   const target = new THREE.Vector3(cx, 0.2, cz)
   switch (preset) {
-    // Lageplan (Atelier, 22.11.): feste, reproduzierbare Vogelperspektive auf
-    // Haus + Nachbarschaft — gleiche Blickrichtung wie „persp", aber rund 40 m+
-    // zurück und ~40° steil, damit Straße und Nachbarbebauung im Bild sind.
-    // Untergrenze 48 m: auch eine 6-m-Wohnung zeigt so ihren Straßenzug.
-    case 'site': {
-      const R = Math.min(160, Math.max(48, span * 3.8))
-      const h = R * Math.sin(0.70), hr = R * Math.cos(0.70)
-      return { pos: new THREE.Vector3(cx + hr * Math.sin(AZ), h, cz + hr * Math.cos(AZ)), target }
-    }
+    case 'site':
+    case 'siteTop': return sitePose(frame, preset === 'siteTop')
     // Fassade (Runde 9): Architekturfoto statt Vogelperspektive — leicht erhöhter
     // Standpunkt (~3 m, wie mit erhobener Kamera am Gehweg), schräg vor der
     // Planunterseite (+z, Eingangsseite der Vorlagen), Ziel auf Fassadenhöhe.
@@ -6374,10 +6409,12 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
   const onTourEndRef = useRef(onTourEnd); onTourEndRef.current = onTourEnd
   const doc = usePlanStore((s) => s.doc)
   const floor = useMemo(() => doc?.floors.find((f) => f.id === doc?.activeFloorId), [doc])
+  const aspect = useThree(s => s.size.width / s.size.height)
+  const invalidate = useThree(s => s.invalidate)
   const frame = useMemo(() => {
     const w = M(floor?.extent.width ?? 1000), h = M(floor?.extent.height ?? 800)
-    return { cx: w / 2, cz: h / 2, span: Math.max(w, h), city }
-  }, [floor, city])
+    return { cx: w / 2, cz: h / 2, span: Math.max(w, h), city, aspect }
+  }, [floor, city, aspect])
   const flight = useRef<ActiveFlight | null>(null)
   const tourRooms = useRef<Array<{ name: string; x: number; z: number }>>([])
   const lastTitle = useRef('')
@@ -6400,6 +6437,7 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
 
   useEffect(() => {
     if (!req || !floor) return
+    invalidate()
     const fromPos = camera.position.clone()
     const fromTgt = controls?.target?.clone() ?? new THREE.Vector3(frame.cx, 0.2, frame.cz)
     if (controls) controls.enabled = false
@@ -6468,6 +6506,13 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
     const pose = req.kind === 'preset'
       ? presetPose(req.preset, frame)
       : roomPose(floor.rooms.find((r) => r.id === req.roomId) ?? floor.rooms[0], fromPos)
+    if (prefersReducedMotion()) {
+      camera.position.copy(pose.pos)
+      camera.lookAt(pose.target)
+      if (controls) controls.target.copy(pose.target)
+      finish(false)
+      return
+    }
     const dist = fromPos.distanceTo(pose.pos)
     const lift = Math.min(3.2, Math.max(0.25, dist * 0.22))
     const mid = fromPos.clone().lerp(pose.pos, 0.5); mid.y += lift
@@ -6476,7 +6521,7 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
       curve: new THREE.CatmullRomCurve3(points, false, 'centripetal', 0.5),
       tgtFrom: fromTgt,
       tgtTo: pose.target,
-      duration: Math.min(3.0, Math.max(1.15, 0.7 + dist * 0.14)),
+      duration: Math.min(1.45, Math.max(0.65, 0.5 + dist * 0.043)),
       t: 0,
       tour: false,
     }
@@ -6513,6 +6558,7 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
   useFrame((_, dt) => {
     const f = flight.current
     if (!f) return
+    invalidate()
     // Clamp the step: a jank spike (tab switch, shader compile) must stretch
     // the glide, never teleport it — choreography beats wall-clock accuracy.
     f.t = Math.min(1, f.t + Math.min(dt, 0.12) / f.duration)
@@ -6966,7 +7012,10 @@ interface SceneProps {
   planPhoto?: boolean; env: EnvironmentState; floorVariant: FloorVariant; wallMaterialId: string; walkMode: boolean; siteMode?: boolean; pointerLock?: boolean; envPreset: EnvPreset; showHouse: boolean;
   stackView: boolean; houseStyle: HouseStyle; residents: number; onResidentStatus?: (s: ResidentStatus) => void; season: Season; precip: Precip;
   cityStyle: CityStyle; streetLife: boolean; onWorldSource?: (s: WorldSource) => void;
-  onGroundStatus?: (note: string) => void;
+  onGroundStatus?: (note: string) => void
+  onOverview?: (value: SiteOverview | null) => void
+  onWorldLoading?: (loading: boolean) => void
+  request?: number
   /** Echte Stadt als Umgebung (ersetzt die erzeugte Nachbarschaft), z. B. Amsterdam. */
   city?: CityId | null;
 }
@@ -6978,11 +7027,15 @@ function Scene(props: SceneProps) {
   return <FloorScene {...props} doc={doc} floor={floor} />
 }
 
-function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, planPhoto = false }: SceneProps & { doc: PlanDocument; floor: Floor }) {
+function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, onWorldLoading, onOverview, request, planPhoto = false }: SceneProps & { doc: PlanDocument; floor: Floor }) {
   // Fotoplan: tagsüber ohne Kunstlicht (sonst helle Lichtpfützen in der Draufsicht), ab Dämmerung an.
   // Außenansicht (Fassade an) bei Tag ebenfalls ohne Kunstlicht: tagsüber wirken Fenster von außen
   // dunkel und spiegelnd — leuchtende Vorhänge am Nachmittag verraten das Rendering (Runde 9).
-  const lampsOn = (!planPhoto && !showHouse) || env.phase === 'night' || env.phase === 'dusk' || env.phase === 'goldenHour'
+  // A closed roof hides interior objects in the district view. Keep the terrace
+  // and its devices, and restore the whole floor when the roof opens.
+  const closedSite = siteMode && showHouse
+  const visibleFromSite = (point: Point) => !closedSite || floor.rooms.some(r => r.zoneType === 'outdoor' && inPolygon(point, r.polygon))
+  const lampsOn = !closedSite && ((!planPhoto && !showHouse) || env.phase === 'night' || env.phase === 'dusk' || env.phase === 'goldenHour')
   // Fotoplan nachts wie in den Startseiten-Bildern (plan-wk.cjs `dim`): Grundlicht gedämpft, damit das
   // Raumlicht trägt — und der Licht-Schalter der Raum-Leiste sichtbar wirkt (Claude, Runde 8).
   const photoDim = !planPhoto ? 1 : env.phase === 'night' ? 0.22 : env.phase === 'dusk' ? 0.45 : env.phase === 'goldenHour' ? 0.75 : 1
@@ -7061,10 +7114,11 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
    * ab. Für Gebäude-, Baum- und Dachschatten ist es reichlich, und PCSS macht
    * die Kante ohnehin weich.
    */
-  const shadowExtentM = Math.min(40, Math.max(24, Math.max(wM, hM) / 2 + 10))
-  const detail: WorldDetail = isHQ(tier) ? 'high' : tier === 'low' ? 'low' : 'medium'
+  const shadowExtentM = siteMode ? 68 : Math.min(40, Math.max(24, Math.max(wM, hM) / 2 + 10))
+  const detail: WorldDetail = ULTRA ? 'high' : rich ? 'medium' : 'low'
   const centreVec = useMemo(() => ({ x: cx, z: cz }), [cx, cz])
-  const { world, source: worldSource } = useNeighbourhood({
+  const { world, source: worldSource, loading } = useNeighbourhood({
+    enabled: !planPhoto && !city,
     planId: doc?.id ?? 'omega',
     geo: doc?.geo,
     style: cityStyle,
@@ -7074,6 +7128,10 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
     depthM: hM,
   })
   useEffect(() => { onWorldSource?.(worldSource) }, [worldSource, onWorldSource])
+  useEffect(() => { onWorldLoading?.(loading) }, [loading, onWorldLoading])
+  useEffect(() => {
+    onOverview?.(siteMode && !city ? siteOverview(world, wM, hM) : null)
+  }, [siteMode, city, world, wM, hM, onOverview])
   // Fassadenkamera: Nachbarhäuser als Hindernisse eintragen — im Render, nicht im
   // Effekt, damit CameraFit (Kind-Effekt, läuft zuerst) sie schon kennt.
   useMemo(() => {
@@ -7081,9 +7139,9 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
     if (!city) for (const h of world.houses) {
       const r = h.plot.rotationY, c = Math.cos(r), sn = Math.sin(r)
       occ.push({ x: h.centre.x, z: h.centre.z, c, s: sn, hw: h.widthM / 2 + 0.8, hd: h.depthM / 2 + 0.8, top: h.heightM + 3.5 })
-      // Garage/Carport (Neighbourhood3D: lokale Mitte (garageOffsetM, −0,12·D), 3 × 2,8 × 0,66·D)
+      // Garage/Carport (Neighbourhood3D: lokale Mitte (garageOffsetM, ±0,12·D), 3 × 2,8 × 0,66·D)
       if (h.garage !== 'none') {
-        const lx = h.garageOffsetM, lz = -h.depthM * 0.12
+        const lx = h.garageOffsetM, lz = (h.footprint ? -1 : 1) * h.depthM * 0.12
         occ.push({ x: h.centre.x + lx * c + lz * sn, z: h.centre.z - lx * sn + lz * c, c, s: sn, hw: 1.6 + 0.8, hd: h.depthM * 0.33 + 0.8, top: 3.2 })
       }
       if (h.wing) {
@@ -7109,6 +7167,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
    * 4096, weil dort auch größere Grundstücke scharf bleiben sollen.
    */
   const ortho = useOrthophotoGround({
+    enabled: !planPhoto && !city && worldSource !== 'generated',
     geo: doc?.geo,
     groundSizeM: world.extentM * 2.4,
     // Pixelzahl aus der Bodenkante ableiten statt fest vorzugeben.
@@ -7170,7 +7229,9 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
         // Stadt: die Gracht vor dem Haus bleibt klar, die Altstadt verliert sich im Dunst
         // (Kamera-Fernebene 1 000 m — dahinter wäre ohnehin nichts mehr).
         ? [env.sky.horizonColor, Math.max(70, Math.max(wM, hM) * 4), 950]
-        : [env.sky.horizonColor, Math.max(wM, hM) * 2.4, Math.max(world.extentM * 1.9, Math.max(wM, hM) * 7.5)]} />
+        : siteMode
+          ? [env.sky.horizonColor, 115, Math.max(430, world.extentM * 1.9)]
+          : [env.sky.horizonColor, Math.max(wM, hM) * 2.4, Math.max(world.extentM * 1.9, Math.max(wM, hM) * 7.5)]} />
       {/* Die Faktoren 0,72 (hier) und 0,56 (Ambient, weiter unten) sind in
           `deriveEnvironment` eingerechnet — siehe dort. Zwei Stellen, die
           dieselbe Helligkeit skalieren, waren der Grund, warum das
@@ -7204,7 +7265,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
         5×5-Kernel aus `texelSize`. Der Regler war seit jeher tot, und die
         Kantenschärfe hing allein an der Größe der Schattenkarte.
       */}
-      {isHQ() && (
+      {ULTRA && (
         <SoftShadows
           size={ULTRA ? 16 : 12}
           samples={ULTRA ? 32 : 16}
@@ -7240,8 +7301,8 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
           intensity={studio ? 1.95 : env.lighting.sun.intensity}
           color={studio ? '#fff5e8' : env.lighting.sun.color}
           castShadow={studio || env.lighting.sun.castShadow}
-          shadow-mapSize-width={isHQ() ? 4096 : isHandheld() ? 1024 : 2048}
-          shadow-mapSize-height={isHQ() ? 4096 : isHandheld() ? 1024 : 2048}
+          shadow-mapSize-width={ULTRA ? 4096 : isHandheld() ? 1024 : 2048}
+          shadow-mapSize-height={ULTRA ? 4096 : isHandheld() ? 1024 : 2048}
           // Near/Far spannen jetzt den ganzen Lichtweg auf, statt bei 50 m zu
           // enden — sonst schneidet die Far-Ebene ab, was der grössere
           // Frustumausschnitt gerade erst hinzugewonnen hat.
@@ -7292,12 +7353,13 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       ) : (
         <Neighbourhood3D
           world={world}
+          walls={closedSite ? floor.walls : undefined}
           phase={env.phase}
           daylightScale={env.lighting.exteriorAlbedoScale}
           season={season}
           rich={rich}
-          groundTexture={ortho.texture}
-          sampleGround={ortho.sampleAt}
+          groundTexture={worldSource === 'generated' ? null : ortho.texture}
+          sampleGround={worldSource === 'generated' ? undefined : ortho.sampleAt}
         />
       )}
 
@@ -7318,7 +7380,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       {/* Own-house exterior envelope (Klinker + Ziegel roof) — toggleable so the
           plan can be seen as the real building instead of an open dollhouse. */}
       {/* Fassade aus den echten Außenwänden (HouseFacade, Claude Runde 9) — auch ohne Stadt. */}
-      {showHouse && <HouseFacade rooms={floor.rooms} walls={floor.walls ?? []} storeys={doc?.floors.filter((f) => f.index >= floor.index).length ?? 1} phase={env.phase} daylightScale={env.lighting.exteriorAlbedoScale} style={houseStyle} garden={!city} />}
+      {showHouse && <HouseFacade rooms={floor.rooms} walls={floor.walls ?? []} storeys={doc?.floors.filter((f) => f.index >= floor.index).length ?? 1} phase={env.phase} daylightScale={env.lighting.exteriorAlbedoScale} style={houseStyle} garden={!city && !siteMode} />}
 
       {/* Etagen-Stack — ghost shells of the other storeys, exploded vertically */}
       {stackView && !walkMode && doc && doc.floors.length > 1 && (
@@ -7476,10 +7538,10 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       })()}
 
       {/* Devices */}
-      {floor.devices.map((d: PlacedDevice) => <Device3D key={d.id} d={d} />)}
+      {floor.devices.filter(d => visibleFromSite(d.position)).map((d: PlacedDevice) => <Device3D key={d.id} d={d} />)}
 
       {/* Furniture */}
-      {floor.furniture.filter((f: PlacedFurniture) => !f.hidden).map((f: PlacedFurniture) => {
+      {floor.furniture.filter((f: PlacedFurniture) => !f.hidden && visibleFromSite(f.position)).map((f: PlacedFurniture) => {
         const dark = floor.rooms.some((r: Room) => r.lightsOff && inPolygon(f.position, r.polygon))
         return <LampsOffCtx.Provider key={f.id} value={dark}><Furniture3D f={f} /></LampsOffCtx.Provider>
       })}
@@ -7488,7 +7550,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       {(floor.blasterAssets ?? []).filter((a) => !a.hidden).map((a) => <BlasterAsset3D key={a.id} asset={a} />)}
 
       {/* Frame the dollhouse to the plan size on entry */}
-      {!walkMode && !planPhoto && <CameraFit wM={wM} hM={hM} cx={cx} cz={cz} site={siteMode} city={!!city} facade={showHouse} />}
+      {!walkMode && !planPhoto && <CameraFit request={request} wM={wM} hM={hM} cx={cx} cz={cz} site={siteMode} city={!!city} facade={showHouse} />}
 
       {/* Camera controls. The dollhouse itself needs about 42 m of dolly, but
           the generated estate around it is hundreds of metres across — a hard
@@ -7502,9 +7564,10 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
           makeDefault
           enableDamping
           dampingFactor={0.08}
-          minDistance={1.5}
-          maxDistance={city ? 460 : Math.max(42, world.extentM * 1.6)}
-          maxPolarAngle={Math.PI / 2.05}
+          screenSpacePanning={!siteMode}
+          minDistance={siteMode ? 14 : 1.5}
+          maxDistance={city ? 460 : siteMode ? 245 : Math.max(42, world.extentM * 1.6)}
+          maxPolarAngle={siteMode ? 1.19 : Math.PI / 2.05}
           target={[cx, 0.2, cz]}
           rotateSpeed={0.6}
           zoomSpeed={0.8}
@@ -7588,6 +7651,41 @@ function PlanPhotoCamera() {
  * Writes the camera's yaw into the compass-needle DOM node every frame
  * (direct style write — no React re-renders). North = the plan's top (-Z).
  */
+/** The corners of the visible ground projected onto the north-up overview.
+ * Skip DOM writes while only vehicles are moving. Keep drags on the map. */
+function SiteFootprint({ overview, path }: { overview: SiteOverview; path: React.RefObject<SVGPathElement> }) {
+  const corner = useMemo(() => new THREE.Vector3(), [])
+  const last = useRef('')
+  useFrame(({ camera, controls }) => {
+    const node = path.current
+    if (!node || !(camera instanceof THREE.PerspectiveCamera)) return
+    const { width, depth, radius } = overview
+    const orbit = controls as { target?: THREE.Vector3; enabled?: boolean } | null
+    if (orbit?.enabled && orbit.target) {
+      const t = orbit.target
+      const x = THREE.MathUtils.clamp(t.x, width / 2 - radius, width / 2 + radius)
+      const z = THREE.MathUtils.clamp(t.z, depth / 2 - radius, depth / 2 + radius)
+      camera.position.x += x - t.x
+      camera.position.z += z - t.z
+      t.set(x, t.y, z)
+    }
+    const p = camera.position, q = camera.quaternion
+    const key = [p.x, p.y, p.z, q.x, q.y, q.z, q.w, camera.aspect, camera.fov, width, depth].join(',')
+    if (last.current === key && node.hasAttribute('d')) return
+    last.current = key
+    let d = ''
+    for (let i = 0; i < 4; i++) {
+      corner.set(i === 0 || i === 3 ? -1 : 1, i < 2 ? 1 : -1, 0)
+        .applyMatrix4(camera.projectionMatrixInverse).applyQuaternion(q)
+      const distance = p.y / Math.max(0.0001, -corner.y)
+      d += (i ? 'L' : 'M') + (p.x + corner.x * distance - width / 2).toFixed(1)
+        + ' ' + (p.z + corner.z * distance - depth / 2).toFixed(1)
+    }
+    node.setAttribute('d', d + 'Z')
+  })
+  return null
+}
+
 function CompassTracker({ needle }: { needle: React.RefObject<HTMLDivElement | null> }) {
   const { camera } = useThree()
   const dir = useMemo(() => new THREE.Vector3(), [])
@@ -7637,12 +7735,16 @@ function AtelierCapture({ target, onReady }: { target: AtelierScene['capture']; 
       gl.render(scene,camera)
       return gl.domElement.toDataURL('image/jpeg',.9)
     }
-    onReady(true)
-    return ()=>{target.current=null;onReady(false)}
+    const ready = requestAnimationFrame(() => {
+      if (!gl.getContext().isContextLost()) onReady(true)
+    })
+    return () => { cancelAnimationFrame(ready); target.current = null; onReady(false) }
   },[target,gl,scene,camera,onReady])
   return null
 }
-export function ThreeDView({ onClose, embedded = false, preview = false, atelier, planPhoto = false }: {
+interface ThreeDViewProps {
+  /** Return to a non-WebGL editor without reloading the document. */
+  onFallback?: () => void
   /** Foto-Grundriss: Draufsicht synchron zum 2D-Editor, ohne Steuerung (Claude, Runde 7). */
   planPhoto?: boolean
   atelier?: AtelierScene
@@ -7651,7 +7753,26 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
   embedded?: boolean
   /** Bare canvas without toolbars/hints — for dashboard preview cards. */
   preview?: boolean
-}) {
+}
+
+export function ThreeDView(props: ThreeDViewProps) {
+  const [attempt, setAttempt] = useState(0)
+  const [failed, setFailed] = useState(false)
+  const restart = () => { setFailed(false); setAttempt(n => n + 1) }
+  const fallback = props.onFallback ?? (props.embedded && !props.preview ? () => useUIStore.getState().setViewMode('2d') : props.onClose)
+  const handleFailure = () => {
+    if (props.planPhoto && fallback) fallback()
+    else setFailed(true)
+  }
+  if (failed) return <SceneRecovery restart={restart} fallback={fallback} />
+  return (
+    <SceneBoundary key={attempt} onFailure={handleFailure}>
+      <ThreeDStage {...props} onFailure={handleFailure} />
+    </SceneBoundary>
+  )
+}
+
+function ThreeDStage({ onClose, embedded = false, preview = false, atelier, planPhoto = false, onFailure }: ThreeDViewProps & { onFailure: () => void }) {
   // Default to evening — the archviz-reference mood (warm lit rooms against a
   // dark, receded surrounding) is the product's hero look; daylight stays one
   // slider-drag away.
@@ -7695,10 +7816,12 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
   // Living World: which building culture the surroundings are generated in, and
   // whether traffic and people are running. Both persist across sessions.
   const [cityStyle, setCityStyle] = useState<CityStyle>(() => loadCityStyle())
-  const [streetLife, setStreetLife] = useState(() => readTier() !== 'low')
+  const [streetLife, setStreetLife] = useState(() => isHQ() && !prefersReducedMotion())
   const pickCityStyle = (s: CityStyle) => { setCityStyle(s); saveCityStyle(s) }
   // Zeigt die Ansicht die vermessene Nachbarschaft oder die angenommene?
   const [worldSource, setWorldSource] = useState<WorldSource>('generated')
+  const [worldLoading, setWorldLoading] = useState(false)
+  const [overview, setOverview] = useState<SiteOverview | null>(null)
   /**
    * Woher der Boden kommt — oder warum er fehlt.
    *
@@ -7707,26 +7830,8 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
    * einem Telefon lässt sich das sonst überhaupt nicht nachsehen.
    */
   const [groundNote, setGroundNote] = useState('')
-  /**
-   * Der Bodenstatus wird innerhalb des R3F-Baums ermittelt; ein Callback über
-   * diese Grenze hat sich als unzuverlässig erwiesen (der Effekt lief, die
-   * Anzeige blieb leer). `__OMEGA_GROUND__` schreibt die Quellenschicht ohnehin
-   * — beides zu haben wäre doppelte Wahrheit, also ist genau das hier die
-   * einzige. Ein Blick pro Sekunde reicht für eine Statusanzeige und kostet
-   * nichts.
-   */
-  useEffect(() => {
-    const read = () => {
-      const g = (window as unknown as Record<string, unknown>).__OMEGA_GROUND__ as
-        | { quelle?: string; cmProPixel?: number; grund?: string } | undefined
-      if (!g) return
-      setGroundNote(g.grund ?? (g.quelle ? `${g.quelle} · ${g.cmProPixel} cm/px` : ''))
-    }
-    read()
-    const t = window.setInterval(read, 1000)
-    return () => window.clearInterval(t)
-  }, [])
-  const [contextLost, setContextLost] = useState(false)
+  const failureRef = useRef(onFailure)
+  failureRef.current = onFailure
   const [diag, setDiag] = useState<DiagReport | null>(null)
   const { can } = useTier()
   const navigate = useNavigate()
@@ -7743,6 +7848,7 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
   const [residents, setResidents] = useState(0)
   const [residentStatus, setResidentStatus] = useState<ResidentStatus | null>(null)
   const compassNeedleRef = useRef<HTMLDivElement | null>(null)
+  const footprint = useRef<SVGPathElement>(null)
   // Cinematic camera: every move is an eased AAA-style flight (presets, room
   // fly-ins, and the recordable Kino-Tour). Screenshot capture + fullscreen.
   const [flyReq, setFlyReq] = useState<FlightReq | null>(null)
@@ -7761,27 +7867,17 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
   // der Ich-Perspektive, übernimmt CameraFit beim Wiedereinhängen (es kennt
   // `siteMode`) — ein zusätzlicher Flug würde mit dessen Intro kollidieren.
   const prevCam = useRef({ site: siteMode, walk: walkMode, house: !!atelier?.house })
-  // Atelier „Render" ⇄ „Design": Fassade an/aus fliegt zwischen Fassaden- und Puppenhauspose.
   useEffect(() => {
     const prev = prevCam.current
     const house = !!atelier?.house
-    if (prev.house === house) return
-    prevCam.current = { ...prev, house }
-    if (!walkMode && !siteMode) goPreset(house ? 'facade' : 'persp')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [atelier?.house])
-  useEffect(() => {
-    const prev = prevCam.current
-    prevCam.current = { ...prev, site: siteMode, walk: walkMode }
-    // Beim Betreten der Ich-Perspektive den letzten Flugauftrag verwerfen:
-    // CinematicDirector wird beim Verlassen neu eingehängt und hätte ihn sonst
-    // erneut abgespielt — gemessen: Lageplan landete dadurch im Puppenhaus.
+    prevCam.current = { site: siteMode, walk: walkMode, house }
+    // CameraFit handles the first frame after leaving the walk controller.
     if (walkMode) { if (!prev.walk) setFlyReq(null); return }
-    if (prev.walk || prev.site === siteMode) return
-    goPreset(siteMode ? 'site' : atelier?.house ? 'facade' : 'persp')
-    // goPreset ist stabil genug: es schreibt nur State.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [siteMode, walkMode])
+    if (prev.walk) return
+    if (prev.site !== siteMode || (!siteMode && prev.house !== house)) {
+      goPreset(siteMode ? 'site' : house ? 'facade' : 'persp')
+    }
+  }, [siteMode, walkMode, atelier?.house])
   const flyToRoom = (roomId: string) => {
     setFlyReq((r) => ({ kind: 'room', roomId, nonce: (r?.nonce ?? 0) + 1 }))
     // Cinematic beat on the dolly-in: a soft pulse where the glide will land
@@ -7833,7 +7929,7 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
   // instead of the old flat 1.5. PerformanceMonitor then steps it DOWN under
   // load and back UP when headroom returns — a smooth ramp, not the old
   // one-way drop to 1. Material quality is never touched.
-  const dprCap = useMemo(() => Math.min(typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1, isHandheld() ? 1.5 : 2), [])
+  const dprCap = useMemo(() => Math.min(window.devicePixelRatio || 1, isHandheld() ? 1.5 : 2), [])
   /**
    * Maximum-Stufe: siehe `lib/quality`. Nie automatisch, immer bewusst gewählt.
    * Hier steuert sie Kantenglättung, Verdeckungsrechnung und Pixeldichte.
@@ -7854,11 +7950,15 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
     if (ultra) return Math.min(device, 2.5)
     return Math.min(Math.min(device, isHandheld() ? 1.5 : 2), isHandheld() ? 1.25 : 1.75)
   })
+  const dpr = Math.min(dprMax, planPhoto ? 1.5 : siteMode && !ultra ? 1.25 : Infinity)
   // v17 — warm the texture cache (IndexedDB or generate) before mounting the 3D Canvas
   const [texturesReady, setTexturesReady] = useState(false)
   useEffect(() => {
     let cancelled = false
-    getTexturesAsync().then(() => { if (!cancelled) setTexturesReady(true) })
+    getTexturesAsync().then(
+      () => { if (!cancelled) setTexturesReady(true) },
+      () => { if (!cancelled) failureRef.current() },
+    )
     return () => { cancelled = true }
   }, [])
 
@@ -7965,14 +8065,14 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
               <span className="mx-0.5 h-4 w-px bg-[color:var(--border)]" aria-hidden="true" />
               <span
                 className={`mr-0.5 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
-                  worldSource === 'osm'
+                  worldSource !== 'generated'
                     ? 'bg-[color:var(--color-omega-success)]/20 text-[color:var(--color-omega-success)]'
                     : 'text-[color:var(--muted)]'
                 }`}
-                title={worldSource === 'osm'
-                  ? 'Die Umgebung stammt aus OpenStreetMap — echte Gebäude, echte Straßen.'
+                title={worldSource !== 'generated'
+                  ? 'Die Umgebung basiert auf Ortsdaten aus OpenStreetMap oder dem Kataster.'
                   : 'Die Umgebung ist prozedural erzeugt. Sobald der Plan einen Ort kennt, wird sie durch die echte ersetzt.'}
-              >{worldSource === 'osm' ? 'Echt' : 'Modell'}</span>
+              >{worldSource !== 'generated' ? 'Echt' : 'Modell'}</span>
               <div className="flex items-center gap-0.5" role="group" aria-label="Stadtstil">
                 {CITY_STYLES.map((cs) => (
                   <button
@@ -8187,32 +8287,29 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
             {isCoarsePointer() ? 'Joystick zum Gehen · Wischen zum Umsehen' : 'Ziehen zum Umsehen · W A S D oder Pfeiltasten zum Gehen'}
           </div>
         )}
-        {/* Lageplan: ehrlich sagen, woher die Nachbarschaft stammt. */}
-        {(siteMode || cityLoading) && (
-          <div className="at-site-note" role={cityLoading ? 'status' : 'note'}>
-            {city && cityLoading
-              ? `${CITIES[city].label} wird geladen … ${cityLoadPct} %`
-              : city
-              ? `Umgebung: ${CITIES[city].label} — ${CITIES[city].place} (Kulisse, umschaltbar im Menü)`
-              : worldSource === 'osm'
-                ? 'Umgebung aus OpenStreetMap — echte Gebäude und Straßen'
-                : 'Umgebung als Modell — wird echt, sobald der Plan einen Ort hat'}
-          </div>
+        {cityLoading && city && <div className="at-site-note" role="status">{CITIES[city].label} wird geladen … {cityLoadPct} %</div>}
+        {siteMode && texturesReady && (
+          <SiteControls
+            overview={overview} source={worldSource} city={city ? CITIES[city].label : undefined}
+            loading={worldLoading} style={cityStyle} setStyle={pickCityStyle}
+            traffic={streetLife} toggleTraffic={() => setStreetLife(current => !current)}
+            footprint={footprint} compass={compassNeedleRef} onCentre={() => goPreset('site')} onOverhead={() => goPreset('siteTop')}
+          />
         )}
         {texturesReady && (
         <Suspense fallback={<LoadingFallback />}>
           <Canvas
             camera={{ position: [6, 6, 8], fov: 38 }}
             shadows="soft"
-            dpr={[1, planPhoto ? Math.min(dprMax, 1.5) : dprMax]}
-            frameloop={planPhoto ? 'demand' : 'always'}
+            dpr={[1, dpr]}
+            frameloop={planPhoto || (siteMode && !city && (!streetLife || !overview?.streets)) ? 'demand' : 'always'}
             gl={{
               antialias: true,
               alpha: false,
               // Kept for desktop screenshots; on mobile it is the single
               // biggest avoidable drain on GPU memory, so CaptureHelper
               // re-renders on demand there instead.
-              preserveDrawingBuffer: !isMobileDevice(),
+              preserveDrawingBuffer: !atelier && !isMobileDevice(),
               powerPreference: 'high-performance',
               /*
                * Tonwertkurve und Belichtung stehen bewusst **nicht** mehr hier.
@@ -8233,7 +8330,7 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
             }}
             style={{ background: `linear-gradient(180deg, ${env.sky.zenithColor} 0%, ${env.sky.horizonColor} 100%)` }}
           >
-            <ContextGuard onLost={setContextLost} />
+            <ContextGuard onLost={lost => { if (lost) failureRef.current() }} />
             <SceneDiagnostics onReport={setDiag} />
             <PerformanceMonitor
               bounds={(rate) => (rate > 90 ? [55, 90] : [48, 60])}
@@ -8243,11 +8340,12 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
               onFallback={() => setDprMax(1)}
             />
             <CompassTracker needle={compassNeedleRef} />
+            {siteMode && overview && <SiteFootprint overview={overview} path={footprint} />}
             <CaptureHelper captureRef={captureRef} />
             {atelier && <AtelierCapture target={atelier.capture} onReady={atelier.onReady}/>}
             {!walkMode && <CinematicDirector req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
-            <ToneMapController photo={photoLook} exposure={env.lighting.exposure * (planPhoto && (env.phase === 'day' || env.phase === 'dawn') ? 1.0 : 1)} />
-            <Scene env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />
+            <ToneMapController photo={photoLook} exposure={env.lighting.exposure * (siteMode ? 1.18 : 1)} />
+            <Scene request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />
             {/* Mobile keeps the cheap pass (SMAA + grading, no MSAA target):
                 the black canvas turned out to be the reduced-motion tier, not
                 post-processing, so there is no reason to give up edge quality
@@ -8265,7 +8363,7 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
                   <BrightnessContrast brightness={0} contrast={0.1} />
                   <SMAA />
                 </EffectComposer>
-              ) : isHQ() && dprMax > 1 && !isMobileDevice() ? (
+              ) : isHQ() && dpr > 1 && (!siteMode || ultra) && !isMobileDevice() ? (
                 /* MSAA 4× resolves geometry edges BEFORE post, then SMAA cleans
                    the shaded/sub-pixel edges — together they kill the jaggies on
                    walls, furniture and the neighbourhood roofs. */
@@ -8335,11 +8433,8 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
                   <SMAA />
                 </EffectComposer>
               ) : readTier() !== 'off' && (
-                /* Mid tier: MSAA 2× + SMAA so edges are smooth here too (the old
-                   pass had NO anti-aliasing → the "pixelig an Ecken" look), plus
-                   the cheap contrast/vignette mood shaders. No AO/bloom → still
-                   light enough for weaker GPUs. */
-                <EffectComposer multisampling={isHandheld() ? 0 : 2}>
+                /* Mid tier and map: SMAA plus grading without a multisampled HDR buffer. */
+                <EffectComposer multisampling={0}>
                   {/* Auch hier: der Composer zeichnet in ein Renderziel, also
                       muss die Tonwertkurve in die Kette. Siehe oben. */}
                   <ToneMapping mode={photoLook ? ToneMappingMode.AGX : ToneMappingMode.ACES_FILMIC} />
@@ -8356,7 +8451,7 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
         {/* Nur bei echten GL-Problemen: Shader-/WebGL-Fehler, oder es wurde nachweislich
             gerendert (frames) und trotzdem nichts gezeichnet. Ein Hintergrund-Tab ohne
             Frames ist kein Fehler. */}
-        {!contextLost && diag && ((diag.calls === 0 && diag.frames > 30) || diag.errors.length > 0) && (
+        {diag && ((diag.calls === 0 && diag.frames > 30) || diag.errors.length > 0) && (
           <div className="absolute inset-x-2 top-2 z-30 max-h-[70%] overflow-auto rounded-lg border border-[color:var(--border)] bg-black/85 p-3 font-mono text-[10px] leading-snug text-white">
             <div className="mb-1 font-sans text-xs font-semibold">3D-Diagnose &mdash; bitte abfotografieren</div>
             <div>draws={diag.calls} tris={diag.triangles} lights={diag.lights} webgl2={String(diag.webgl2)}</div>
@@ -8364,19 +8459,6 @@ export function ThreeDView({ onClose, embedded = false, preview = false, atelier
             <div>maxTex={diag.maxTex} texUnits={diag.texUnits} fragUnif={diag.fragUniforms} vary={diag.varyings}</div>
             {diag.errors.map((e, i) => (<div key={i} className="mt-1 text-[color:var(--accent)]">{e}</div>))}
             <button onClick={() => setDiag(null)} className="mt-2 rounded border border-white/30 px-2 py-0.5 font-sans">Schlie&szlig;en</button>
-          </div>
-        )}
-
-        {contextLost && (
-          <div className="absolute inset-0 z-30 flex items-center justify-center bg-[color:var(--bg)]/95 p-6 text-center">
-            <div className="max-w-sm space-y-3">
-              <p className="text-sm font-medium text-[color:var(--fg)]">3D-Ansicht unterbrochen</p>
-              <p className="text-xs leading-relaxed text-[color:var(--muted)]">
-                Der Grafikspeicher des Ger&auml;ts ist ausgelastet, deshalb hat der Browser die
-                3D-Darstellung angehalten. Seite neu laden startet sie neu.
-              </p>
-              <button onClick={() => window.location.reload()} className="btn btn-primary">Neu laden</button>
-            </div>
           </div>
         )}
 
