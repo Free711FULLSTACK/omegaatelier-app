@@ -120,7 +120,7 @@ try {
     path:'/api/map/target-clean', method:'POST',
     body:{ mode:'rooms', target:[8,41], passes:1, revision:'rev-42', confirm_floor:true },
   }])
-  assert.ok(reads.filter(r => r === '/api/map/vector?force=1').length >= 3)
+  assert.equal(reads.filter(r => r === '/api/map/vector?force=1').length, 2, 'one fresh check per confirmed room order')
   assert.deepEqual(errors, [])
   console.log('Chrome · setup, synthetic scan, keyboard selection, cancellation, floor confirmation, stale revision, one mocked room order passed.')
   release()

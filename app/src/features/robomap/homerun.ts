@@ -90,6 +90,16 @@ export interface HrDiagnostics { consumables?: HrConsumable[]; faults?: Array<{ 
 const STORE = 'omega.robomap.homerun'
 export const DEFAULT_URL = 'http://localhost:8787'
 
+export function isHostedStudio() {
+  return typeof location !== 'undefined' && ['omegaatelier.de', 'www.omegaatelier.de', 'omegaatelier.pages.dev'].includes(location.hostname)
+}
+
+/** The signed relay always targets the Mac's default bridge. Never apply
+ * a command reviewed against a different scan or host to that device. */
+export function isMacBridge(url: string) {
+  return ['http://localhost:8787', 'http://127.0.0.1:8787', 'http://[::1]:8787'].includes(url.replace(/\/+$/, ''))
+}
+
 export function loadConfig(): HrConfig {
   try {
     const q = typeof location !== 'undefined' ? new URLSearchParams(location.search).get('homerun') : null
@@ -114,7 +124,7 @@ function netHint(url: string) {
   const loopback = /^http:\/\/(localhost|127(?:\.\d{1,3}){3}|\[::1\])(?::|\/|$)/i.test(url)
   if (mobile && loopback) return `„localhost“ bezeichnet hier dein Smartphone, nicht den Mac mit der Bridge. Auf 5G ist dein Heimserver außerdem nicht erreichbar. Für die veröffentlichte HTTPS-Seite brauchst du einen privaten, TLS-gesicherten Fernzugriff mit Token. Für einen lokalen Test müssen Smartphone und Mac im selben WLAN sein und die Vorschau über den Mac erreichbar sein.`
   if (page.startsWith('https:') && url.startsWith('http:') && !loopback) return `Die HTTPS-Seite kann eine unverschlüsselte HTTP-Verbindung zum Heimnetz blockieren. Für die veröffentlichte Seite nutze einen privaten, TLS-gesicherten Fernzugriff mit Token; gib Port 8787 nicht ungeschützt im Internet frei.`
-  return `Keine Verbindung zu ${url}. Läuft „./homerun start“? Steht ${page || 'diese Seite'} in „cors_origins“ der config.json? Im Browser die Nachfrage nach Zugriff aufs lokale Netzwerk erlauben.`
+  return `HomeRun-Bridge nicht erreichbar. Läuft „./homerun start“? Steht ${page || 'diese Seite'} in „cors_origins“ der config.json? Im Browser die Nachfrage nach Zugriff aufs lokale Netzwerk erlauben.`
 }
 
 /**
@@ -139,7 +149,7 @@ async function diagnose(url: string): Promise<string> {
     clearTimeout(t); reachable = true
   } catch { /* nicht erreichbar */ }
   if (reachable) {
-    return `Die Bridge unter ${url} läuft, lässt diese Seite aber nicht zu. Trage in der config.json unter „cors_origins“ exakt „${page}“ ein (mit/ohne www genau so) und starte „./homerun start“ neu. Abgelehnte Adressen stehen jetzt im Bridge-Terminal.`
+    return `Die Bridge läuft, lässt diese Seite aber nicht zu. Trage in der config.json unter „cors_origins“ exakt „${page}“ ein (mit/ohne www genau so) und starte „./homerun start“ neu. Abgelehnte Adressen stehen jetzt im Bridge-Terminal.`
   }
   return netHint(url)
 }
@@ -155,12 +165,17 @@ export class HomeRun {
   }
 
   async req<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
-    if (body !== undefined && ['omegaatelier.de','www.omegaatelier.de','omegaatelier.pages.dev'].includes(location.hostname) &&
-        ['http://localhost:8787','http://127.0.0.1:8787','http://[::1]:8787'].includes(new URL(this.cfg.url).origin)) {
+    if (body !== undefined && isHostedStudio()) {
+      if (!isMacBridge(this.cfg.url)) throw new HrError('Auf der Website ist nur die HomeRun-Bridge auf diesem Mac steuerbar.', 'auth', 403)
       const [{useAuthStore},{api}] = await Promise.all([import('@/store/useAuthStore'),import('@/components/twin/privateApi')])
       const owner = useAuthStore.getState().ownerId
       if (!owner) throw new HrError('Melde dich für die Steuerung mit dem Eigentümerkonto an.', 'auth', 403)
-      return (await api('bridge-command',owner,signal ?? new AbortController().signal,path,undefined,body)).json()
+      const response = await api('bridge-command',owner,signal ?? new AbortController().signal,path,undefined,body)
+      const data = await response.json().catch(() => null)
+      if (!data || data.ok === false || (['/api/command','/api/map/target-clean'].includes(path) && data.ok !== true)) {
+        throw new HrError('Die Bridge hat den Auftrag nicht bestätigt. Bitte prüfe den Gerätestatus.', 'http')
+      }
+      return data as T
     }
     let r: Response
     try {
@@ -170,6 +185,7 @@ export class HomeRun {
       })
     } catch (e) {
       if ((e as Error)?.name === 'AbortError') throw e
+      if ((e as Error)?.name === 'TimeoutError') throw new HrError('Die HomeRun-Bridge antwortet nicht rechtzeitig.', 'network')
       throw new HrError(await diagnose(this.cfg.url), 'network')
     }
     if (r.status === 401 || r.status === 403) throw new HrError('Das Backend verlangt ein Token (Datei „api_token“ neben der config.json).', 'auth', r.status)
@@ -183,24 +199,24 @@ export class HomeRun {
     return data as T
   }
 
-  state = () => this.req<HrState>('/api/state')
+  state = () => this.req<HrState>('/api/state', undefined, AbortSignal.timeout(12000))
   async caps(): Promise<HrCaps> {
     try {
       // The original server returns its HTML app for unknown GET routes.
-      return await this.req<HrCaps | null>('/api/capabilities') ?? {}
+      return await this.req<HrCaps | null>('/api/capabilities', undefined, AbortSignal.timeout(12000)) ?? {}
     } catch (e) {
       if (e instanceof HrError && e.status === 404) return {}
       throw e
     }
   }
-  map = (force = false) => this.req<HrVectorMap>('/api/map/vector' + (force ? '?force=1' : ''))
+  map = (force = false) => this.req<HrVectorMap>('/api/map/vector' + (force ? '?force=1' : ''), undefined, AbortSignal.timeout(40000))
   async cleanMapRooms(map: HrVectorMap, ids: number[], passes: number, confirmedFloor: boolean) {
     if (!ids.length || ids.length > 100 || new Set(ids).size !== ids.length ||
         !ids.every(id => Number.isInteger(id) && id >= 0 && id <= 255) ||
         !Number.isInteger(passes) || passes < 1 || passes > 5) throw new Error('Ungültige Raumauswahl oder Anzahl der Durchgänge.')
     const fresh = await this.map(true)
     if (!matchesSelection(map, fresh, ids)) {
-      throw new Error('Die Raumkarte hat sich geändert. Bitte die Karte neu laden und den Raum erneut wählen.')
+      throw new Error('Karte oder Raumnamen haben sich geändert. Bitte die Karte neu laden und die Räume erneut wählen.')
     }
     if (fresh.map_source === 'stored' && !confirmedFloor) {
       throw new Error('Bitte prüfen, ob Staubi auf der angezeigten Etage steht.')

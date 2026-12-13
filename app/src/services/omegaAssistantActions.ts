@@ -1,6 +1,5 @@
 import { HomeRun, loadConfig, supports } from '@/features/robomap/homerun'
 import { usePlanStore } from '@/store/usePlanStore'
-import { normalize } from '@/features/robomap/deviceActions'
 import { requiresRobotMap, routeUniversalIntent, type CleaningChain, type FloorplanMutation, type UniversalIntent } from './universalIntentRouter'
 
 /** Read-only planning. Never calls Gemini or a cloud model. */
@@ -37,7 +36,8 @@ export async function executeCleaningChain(chain: CleaningChain, confirmedFloor 
   try {
     const hr = new HomeRun(cfg)
     const [state, caps] = await Promise.all([hr.state(), hr.caps()])
-    if (!state.connected || state.online === false) throw new Error('Der Roboter ist nicht verbunden. Es wurde kein Auftrag gesendet.')
+    if (!state.connected || state.online === false || (state.source === 'cloud' && state.online !== true) ||
+        (state.last_update != null && Date.now()/1000 - state.last_update >= 60)) throw new Error('Der Roboter ist nicht verbunden. Es wurde kein Auftrag gesendet.')
     const step = chain.steps[0]
     if (step.kind === 'command') {
       if (!['start', 'pause', 'stop', 'home', 'locate'].includes(step.action) || !supports(caps, step.action)) {
@@ -45,6 +45,11 @@ export async function executeCleaningChain(chain: CleaningChain, confirmedFloor 
       }
       if (step.action === 'start' && !['idle', 'docked', 'charging', 'paused'].includes(state.state)) {
         throw new Error('Der Roboter ist nicht bereit für einen neuen Reinigungsauftrag.')
+      }
+      if ((step.action === 'pause' && state.state !== 'cleaning') ||
+          (step.action === 'stop' && !['cleaning', 'paused', 'returning'].includes(state.state)) ||
+          (step.action === 'home' && !['cleaning', 'paused', 'idle'].includes(state.state))) {
+        throw new Error('Der Gerätestatus hat sich geändert. Bitte prüfe den Auftrag erneut.')
       }
       await hr.command(step.action)
     } else {
@@ -56,14 +61,11 @@ export async function executeCleaningChain(chain: CleaningChain, confirmedFloor 
           new Set(step.roomIds).size !== step.roomIds.length || !step.roomIds.every(id => Number.isInteger(id) && id >= 0 && id <= 255)) {
         throw new Error('Ungültige Raumauswahl.')
       }
-      const current = await hr.map(true)
-      if (current.map_source !== step.map.map_source || current.floor_id !== step.map.floor_id ||
-          current.layout_revision !== step.map.layout_revision || current.map_id !== step.map.map_id ||
-          !step.roomIds.every((id, i) => current.rooms.some(r => r.id === id && normalize(r.name) === normalize(step.roomNames[i])))) {
+      if (!step.roomIds.every((id, i) => step.map.rooms.some(r => r.id === id && r.name === step.roomNames[i]))) {
         throw new Error('Karte oder Raumnamen haben sich geändert. Bitte den Auftrag neu planen.')
       }
-      // Existing client refreshes and checks revision/IDs once more before writing.
-      await hr.cleanMapRooms(current, step.roomIds, step.passes, confirmedFloor)
+      // cleanMapRooms fetches a fresh revision once and checks floor, source, IDs and exact names.
+      await hr.cleanMapRooms(step.map, step.roomIds, step.passes, confirmedFloor)
     }
     return state.source === 'sim' ? 'Auftrag an den Simulator übermittelt – kein reales Gerät gesteuert.' : 'Auftrag an die lokale Bridge übermittelt. Die tatsächliche Fahrt bitte am Gerät prüfen.'
   } finally { executing = false }
