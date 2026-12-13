@@ -2,7 +2,7 @@ import light from './houseLight.glsl?raw'
 
 // Project the house study back onto the two storeys, returns, plinth and field.
 // Each point is a pixel on the reference photograph plus distance along the
-// optical axis. Shared edges stay joined throughout the backwards dolly.
+// optical axis. Shared edges stay joined throughout the camera move.
 type Point = [number, number, number]
 function buildSet() {
   const vertices: number[] = []
@@ -34,10 +34,11 @@ out vec3 plate;
 flat out int surface;
 void main(){
   float d = point.z;
-  // Ease out of the tracking shot, coming to a stop on the source framing.
-  float dolly = pow(1.0-time, 2.2);
+  // Hold the original framing while the still gives way to the first
+  // exposure. Then track in past the field as the rooms illuminate.
+  float dolly = smoothstep(.04,1.,time);
   vec2 axis = vec2(850.,545.);
-  vec3 camera = vec3(108.,-12.,.19)*dolly;
+  vec3 camera = vec3(88.,-12.,.15)*dolly;
   vec2 xy = (point.xy-axis)*d-camera.xy;
   float w = d-camera.z;
   gl_Position = vec4((xy + axis*w)/vec2(750.,-422.) - vec2(w,-w), 0., w);

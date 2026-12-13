@@ -51,7 +51,14 @@ async function run(browser, width, height, reduced = false, blocked = false) {
       await page.locator('.oa-time').waitFor({state:'detached'})
       assert.ok(await page.locator('.oa-study img').isVisible())
       assert.equal(await canvas.getAttribute('data-painted'),null)
+      await page.waitForTimeout(1800)
       await shot('poster')
+      for (const w of [721,768,981,1024,1100]) {
+        await page.setViewportSize({width:w,height:1366})
+        const lamp = await page.locator('.oa-study-light').boundingBox()
+        const title = await page.locator('.oa-cover h1').boundingBox()
+        assert.ok(lamp.x > title.x+title.width, 'lamp clear of title on tall screens at '+w)
+      }
       assert.deepEqual(errors,[])
       return
     }
