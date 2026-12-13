@@ -320,7 +320,7 @@
 .rs-commands button:not(:disabled) svg { color:var(--rs-accent) }
 .rs-device .rs-commands button:disabled { opacity:.64 }
 .rs-device .rs-bottom p { font-size:12px }
-.rs-device .rs-bottom svg { vertical-align:middle }
+.rs-device .rs-bottom p svg { display:inline-block; vertical-align:middle }
 .rs-device .rs-notice { padding:8px 10px; background:#ffffff06; border-radius:12px }
 .rs-device .rs-notice[role=status] { color:#baddcb }
 .rs-confirm { max-height:90dvh; overflow:auto }
@@ -333,4 +333,10 @@
   .rs-rooms .rs-subhead button { min-height:26px }
   .rs-location span { flex-shrink:1; min-width:0 }
   .rs-location strong { flex-shrink:0; max-width:42% }
+}
+
+@media(max-width:700px) and (max-height:740px) {
+  .rs-layout { gap:6px; padding-top:6px }
+  .rs-device .rs-scroll { gap:6px; padding-block:9px }
+  .rs-device .rs-bottom { padding-block:7px; gap:5px }
 }

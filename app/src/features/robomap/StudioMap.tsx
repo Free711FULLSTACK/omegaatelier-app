@@ -27,6 +27,8 @@ interface Props {
 }
 
 const area = (m2: number) => Math.round(m2) + ' m²'
+const centred = [[0, 0]]
+const compactOffsets = [...centred, [-8, 0], [8, 0], [0, -6], [0, 6], [-10,-6], [10,-6], [-10,6], [10,6]]
 type Spot = { x: number; y: number; half: number }
 
 const Names = memo(function Names({ camera, sim, selection, done, px, zones, compact, station }: Pick<Props, 'sim' | 'selection'> & {
@@ -44,10 +46,14 @@ const Names = memo(function Names({ camera, sim, selection, done, px, zones, com
     const place = (size: string) => {
       const half = (name.length * 7.1 + size.length * 5.6 + (size ? 30 : 22) + lead) / 2
       const limit = Math.max(0, camera.width/2 - (half+4)*px)
-      for (const point of anchors[room.idx]) {
-        const { x: anchor, y } = camera.at(point, 10)
-        const x = Math.min(limit, Math.max(-limit, anchor))
-        if (free(x, y, half)) return { x, y, half, size }
+      // Only after trying every centred position may a compact tag shift
+      // slightly. Its original room point stays inside the label.
+      for (const [dx, dy] of compact ? compactOffsets : centred) {
+        for (const point of anchors[room.idx]) {
+          const anchor = camera.at(point, 10)
+          const x = Math.min(limit, Math.max(-limit, anchor.x + dx * px)), y = anchor.y + dy * px
+          if (free(x, y, half)) return { x, y, half, size }
+        }
       }
     }
     const spot = (!compact && place(area(room.area))) || place('')

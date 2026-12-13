@@ -188,8 +188,8 @@ async function zoomTest(page, mobile) {
     }
     await shot(page, `live-${variant}${viewport.width < 500 ? '-mobile' : ''}`)
   })
-if (snapshot) for (const width of [1440, 390]) await scenario('snapshot', async () => {
-  const page = await open({ width, height: width === 390 ? 844 : 900 }, 'snapshot')
+if (snapshot) for (const width of [1440, 390, 320]) await scenario('snapshot', async () => {
+  const page = await open({ width, height: width === 320 ? 680 : width === 390 ? 844 : 900 }, 'snapshot')
   await page.goto(app.origin + '/saugroboter?plan=bungalow')
   await page.getByRole('button', { name: 'Philips verbinden', exact: true }).click()
   const setup = page.getByRole('dialog', { name: 'Roboter verbinden' })
@@ -217,6 +217,22 @@ if (snapshot) for (const width of [1440, 390]) await scenario('snapshot', async 
     assert.ok(offset < 1, 'station marker points to the measured docked position')
   }
   await shot(page, 'snapshot-' + width)
+  // Use real touch coordinates rather than the SVG button's accessibility name.
+  // Especially on narrow screens a label may extend beyond its room polygon.
+  if (await page.getByRole('button', { name:'Raumauftrag prüfen' }).count()) {
+    for (const i of tags.keys()) {
+      const label = page.locator('.rs-tag').nth(i)
+      const tag = await label.boundingBox()
+      const x = tag.x + tag.width/2, y = tag.y + tag.height/2
+      const id = await label.getAttribute('data-room')
+      if (width < 500) await page.touchscreen.tap(x,y)
+      else await page.mouse.click(x,y)
+      assert.equal(await page.locator('.rs-tag[data-chosen=true]').getAttribute('data-room'), id)
+      assert.equal(await page.locator('.rs-rooms button[aria-pressed=true]').count(),1)
+      if (i === 0) await shot(page, 'snapshot-selected-' + width)
+      await page.getByRole('button', {name:'Auswahl löschen'}).click()
+    }
+  }
   await page.getByRole('button', { name: '2D', exact:true }).click()
   await page.waitForTimeout(820)
   await shot(page, 'snapshot-flat-' + width)
