@@ -11,7 +11,7 @@
  * Bilder: _claude/tools/plan-wk.cjs (Draufsicht, Schrägansicht, Rundgang) gegen
  * den Dev-Server. Herkunft und Maßstab: app/docs/ASSET-HERKUNFT.md.
  */
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import {
   ArrowRight, Blinds, Box, Footprints, Layers, Lightbulb, Map as MapIcon, Minus, Moon, Pause, Play,
@@ -132,6 +132,7 @@ export function PlanShowcase() {
   const reduced = useWide('(prefers-reduced-motion: reduce)')
   const imgW = narrow ? 1280 : 1920
   const [tab, setTab] = useState<'planen' | 'rundgang'>('planen')
+  const [departure, setDeparture] = useState<DOMRect | null>(null)
   const [view, setView] = useState<'2d' | '3d'>('2d')
   const [zeit, setZeit] = useState<Zeit>('tag')
   const [sel, setSel] = useState(() => rooms.find((r) => r.name.startsWith('Wohnen'))?.id ?? rooms[0].id)
@@ -171,6 +172,13 @@ export function PlanShowcase() {
   const anyLit = rooms.some((r) => light[r.id])
   const onKey = (id: string) => (e: KeyboardEvent) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSel(id) } }
   const iso = zeit === 'abend' || zeit === 'nacht' ? 'iso-abend-an' : 'iso-tag-aus'
+  function chooseTab(next: typeof tab) {
+    if (next === tab) return
+    // Measure the furnished floor, excluding the surrounding dimension lines.
+    const plan = view === '2d' && zoom === 1 && !reduced && root.current?.querySelector('.ps-paper')
+    setDeparture(plan ? plan.getBoundingClientRect() : null)
+    setTab(next)
+  }
 
   return (
     <section ref={root} className="ps" id="vorfuehrung" aria-labelledby="ps-title">
@@ -185,15 +193,23 @@ export function PlanShowcase() {
       <div className="ps-app" data-tab={tab}>
         <header className="ps-bar">
           <span className="ps-brand" aria-hidden="true">Ω <b>OmegaAtelier</b></span>
-          <div className="ps-tabs" role="tablist" aria-label="Ansicht der Vorführung">
-            <button role="tab" aria-selected={tab === 'planen'} onClick={() => setTab('planen')}><Layers size={15} /> Planen</button>
-            <button role="tab" aria-selected={tab === 'rundgang'} onClick={() => setTab('rundgang')}><Footprints size={15} /> Rundgang</button>
+          <div className="ps-tabs" role="tablist" aria-label="Ansicht der Vorführung" onKeyDown={e => {
+            if (e.altKey || e.ctrlKey || e.metaKey) return
+            const next = e.key === 'Home' ? 'planen' : e.key === 'End' ? 'rundgang'
+              : e.key === 'ArrowLeft' || e.key === 'ArrowRight' ? (tab === 'planen' ? 'rundgang' : 'planen') : null
+            if (!next) return
+            e.preventDefault()
+            chooseTab(next)
+            e.currentTarget.querySelector<HTMLButtonElement>('#ps-tab-' + next)?.focus()
+          }}>
+            <button id="ps-tab-planen" role="tab" aria-controls="ps-panel" aria-selected={tab === 'planen'} tabIndex={tab === 'planen' ? 0 : -1} onClick={() => chooseTab('planen')}><Layers size={15} /> Planen</button>
+            <button id="ps-tab-rundgang" role="tab" aria-controls="ps-panel" aria-selected={tab === 'rundgang'} tabIndex={tab === 'rundgang' ? 0 : -1} onClick={() => chooseTab('rundgang')}><Footprints size={15} /> Rundgang</button>
           </div>
           <span className="ps-saved"><i aria-hidden="true" /> {model.title}</span>
         </header>
 
         {tab === 'planen' ? (
-          <div className="ps-work">
+          <div className="ps-work" id="ps-panel" role="tabpanel" aria-labelledby="ps-tab-planen">
             <aside className="ps-rooms" aria-label="Räume">
               <p className="ps-cap">Räume <span>{de(model.total)} m²</span></p>
               <ul>
@@ -320,7 +336,7 @@ export function PlanShowcase() {
             </aside>
           </div>
         ) : (
-          <Rundgang reduced={reduced} narrow={narrow} />
+          <Rundgang reduced={reduced} narrow={narrow} departure={departure} floor={planImg(zeit, allLit, imgW)} />
         )}
       </div>
       <p className="ps-fine">
@@ -367,83 +383,162 @@ function Switch({ icon, label, on, onToggle }: { icon: ReactNode; label: string;
   )
 }
 
-/** Rundgang: Film aus der Ich-Perspektive, der Standpunkt läuft live auf dem Grundriss mit. */
-function Rundgang({ reduced, narrow }: { reduced: boolean; narrow: boolean }) {
+const route = WALK.pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`)
+const clock = (frame: number) => '0:' + String(Math.floor(frame / WALK.fps)).padStart(2, '0')
+
+/** The floor beneath the planning tools becomes the locator in the film. */
+function Rundgang({ reduced, narrow, departure, floor }: {
+  reduced: boolean; narrow: boolean; departure: DOMRect | null; floor: string
+}) {
   const video = useRef<HTMLVideoElement>(null)
+  const mini = useRef<SVGSVGElement>(null)
   const dot = useRef<SVGGElement>(null)
   const done = useRef<SVGPolylineElement>(null)
+  const progress = useRef<HTMLSpanElement>(null)
   const [playing, setPlaying] = useState(false)
+  const [painted, setPainted] = useState(false)
+  const [failed, setFailed] = useState(false)
   const [chapter, setChapter] = useState(0)
-  const chapterRef = useRef(0)
-  const size = narrow ? 960 : 1280
-  const pathPts = useMemo(() => WALK.pts.map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`), [])
-  // Nur das Hausrechteck der Draufsicht als Minikarte zeigen
-  const box = { x: X(-30), y: Y(-30), w: X(WALK.W + 30) - X(-30), h: Y(WALK.H + 30) - Y(-30) }
+  const auto = useRef(!reduced)
+  const visible = useRef(false)
+  // Keep the selected source stable across rotation, including mid-shot.
+  const [size] = useState(() => narrow ? 960 : 1280)
+  const poster = `${DIR}walk-poster-${size}.jpg`
+
+  useLayoutEffect(() => {
+    const card = mini.current
+    if (!card || reduced || !departure || !card.animate) return
+    const to = card.getBoundingClientRect()
+    if (!to.width || !departure.width) return
+    const x = departure.left - to.left, y = departure.top - to.top
+    const motion = card.animate([
+      { transform: `translate(${x}px, ${y}px) scale(${departure.width / to.width})` },
+      { transform: 'translate(0, 0) scale(1)' },
+    ], { duration: 840, easing: 'cubic-bezier(.65,0,.2,1)' })
+    return () => motion.cancel()
+  }, [departure, reduced])
 
   useEffect(() => {
     const v = video.current
     if (!v) return
-    if (reduced) { v.pause(); return }
-    v.play().then(() => setPlaying(true)).catch(() => setPlaying(false))
-  }, [reduced])
-  useEffect(() => {
-    let raf = 0
-    const tick = () => {
-      const v = video.current
-      if (v && dot.current) {
-        const fi = Math.max(0, Math.min(WALK.n - 1, Math.floor(v.currentTime * WALK.fps)))
-        const k = Math.min(WALK.pts.length - 1, Math.floor(fi / WALK.step))
-        const [x, y, yaw] = WALK.pts[k]
-        dot.current.setAttribute('transform', `translate(${X(x).toFixed(1)} ${Y(y).toFixed(1)}) rotate(${(-yaw * 180 / Math.PI).toFixed(1)})`)
-        if (done.current) done.current.setAttribute('points', pathPts.slice(0, k + 1).join(' '))
-        const ch = WALK.chapters.reduce((c, item, i) => (fi >= item.frame ? i : c), 0)
-        if (ch !== chapterRef.current) { chapterRef.current = ch; setChapter(ch) }
-      }
-      raf = requestAnimationFrame(tick)
+    // First entrance is requested by choosing the tab. Leaving it is a pause,
+    // never an instruction to play again on return.
+    if (reduced) { auto.current = false; v.pause() }
+    const enter = (inView: boolean) => {
+      visible.current = inView
+      if (!inView || document.hidden) { v.pause(); return }
+      if (!auto.current) return
+      auto.current = false
+      void v.play().catch(() => setPlaying(false))
     }
-    raf = requestAnimationFrame(tick)
-    return () => cancelAnimationFrame(raf)
-  }, [pathPts])
+    const hide = () => { if (document.hidden) v.pause() }
+    document.addEventListener('visibilitychange', hide)
+    const io = typeof IntersectionObserver !== 'undefined'
+      ? new IntersectionObserver(([entry]) => enter(entry.isIntersecting)) : null
+    if (io) io.observe(v)
+    else enter(true)
+    return () => {
+      document.removeEventListener('visibilitychange', hide)
+      io?.disconnect()
+      v.pause()
+    }
+  }, [reduced])
+
+  useEffect(() => {
+    const v = video.current
+    if (!v) return
+    let frameId: number | undefined
+    let last = -1, active = 0
+    const sync = (time: number) => {
+      const frame = Math.min(WALK.n - 1, Math.max(0, Math.floor(time * WALK.fps + .001)))
+      const k = Math.min(WALK.pts.length - 1, Math.floor(frame / WALK.step))
+      if (progress.current) progress.current.style.transform = `scaleX(${frame / (WALK.n - 1)})`
+      const next = WALK.chapters.reduce((c, item, i) => frame >= item.frame ? i : c, 0)
+      if (next !== active) { active = next; setChapter(next) }
+      if (last === k) return
+      last = k
+      const [x, y, yaw] = WALK.pts[k]
+      dot.current?.setAttribute('transform', `translate(${X(x)} ${Y(y)}) rotate(${-yaw * 180 / Math.PI})`)
+      done.current?.setAttribute('points', route.slice(0, k + 1).join(' '))
+    }
+    const update = () => sync(v.currentTime)
+    const queue = () => {
+      if (v.paused || document.hidden || !visible.current || frameId !== undefined) return
+      frameId = v.requestVideoFrameCallback((_, { mediaTime }) => {
+        frameId = undefined
+        sync(mediaTime)
+        queue()
+      })
+    }
+    const stop = () => {
+      if (frameId !== undefined) v.cancelVideoFrameCallback(frameId)
+      frameId = undefined
+    }
+    // Older engines supply timeupdate. Neither path needs an idle animation loop.
+    if (typeof v.requestVideoFrameCallback === 'function') {
+      v.addEventListener('playing', queue)
+      v.addEventListener('pause', stop)
+    } else v.addEventListener('timeupdate', update)
+    v.addEventListener('seeked', update)
+    update()
+    return () => {
+      stop()
+      v.removeEventListener('playing', queue)
+      v.removeEventListener('pause', stop)
+      v.removeEventListener('timeupdate', update)
+      v.removeEventListener('seeked', update)
+    }
+  }, [])
+
   const seek = (frame: number) => {
     const v = video.current
     if (!v) return
-    v.currentTime = frame / WALK.fps + 0.01
-    if (v.paused && !reduced) v.play().then(() => setPlaying(true)).catch(() => undefined)
+    auto.current = false
+    v.currentTime = frame / WALK.fps + .01
   }
   const toggle = () => {
     const v = video.current
     if (!v) return
-    if (v.paused) v.play().then(() => setPlaying(true)).catch(() => undefined)
-    else { v.pause(); setPlaying(false) }
+    auto.current = false
+    if (v.paused) void v.play().catch(() => setPlaying(false))
+    else v.pause()
   }
   return (
-    <div className="ps-walk">
-      <div className="ps-film">
-        <video ref={video} muted playsInline loop preload="metadata" poster={`${DIR}walk-poster-${size}.jpg`}
-          onPlay={() => setPlaying(true)} onPause={() => setPlaying(false)} aria-label="Rundgang durch den Bungalow in der Ich-Perspektive">
+    <div className="ps-walk" id="ps-panel" role="tabpanel" aria-labelledby="ps-tab-rundgang">
+      <div className="ps-film" style={{ backgroundImage: `url(${poster})` }}>
+        <video ref={video} muted playsInline loop preload="metadata" poster={poster} data-painted={painted && !failed}
+          onPlaying={() => { setPlaying(true); setPainted(true) }} onPause={() => setPlaying(false)}
+          onSeeked={() => setPainted(true)} onError={e => { if (e.target === e.currentTarget) setFailed(true) }}
+          aria-label="Rundgang durch den Bungalow in der Ich-Perspektive">
           <source src={`${DIR}walk-${size}.webm`} type="video/webm" />
-          <source src={`${DIR}walk-${size}.mp4`} type="video/mp4" />
+          <source src={`${DIR}walk-${size}.mp4`} type="video/mp4" onError={() => setFailed(true)} />
         </video>
-        <button className="ps-play" onClick={toggle} aria-label={playing ? 'Rundgang anhalten' : 'Rundgang abspielen'}>
-          {playing ? <Pause size={18} /> : <Play size={18} />}
-        </button>
-        <p className="ps-film-cap">Ich-Perspektive auf 1,60 m · die Tageszeit läuft mit: Mittag → Abend</p>
-        <svg className="ps-mini" viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} role="img" aria-label="Standpunkt im Grundriss">
-          <image href={planImg('tag', false, 1280)} x={PAD} y={PAD} width={MAP.w} height={MAP.h} preserveAspectRatio="none" />
-          <polyline points={pathPts.join(' ')} className="ps-route" />
+        {failed ? <p className="ps-film-error" role="status">Rundgang derzeit nicht verfügbar.</p> : <>
+          <button className="ps-play" onClick={toggle} aria-label={playing ? 'Rundgang anhalten' : 'Rundgang abspielen'}>
+            {playing ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
+          </button>
+          <p className="ps-film-cap" key={chapter}>{WALK.chapters[chapter].label}</p>
+          <div className="ps-timeline" aria-hidden="true"><span ref={progress} /></div>
+        </>}
+        <svg ref={mini} className="ps-mini" viewBox={`${PAD} ${PAD} ${MAP.w} ${MAP.h}`} role="img" aria-label="Standpunkt im Grundriss">
+          <image href={floor} x={PAD} y={PAD} width={MAP.w} height={MAP.h} preserveAspectRatio="none" />
+          <polyline points={route.join(' ')} className="ps-route" />
           <polyline ref={done} points="" className="ps-route is-done" />
           <g ref={dot} className="ps-me">
             <path d="M 0 0 L -150 250 A 292 292 0 0 0 150 250 Z" className="cone" />
-            <circle r="26" />
+            <circle r="35" />
           </g>
         </svg>
       </div>
       <div className="ps-chapters" role="group" aria-label="Kapitel des Rundgangs">
+        <p className="ps-film-label">Rundgang <span>{clock(WALK.n)}</span></p>
         {WALK.chapters.map((c, i) => (
-          <button key={c.label} aria-pressed={chapter === i} onClick={() => seek(c.frame)}>
-            <span>{String(i + 1).padStart(2, '0')}</span>{c.label}
+          <button key={c.label} disabled={failed} aria-pressed={chapter === i} onClick={() => seek(c.frame)}>
+            <span aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>{c.label}
+            <small aria-hidden="true">{clock(c.frame)}</small>
           </button>
         ))}
+        <p className="ps-film-note">Auf Augenhöhe durch den Bungalow, vom Mittag bis in den Abend.</p>
         <Link className="ps-cta is-inline" to="/app?vorlage=house-bungalow&ansicht=3d">Selbst hindurchgehen <ArrowRight size={16} /></Link>
       </div>
     </div>
