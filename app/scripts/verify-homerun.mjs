@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { createServer } from 'vite'
 
 const root = fileURLToPath(new URL('../', import.meta.url))
-const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, hmr: false }, appType: 'custom' })
+const vite = await createServer({ root, configFile: false, server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom' })
 const originalFetch = globalThis.fetch
 const map = {
   ok: true, map_source: 'realtime', layout_revision: 'A', floor: 'EG', floor_id: 1, map_id: 'home',

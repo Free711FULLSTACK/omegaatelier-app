@@ -118,7 +118,7 @@ export const Floor = memo(function Floor({ sim, map, camera, selection, choose }
             <path d={r.d} fill="url(#rs-light)" stroke="#fff7de" strokeOpacity=".8" strokeWidth="2" strokeLinejoin="round" />
             {any && !picked && <path d={r.d} fill="#151815" opacity=".5"/>}
             {picked && <>
-              <clipPath id={'rs-clip-' + r.id}><path d={r.d}/></clipPath>
+              <clipPath id={'rs-clip-' + r.id}><path d={r.d} clipRule="evenodd"/></clipPath>
               <path d={r.d} fill="#f6c76c" opacity=".26"/>
               <path d={r.d} clipPath={`url(#rs-clip-${r.id})`} fill="none" stroke="#f3c46a" strokeWidth="44" opacity=".34"/>
               <path d={r.d} clipPath={`url(#rs-clip-${r.id})`} fill="none" stroke="#ffe2a2" strokeWidth="11"/>
@@ -126,7 +126,7 @@ export const Floor = memo(function Floor({ sim, map, camera, selection, choose }
           </g>
         </g>
       })}
-      <path d={base} fill="url(#rs-sun)" pointerEvents="none"/>
+      <path d={base} fillRule="evenodd" fill="url(#rs-sun)" pointerEvents="none"/>
       <g pointerEvents="none">
         {sim.carpets.map(item => <path key={item.id} d={outline(item.corners)} fill="url(#rs-weave)" stroke="#f8efdf" strokeWidth="6" opacity=".87"/>)}
         {areas.map((z, i) => <path key={i} d={outline(z.poly)} fill={z.kind === 'nomop' ? 'url(#rs-dry)' : 'url(#rs-restricted)'}
@@ -187,7 +187,7 @@ export const Structure = memo(function Structure({ sim, chunks, camera, dock, ch
     const s = wallShape(w, camera)
     items.push({ depth: s.depth, node: <g key={'w' + i}>
       {s.faces.map((f, j) => <path key={j} d={f.d} fill={s.win ? 'url(#rs-pane)' : f.light ? '#cfc3b3' : '#8c8277'} stroke={s.win ? undefined : f.light ? '#cfc3b3' : '#8c8277'} strokeWidth=".6"/>)}
-      <path d={s.top} fill={s.win ? '#b9d8d4' : 'url(#rs-porcelain)'} stroke={s.win ? '#ddf3ef' : '#fff9ee'} strokeWidth="1.4" strokeLinejoin="round"/>
+      <path d={s.top} fill={w.low ? '#bcb09d' : s.win ? '#b9d8d4' : sim.live ? '#f5eee2' : 'url(#rs-porcelain)'} stroke={w.low ? '#dfd4c0' : s.win ? '#ddf3ef' : '#fff9ee'} strokeWidth={sim.live ? .6 : 1.4} strokeLinejoin="round"/>
       {s.frame && <path d={s.frame} stroke="#fff8eb" strokeWidth="3"/>}
     </g> })
   }

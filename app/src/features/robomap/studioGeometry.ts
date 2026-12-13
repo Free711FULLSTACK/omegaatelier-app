@@ -50,7 +50,7 @@ export const WALL = { back: 68, inner: 38, front: 18, window: .72 }
 export interface WallChunk {
   a: V2; b: V2; t: number; win: boolean; first: boolean; last: boolean
   /** Normal of side A and whether a room lies on side A / side B. */
-  n: V2; roomA: boolean; roomB: boolean; mullion: boolean
+  n: V2; roomA: boolean; roomB: boolean; mullion: boolean; low?: boolean
 }
 
 /** Split walls into short chunks so they can be depth-sorted with furniture. Static per map. */
@@ -81,6 +81,7 @@ export function wallChunks(walls: MapWallPiece[], rooms: Pick<MapRoom, 'poly'>[]
 const smooth = (e0: number, e1: number, x: number) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t) }
 /** Height of a chunk for this camera. Blends smoothly while the camera turns. */
 export function chunkHeight(w: WallChunk, camera: Camera) {
+  if (w.low) return 9
   const behind = (room: boolean, front: boolean) => !room ? WALL.back : front ? WALL.inner : WALL.front
   const aFront = smooth(-.3, .3, w.n.x * camera.toward.x + w.n.y * camera.toward.y)
   const h = behind(w.roomB, w.roomA) * aFront + behind(w.roomA, w.roomB) * (1 - aFront)

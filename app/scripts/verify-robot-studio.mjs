@@ -9,13 +9,14 @@ import { createServer } from 'vite'
 const root = fileURLToPath(new URL('../', import.meta.url))
 const vite = await createServer({
   root, configFile: false, appType: 'custom', esbuild: { jsx: 'automatic' },
-  resolve: { alias: { '@': resolve(root, 'src') } }, server: { middlewareMode: true, hmr: false },
+  resolve: { alias: { '@': resolve(root, 'src') } }, server: { middlewareMode: true, hmr: false, ws: false },
 })
 try {
   const load = name => vite.ssrLoadModule('/src/features/robomap/' + name)
   const { TEMPLATES } = await vite.ssrLoadModule('/src/data/templates.ts')
   const { buildRoboSim, buildLiveSim, newState, sampleSim } = await load('model.ts')
   const { cameraFor, wallChunks, wallShape, chunkHeight, WALL, demoTrail, demoRuns, deviceTrail, previewPlan, devicePosition } = await load('studioGeometry.ts')
+  const { scanChunks, labelAnchors } = await load('studioScan.ts')
   const { toLiveInput } = await load('homerun.ts')
   const { StudioMap } = await load('StudioMap.tsx')
   const { LiveStudio } = await load('RobotStudio.tsx')
@@ -81,6 +82,16 @@ try {
   assert.equal(devicePosition(map, true, 110000), null)
   assert.equal(devicePosition({ ...map, route_info:{live:false} }, false, 110000), null)
   const live = buildLiveSim(toLiveInput(map))
+  const scan = { resolution_cm:5, walls: [
+    ...Array.from({ length:20 }, (_,y) => [7,y]), [8,6], [9,6], [7,24], [7,25], [7,25],
+  ] }
+  const returns = scanChunks(scan, live.rooms)
+  assert.deepEqual(returns, scanChunks({ ...scan, walls: [...scan.walls].reverse() }, live.rooms))
+  assert.equal(returns.reduce((sum,c) => sum + Math.hypot(c.a.x-c.b.x,c.a.y-c.b.y), 0), 24*5)
+  assert.equal(returns.filter(c => !c.low).length, 2, 'vertical wall not split at isolated hits')
+  assert.ok(returns.filter(c => c.low).every(c => chunkHeight(c, cameraFor(live.grid,0,false)) < WALL.front))
+  assert.ok(returns.every(c => c.a.y >= 120 || c.b.y <= 100), 'scan gaps retained')
+  assert.ok(labelAnchors(live)[0].every(p => p.x < 200 || p.x >= 250 || p.y < 200 || p.y >= 250), 'anchors avoid room holes')
   const props = { sim: live, map, now:110000, cached:false, caps:{profile:'cloud',features:['room_target']},
     state:{state:'idle', battery:87, connected:true, source:'cloud', online:true}, robotUrl:'http://localhost:8787' }
   const view = p => renderToStaticMarkup(createElement(LiveStudio, { ...props, ...p }))
