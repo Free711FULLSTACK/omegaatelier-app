@@ -1,6 +1,6 @@
 # Übergabe Runde 17 → Runde 18
 
-Stand 13.12.2026 · Branch `main` · geprüfter Code `3b8453b` · **nicht deployt**.
+Stand 13.12.2026 · Branch `main` · geprüfter Code `8555707` · **nicht deployt**.
 Die Produktion vom 07.12. ist laut letzter Übergabe unverändert. Direct Upload bleibt Nicos Entscheidung
 im Chat mit Claude. Der gesonderte Deployment-Ordner ist unverändert. Die private
 Mac-Vorschau verwendet das neu gebaute `app/dist`. Die Anleitung und die
@@ -8,8 +8,11 @@ Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
 
 ## Was live ginge
 
-- **Besucher** könnten auf der Startseite Licht und Fassade direkt am Haus
-  entdecken und zwischen Bild, Zeichnung und Film wischen. „Mein Atelier“ zeigt
+- **Besucher** erleben beim Öffnen der Startseite eine kurze Fahrt auf das Haus zu.
+  Die Sonne geht unter, in den Zimmern geht das Licht an. Der Einstieg lässt sich
+  anhalten, über einen Zeitregler steuern und wiederholen. Wer weniger Bewegung
+  eingestellt hat, sieht zuerst das Standbild. Licht und Fassade sind direkt am
+  Haus verlinkt. Beim Rundgang zeigt der Grundriss den Standort. „Mein Atelier“ zeigt
   den letzten Grundriss und führt direkt zur Roboterkarte. Auf `/start` kann man
   die eingerichtete Demo in 2D oder 3D öffnen oder mit einem leeren Plan beginnen.
   Dazu kämen alle noch ausstehenden Änderungen aus Runde 15–16b, u. a. der
@@ -26,6 +29,41 @@ Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
   erreichbar sein. Auf einem Smartphone ist localhost das Telefon. Raumaufträge
   setzen das Cloud-Profil mit `room_target` und einer passenden Karte voraus.
   Das aktive Geräteprofil und die Produktionskette sind noch ungeprüft.
+
+## Nachtrag zu Runde 17 · Filmische Landingpage
+
+- Das „Haus am Feld“ wechselt im Titelbild in 8,8 Sekunden von 18 bis 21 Uhr.
+  Die Kamera fährt vom ursprünglichen Bild aus nach vorn. Die Sonne verschwindet
+  hinter dem Dach, Räume und Fassadenbeleuchtung gehen zeitversetzt an. Die
+  Lichtstimmung ist für die Startseite inszeniert. Die Uhr zeigt die Zeit der Szene.
+  Mit dem Zeitregler lässt sich die Szene anhalten, zurücksetzen oder abspielen.
+- `2dd87f5` · Die Kamera projiziert die vorhandene Hausansicht auf ein
+  vereinfachtes Modell aus Geschossen, Seitenwänden, Sockel und Feld. Eine
+  separate WebGL2-Komponente zeichnet die Beleuchtung. Bei einem Bildwechsel
+  muss die Projektion in `houseCamera.ts` und `houseLight.glsl` angepasst werden.
+  Das kleine Modul lädt bei sichtbarer Szene. Mit reduzierter Bewegung oder
+  Datensparmodus startet es erst nach Klick. Ohne WebGL oder bei Verlust des
+  Grafikkontexts bleibt das ursprüngliche Hausbild mit bedienbaren Links erhalten.
+- `daecedc`, `7f2dffb` · Beim Rundgang wird die Draufsicht zur Minikarte.
+  Kapitel, Standort und Fortschritt folgen dem Videobild. Die Kamera und
+  beide Filme pausieren beim Verlassen des Sichtbereichs. Tageszeiten und
+  Fassaden sind per Pfeiltasten wählbar. Der automatische Lichtwechsel ist
+  abschaltbar. Intro und Filme sind stumm.
+- `458abd6` · Neue Browserprüfung aus `app/` mit
+  `node scripts/verify-landing-motion.mjs http://127.0.0.1:5216 /tmp/oa-film/check`.
+  Sie prüft sichtbare WebGL-Bilder, Zeitregler, Wiederholung, reduzierte
+  Bewegung, Rundgang, Kapitelwahl, Tageszeit, Fassade und Ausfall der Grafik.
+- `8555707` · Die erste Kameraposition stimmt mit dem Standbild überein.
+  Auf hochkant gehaltenen Tablets sitzt der Lichtpunkt neben dem Titel.
+  22 Fenstergrößen von 320 bis 2560 px geprüft. Im isolierten Chrome-Lauf mit
+  je 120 Bildabständen bei 1440, 390 und 320 px lag der Median bei 16,7 ms,
+  das 95. Perzentil bei 16,7 bis 16,8 ms. Keine Konsolen- oder GL-Fehler.
+  Bei 810 px zusätzlich ohne WebGL geprüft. Das sind lokale Messungen mit
+  simulierten Mobilgrößen. Sie erlauben keine Aussage über die Leistung auf iOS.
+- Lokale Vorschauen aus dem Produktionsbuild unter
+  `/tmp/oa-film/OmegaAtelier-Desktop.mp4` und `/tmp/oa-film/OmegaAtelier-Mobil.mp4`.
+  Die Videos zeigen nur den Einstieg und gehören nicht zum ausgelieferten Paket.
+  Für die nächste Runde bleiben echte iOS-/Safari- und VoiceOver-Tests offen.
 
 ## Runde 17 im Repo
 
@@ -70,7 +108,7 @@ Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
   `npm run verify:atelier`, `npm run verify:smart-home`, `npm run verify:site` und
   `npm run build` sind grün. Die isolierten SSR-Tests verwenden keine
   Supabase-Anmeldung. Der Hinweis auf fehlende Werte betrifft nur diese Tests.
-- Im Produktionsbundle ist die lokale Anmeldekonfiguration enthalten. 499
+- Im Produktionsbundle ist die lokale Anmeldekonfiguration enthalten. 501
   Dateien in `dist`. Alle 7 Modelle, 32 Texturen und beide Filmformate samt
   Titelbild stimmen bytegenau mit `public` überein. Ausgeschlossene Stadtmodelle
   bleiben draußen. In einer lokalen Vorschau des Builds mit blockiertem externem
@@ -99,8 +137,8 @@ Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
   Rückkehr zu 2D geprüft. Keine schwarzen Messbilder, keine GL-Fehler. Im
   Lageplan 17 ms Median und p95 auf Desktop und bei 390 px. Die vier Wohnmodi,
   Dimmen und Etagenwechsel sind in vier Fenstergrößen geprüft. Im letzten
-  Lauf der Roboterdemo lagen die Bildabstände bei 16,7 ms (Median und p95,
-  120 Bilder je Ansicht bei 1440 und 390 px). Diese Messung gilt für die
+  Lauf der Roboterdemo lagen die Bildabstände bei 16,7 ms im Median und
+  16,8 ms bei p95 (120 Bilder je Ansicht bei 1440 und 390 px). Diese Messung gilt für die
   lokale Simulation. Start und Entwürfe bei 1440, 390 und 320 px grün.
   Einzelne frühe Chrome-Läufe wurden unterbrochen, die Wiederholungen und
   der abschließende Durchlauf waren erfolgreich.
