@@ -1,0 +1,68 @@
+/* Shared by the app shell, the editor and the independent robot studio. */
+:root {
+  --ui-face:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",sans-serif;
+  --ui-ease:cubic-bezier(.2,.76,.18,1);
+  --ui-lift:0 2px 3px #18312a06,0 8px 26px #18312a09;
+  --ui-edge:inset 0 1px 0 #ffffffcf;
+  --ui-pane:#ffffffdf;
+}
+:root.dark {
+  --ui-lift:0 3px 4px #0001,0 9px 24px #0002;
+  --ui-edge:inset 0 1px 0 #ffffff14;
+  --ui-pane:#202422ec;
+}
+/* Let the sliding layer pass behind every label, even during a press. */
+.ui-selection { isolation:isolate }
+.ui-selection > :is(a,button) { position:relative }
+.ui-selection > :is([aria-current="page"],[aria-pressed="true"])::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:0;
+  background:var(--selection-color);
+  box-shadow:var(--selection-edge,var(--ui-edge));
+  border-radius:inherit;
+  transform-origin:0 0;
+}
+@keyframes ui-select { from { transform:var(--selection-origin) } }
+@keyframes ui-appear { from { opacity:.55; translate:0 10px } }
+@keyframes ui-sheet { from { opacity:.35; translate:0 22px; scale:.97 } }
+@keyframes ui-icon { from {scale:.8} 55% {scale:1.12} }
+@keyframes ui-pop { from { opacity:.62; scale:.96 } }
+@keyframes ui-fade { from {opacity:0} }
+@media (prefers-reduced-motion:no-preference) {
+  .ui-selection > [data-gliding]::before { animation:ui-select .41s var(--spring-panel) }
+  .ui-selection > [data-gliding] > svg:first-child { animation:ui-icon .34s var(--ui-ease) }
+  :where(.oa-app,.omega-start,.at-editor,.rs-studio,.omega-side-bubble) :where(button,a,[role=button]) {
+    transition:scale var(--spring-pop-ms) var(--spring-pop), color .17s, background-color .17s, border-color .17s, box-shadow .22s;
+  }
+  :where(.oa-app,.omega-start,.at-editor,.rs-studio,.omega-side-bubble) :is(button:enabled,a[href]):active:not([draggable=true],.ui-selection>*) {
+    scale:.964;
+    transition-duration:75ms;
+  }
+  :is(.oa-app,.at-editor) .at-scrim { animation:ui-fade .2s ease-out }
+  :is(.oa-app,.at-editor) .at-dialog:not(.membership),.start-film-dialog[open],
+  .omega-side-bubble .omega-side-bubble__panel { animation:ui-sheet .4s var(--spring-panel); transform-origin:50% 85% }
+  :is(.at-links,.at-create-grid,.at-room,.at-quick,.start-choices,.sh-links) .lucide-arrow-up-right {
+    transition:translate .34s var(--spring-pop);
+  }
+  :is(.at-quick,.at-create-grid,.start-choices,.sh-links)>:is(:hover,:focus-visible) .lucide-arrow-up-right,
+  .at-room:is(:hover,:focus-visible) .lucide-arrow-up-right { translate:2px -2px }
+  :is(.at-room img,.at-thumb>*,.at-create-grid a>img) { transition:scale .55s var(--ui-ease) }
+  :is(.at-room,.at-card,.at-create-grid a):is(:hover,:focus-visible) :is(.at-thumb>*,img) { scale:1.045 }
+  .member-options [aria-pressed=true] i { animation:ui-icon .34s var(--ui-ease) }
+}
+@media (forced-colors:active) {
+  .ui-selection > :is([aria-current=page],[aria-pressed=true]) { border:2px solid Highlight }
+}
+
+/* Assemble the plan in three layers. The outer SVG keeps the page's own
+   rotation. Animate just two groups, independent of the number of walls. */
+@media (prefers-reduced-motion:no-preference) {
+  :is(.start-print,.at-thumb.large,.at-home) .at-study { animation:ui-print .86s var(--ui-ease) backwards }
+  :is(.start-print,.at-thumb.large,.at-home) .at-study-walls { animation:ui-appear .57s .08s var(--ui-ease) backwards }
+  :is(.start-print,.at-thumb.large,.at-home) .at-study-interior { animation:ui-furnish .68s .2s var(--ui-ease) backwards }
+}
+@keyframes ui-print { from {opacity:.25; translate:2% 5%; scale:.9; rotate:4deg} }
+@keyframes ui-furnish { from {opacity:0;translate:0 -4%} }

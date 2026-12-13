@@ -7,6 +7,8 @@ import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/store/useAuthStore'
 import {DraftActions} from './DraftActions'
 import { FloorThumb } from './FloorThumb'
+import { PlanStudy } from './PlanStudy'
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import {pendingBackup} from './Backup'
 import { relative } from './drafts'
 import { pictures, type GalleryItem } from './media'
@@ -110,7 +112,35 @@ export function Examples({open}:{open:OpenPlan}){
   const cards=useMemo(()=>['house-bungalow','studio','apartment-2','loft','house-family'].map(id=>TEMPLATES.find(t=>t.id===id)!),[])
   const [selected,setSelected]=useState<typeof cards[number]|null>(null)
   const previews=useMemo(()=>cards.map(t=>t.build()),[cards])
-  return <><div className="at-sectiontitle"><h2>Entwürfe entdecken</h2><div className="at-tabs">{['Designs','Personen'].map((l,i)=><button key={l} aria-pressed={people===!!i} onClick={()=>setPeople(!!i)}>{l}</button>)}</div></div>
-    {people?<p className="at-empty">Hier sind noch keine öffentlichen Profile verfügbar.</p>:<><div className="at-chips">{['Alle','Wohnen','Haus'].map(l=><button key={l} aria-pressed={l===filter} onClick={()=>setFilter(l)}>{l}</button>)}</div><div className="at-grid">{cards.map((t,i)=>(filter==='Alle'||(filter==='Haus')===(i===3))&&<button className="at-card" key={t.id} onClick={()=>setSelected(t)}><div className="at-thumb"><FloorThumb floor={previews[i].floors[0]}/></div><strong>{t.name}</strong><small>Beispiel von OmegaAtelier</small></button>)}</div></>}
-    {selected&&<AtelierDialog title={selected.name} close={()=>setSelected(null)}><div className="at-thumb large"><FloorThumb floor={previews[cards.indexOf(selected)].floors[0]}/></div><p>{selected.subtitle}</p><button className="at-pill" onClick={()=>open(selected.build())}>Als eigenen Entwurf öffnen <ArrowUpRight size={16}/></button></AtelierDialog>}</>
+  const tabs = useSelectionMotion<HTMLDivElement>(people)
+  const chips = useSelectionMotion<HTMLDivElement>(filter)
+  return <>
+    <div className="at-sectiontitle">
+      <h2>Entwürfe entdecken</h2>
+      <div hidden={people} className="at-chips ui-selection" role="group" aria-label="Art des Entwurfs" ref={chips}>
+        {['Alle','Wohnen','Haus'].map(l=>
+          <button key={l} aria-pressed={l===filter} onClick={()=>setFilter(l)}>{l}</button>)}
+      </div>
+      <div className="at-tabs ui-selection" ref={tabs} role="group" aria-label="Entdecken">
+        {['Designs','Personen'].map((l,i)=>
+          <button key={l} aria-pressed={people===!!i} onClick={()=>setPeople(!!i)}>{l}</button>)}
+      </div>
+    </div>
+    {people ? <p className="at-empty">Hier sind noch keine öffentlichen Profile verfügbar.</p> : <>
+      <div className="at-grid at-templates" key={filter}>
+        {cards.map((t,i)=>{
+          if(filter!=='Alle' && (filter==='Haus')!==t.tags.includes('haus')) return null
+          return <button className="at-card" key={t.id} onClick={()=>setSelected(t)} aria-haspopup="dialog">
+            <div className="at-thumb"><PlanStudy floor={previews[i].floors[0]}/></div>
+            <strong>{t.name}</strong><small>{t.subtitle}</small>
+          </button>
+        })}
+      </div>
+    </>}
+    {selected&&<AtelierDialog title={selected.name} close={()=>setSelected(null)}>
+      <div className="at-thumb large"><PlanStudy floor={previews[cards.indexOf(selected)].floors[0]}/></div>
+      <p>{selected.subtitle}</p>
+      <button className="at-pill" onClick={()=>open(selected.build())}>Als eigenen Entwurf öffnen <ArrowUpRight size={16}/></button>
+    </AtelierDialog>}
+  </>
 }

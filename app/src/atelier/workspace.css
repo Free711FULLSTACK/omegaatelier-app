@@ -1,0 +1,211 @@
+/* One shell, two appearances. Keep the warm paper and the engraved wordmark. */
+.oa-app {
+  --app-bg:#f6f7f6; --app-side:#ecefeb; --app-surface:#e9edea;
+  --app-ink:#192620; --app-ink-2:#546058; --app-line:#203f311f;
+  --nav-active:#fff; --nav-ink:#134732; --nav-tint:#1a49350e;
+  --quick-green:#287452; --quick-blue:#3268a6; --quick-purple:#7a5199;
+  --quick-gold:#956123; --quick-teal:#1f737e;
+  background:linear-gradient(148deg,#e1e9e3,#f3f4f2 26%,var(--app-bg) 64%,#f2eee7);
+  font-family:var(--ui-face); -webkit-font-smoothing:antialiased;
+}
+:root.dark .oa-app {
+  --app-bg:#121514; --app-side:#181d1b; --app-surface:#242a27;
+  --app-ink:#f2f5f2; --app-ink-2:#b5c1bb; --app-line:#effff11c;
+  --surface:#1d2220; --nav-active:#343e39; --nav-ink:#cff7dd; --nav-tint:#bcdbc813;
+  --quick-green:#98dfb7; --quick-blue:#99c9ff; --quick-purple:#d3aff5;
+  --quick-gold:#f6cc92; --quick-teal:#81d9e3;
+  background:linear-gradient(145deg,#17201d,var(--app-bg) 48%,#171715);
+}
+.oa-app :is(h1,h2,h3):not(.at-hero h2,.sh-status h2,.member-art h3,.member-title h3) {
+  font-family:var(--ui-face); font-weight:650; letter-spacing:-.043em;
+}
+.oa-app h1 { font-size:clamp(34px,3.2vw,48px) }
+.oa-app h2 { font-size:clamp(23px,2vw,30px) }
+.oa-app h3 { font-size:21px }
+.oa-app .at-main { padding-top:max(env(safe-area-inset-top),clamp(24px,3.2vw,52px)); scroll-padding-block:20px 110px }
+.oa-app .at-sectiontitle { gap:14px; align-items:center }
+.oa-app .at-account h1 { margin:0 }
+.oa-app .at-account { gap:8px; margin-bottom:24px }
+.oa-app .at-credit { margin-left:auto }
+.oa-app .at-account button { background:var(--surface); box-shadow:var(--ui-lift); font-weight:550; border:1px solid var(--app-line) }
+.oa-app .at-account .at-more,.at-more-links { display:none }
+.oa-app .at-sidebar {
+  background:color-mix(in srgb,var(--app-side) 70%,transparent);
+  padding-block:28px; border-color:var(--app-line); scrollbar-width:thin;
+}
+.at-brand b {
+  border-radius:14px; width:48px; height:48px; font-size:37px;
+  background:linear-gradient(145deg,#3b624c,#14291f); color:#ecd3a1;
+  box-shadow:inset 0 1px 1px #fffa,0 4px 10px #0e201820;
+}
+.at-brand { margin-bottom:30px }
+.oa-app :is(.at-sidebar nav,.at-mobile) {
+  --selection-color:var(--nav-active);
+  --selection-edge:var(--ui-edge),0 1px 3px #162a2310,0 3px 9px #162a2308;
+}
+.oa-app .at-sidebar nav { gap:4px }
+.oa-app .at-sidebar nav>:is(a,button) { border-radius:14px; font-weight:500; color:var(--app-ink-2) }
+.oa-app .at-sidebar nav>a:nth-child(8) { border:0; padding-block:10px; margin-top:17px }
+.oa-app .at-sidebar nav>a:nth-child(8)::after {
+  content:""; position:absolute; inset:-11px 8px auto; height:1px; background:var(--app-line);
+}
+.oa-app .at-sidebar nav>:is(a,button) svg { flex:none }
+.oa-app .at-sidebar nav>:is(a,button):hover { background:var(--nav-tint) }
+:root .oa-app :is(.at-mobile,.at-sidebar nav) a[aria-current=page] {
+  background:transparent; color:var(--nav-ink); font-weight:650;
+}
+.oa-app .at-sidebar nav [aria-current=page] svg { stroke-width:2 }
+.at-main :is(.at-tabs,.at-chips).ui-selection {
+  gap:2px; padding:4px; background:var(--app-surface); border-radius:24px;
+  --selection-color:var(--surface); --selection-edge:var(--ui-edge),0 1px 4px #12211b1a;
+}
+.at-main .at-chips.ui-selection { width:fit-content; margin:0 auto 0 0 }
+.at-main :is(.at-tabs,.at-chips).ui-selection button { background:none; min-height:34px; font-size:14px; font-weight:550; color:var(--app-ink-2) }
+.at-main :is(.at-tabs,.at-chips).ui-selection button:is(:hover,[aria-pressed=true]) { color:var(--app-ink) }
+.oa-app .at-home { border-radius:26px; box-shadow:0 12px 30px #172e2410,inset 0 0 0 1px #ffffff18 }
+.oa-app .at-home[data-plan=true]::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(#ffe8b948 .85px,transparent 1px) center / 18px 18px;
+  mask-image:radial-gradient(ellipse at 75% 48%,#000,transparent 58%);
+}
+.oa-app .at-home h2 { color:#fff; font-size:clamp(39px,4vw,60px); font-weight:400 }
+.oa-app .at-home .at-pill { font-weight:600 }
+.oa-app .at-home nav>:last-child { border:1px solid #fff5; padding-inline:16px; border-radius:25px; background:#0f211944; text-decoration:none }
+.oa-app .at-quick { margin-block:18px 32px; gap:12px }
+.oa-app .at-quick>* {
+
+  background:var(--surface); border-radius:18px; border-color:var(--app-line);
+  box-shadow:var(--ui-edge),var(--ui-lift); font-weight:600; letter-spacing:-.015em; min-height:72px;
+}
+.at-quick>:first-child { --tone:var(--quick-green) }
+.at-quick>:nth-child(2) { --tone:var(--quick-blue) }
+.at-quick>:nth-child(3) { --tone:var(--quick-purple) }
+.at-quick>:nth-child(4) { --tone:var(--quick-gold) }
+.at-quick>:nth-child(5) { --tone:var(--quick-teal) }
+.oa-app .at-quick>*:hover { background:var(--surface); border-color:color-mix(in srgb,var(--tone) 40%,transparent) }
+.at-quick svg:first-child { color:var(--tone); background:color-mix(in srgb,var(--tone) 11%,transparent); width:36px; height:36px; padding:8px; border-radius:12px }
+.at-quick svg:last-child { color:var(--app-ink-2) }
+.oa-app :is(.at-new,.at-room,.at-empty,.at-panel,.at-note,.at-shapes button,.at-create-grid a>img,.at-upload) { border-radius:18px }
+.oa-app .at-shapes button,.oa-app :is(.at-panel,.at-empty,.at-new) { background:var(--surface); box-shadow:var(--ui-lift) }
+.oa-app .at-grid { align-items:start; gap:16px }
+.oa-app .at-grid .at-card { border-radius:18px; width:100%; overflow-wrap:anywhere }
+.oa-app .at-card strong { font-size:16px; letter-spacing:-.025em }
+.oa-app .at-templates .at-card {
+  background:var(--surface); box-shadow:var(--ui-lift); padding:6px 6px 14px; border:1px solid var(--app-line);
+}
+.oa-app .at-templates .at-card :is(strong,small) { margin-inline:8px }
+.oa-app .at-thumb { border-radius:14px }
+.oa-app .at-thumb:has(>.at-study) { background:radial-gradient(ellipse at top,#f3efe3,#d6dfd9); padding:9px }
+.dark .oa-app .at-thumb:has(>.at-study) { background:radial-gradient(ellipse at top,#3c5147,#293630) }
+.at-thumb .at-study { filter:drop-shadow(0 3px 0 #192d24) drop-shadow(0 5px 5px #11211c28) }
+.oa-app .at-scrim:not(:has(.membership)) { background:#09130e69 }
+.oa-app .at-dialog:not(.membership) { border-radius:26px; background:var(--surface); box-shadow:var(--ui-edge),0 28px 80px #06191042 }
+.at-dialog :is(.at-icon,.at-theme) { background:var(--app-surface) }
+.oa-app .at-theme { border-radius:24px }
+.oa-app .at-theme button { border-radius:21px }
+@media (min-width:768px) and (max-width:1099px) {
+  .oa-app .at-sidebar nav>:is(a,button) { min-height:48px }
+}
+@media (min-width:1101px) and (max-width:1370px) {
+  .oa-app .at-quick>* { padding:10px 8px; font-size:13px; gap:7px }
+  .at-quick svg:last-child { display:none }
+}
+@media (max-width:767px) {
+  .oa-app .at-main { padding-bottom:calc(120px + env(safe-area-inset-bottom)) }
+  :root .oa-app .at-mobile {
+    inset:auto 12px max(12px,env(safe-area-inset-bottom)); gap:2px; padding:5px;
+    background:var(--ui-pane); border-radius:34px; border:1px solid var(--app-line);
+    box-shadow:var(--ui-edge),0 4px 26px #0e1c1724;
+    -webkit-backdrop-filter:saturate(155%) blur(22px); backdrop-filter:saturate(155%) blur(22px);
+    --selection-color:color-mix(in srgb,var(--nav-ink) 10%,var(--surface));
+    --selection-edge:inset 0 1px 0 #fff2;
+  }
+  .oa-app .at-mobile a { min-width:0; min-height:54px; border-radius:28px; font-weight:550; letter-spacing:-.02em }
+  .oa-app .at-mobile .at-create-nav svg { color:var(--surface); background:var(--nav-ink); width:24px; height:24px; border-radius:9px }
+  .oa-app .at-account { margin-bottom:17px }
+  .oa-app .at-account .at-more { display:flex; padding:0; width:42px; flex:none; justify-content:center }
+  .oa-app .at-more svg { color:var(--app-ink) }
+  .at-more-links { display:contents }
+  .at-more-links a { display:flex; align-items:center; gap:13px; padding:10px 13px; min-height:44px; font-size:14px }
+  .oa-app .at-quick { gap:9px; margin-block:12px 24px }
+  .oa-app .at-quick>* { min-height:56px; border-radius:16px }
+  .oa-app .at-home { border-radius:22px }
+  .oa-app .at-home h2 { font-size:clamp(32px,8.5vw,41px) }
+  .oa-app .at-grid { gap:12px }
+  .oa-app .at-card strong { font-size:15px }
+  .oa-app .at-sectiontitle { margin-top:25px }
+  .at-main :is(.at-tabs,.at-chips).ui-selection button { min-height:38px }
+  .at-quick svg:first-child { width:32px; height:32px; padding:7px; border-radius:11px }
+  .oa-app .at-dialog:not(.membership) { max-height:calc(100dvh - 34px - env(safe-area-inset-top)); width:100%; border-radius:24px }
+  .oa-app .at-scrim:not(:has(.membership)) { align-items:end; padding-bottom:max(10px,env(safe-area-inset-bottom)) }
+}
+@media (max-width:374px) {
+  .oa-app .at-account h1 { font-size:24px }
+  .oa-app .at-account .at-credit svg { display:none }
+  .oa-app .at-account { gap:5px }
+  :root .oa-app .at-mobile { inset-inline:5px; gap:0; padding:4px }
+  .oa-app .at-mobile a { font-size:9.5px }
+  .oa-app .at-home nav { gap:6px }
+  .oa-app .at-home nav>* { padding-inline:9px; font-size:12px }
+  .oa-app .at-quick>*:nth-child(n) { gap:5px; padding:8px; font-size:12px }
+  .at-quick svg:first-child { width:27px; height:27px; padding:5px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .oa-app .at-main>:is(h1,.at-account,.at-sectiontitle,.at-panel,.at-sub,.at-upload,.at-empty,.at-note,.at-input),
+  .at-create-grid>a,.at-dialog .at-links,.at-main .at-rooms>.at-room:nth-child(-n+9),.at-shapes button {
+    animation:ui-appear .43s var(--ui-ease) backwards;
+  }
+  .oa-app .at-home { animation:ui-pop .55s var(--ui-ease) backwards }
+  .oa-app .at-home>div { animation:ui-appear .52s .08s var(--ui-ease) backwards }
+  .oa-app .at-home img { animation:at-reframe 2.3s var(--ui-ease) backwards }
+  .at-main .at-grid>:nth-child(-n+6),.oa-app .at-quick>* {
+    animation:ui-appear .42s var(--delay,0s) var(--ui-ease) backwards;
+  }
+  :is(.at-grid,.at-quick)>:nth-child(2) { --delay:40ms }
+  :is(.at-grid,.at-quick)>:nth-child(3) { --delay:80ms }
+  :is(.at-grid,.at-quick)>:nth-child(4) { --delay:120ms }
+  :is(.at-grid,.at-quick)>:nth-child(5) { --delay:160ms }
+  .at-grid>:nth-child(6) { --delay:200ms }
+  .oa-app,.oa-app :is(.at-panel,.at-empty,.at-templates .at-card,.at-dialog,.at-account button,.at-quick>*,.at-theme button) {
+    transition:background-color .26s, color .26s, border-color .2s, translate .34s var(--spring-panel), scale .34s var(--spring-pop);
+  }
+  @media (hover:hover) {
+    .oa-app :is(.at-quick>*,.at-templates .at-card,.at-shapes button):hover { translate:0 -3px }
+  }
+}
+@keyframes at-reframe { from {scale:1.07} }
+@media (prefers-reduced-transparency:reduce) {
+  :root .oa-app .at-mobile { background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none }
+}
+.at-main .at-chips[hidden] { display:none }
+@media (max-width:680px) {
+  .at-sectiontitle .at-chips.ui-selection { order:3; width:100% }
+  .at-sectiontitle .at-chips button { flex:1 }
+  .at-sectiontitle:has(.at-tabs.ui-selection) { gap:12px 6px }
+  .oa-app .at-sectiontitle:has(.at-tabs.ui-selection) h2 { font-size:clamp(17px,5.25vw,23px) }
+  .at-sectiontitle .at-tabs.ui-selection button { font-size:12px; padding-inline:9px; min-height:36px }
+}
+
+/* Only the empty collections need an illustrated invitation. Once a plan
+   exists, this returns to the same proportions as its neighbouring tiles. */
+.oa-app .at-grid>.at-new:only-child {
+  position:relative; isolation:isolate; overflow:hidden; grid-column:1/-1;
+  align-items:flex-start; padding-inline:clamp(22px,3vw,48px); gap:12px;
+  min-height:clamp(140px,14vw,200px); border:1px solid var(--app-line);
+}
+.at-grid>.at-new:only-child::after {
+  content:""; position:absolute; z-index:-1; inset:0 0 0 30%;
+  background:var(--art) 60% center / cover;
+  mask-image:linear-gradient(90deg,transparent,#000 65%);
+}
+.at-grid>button.at-new:only-child { --art:url('/atelier/floor-plan.webp') }
+.at-grid>a.at-new:only-child { --art:url('/atelier/sketch.webp') }
+.dark .at-grid>.at-new:only-child::after { opacity:.62; filter:invert(1) grayscale(1) }
+.oa-app .at-grid>.at-new:only-child svg {
+  background:var(--app-cta); color:#fff; width:42px; height:42px; padding:10px; border-radius:15px;
+}
+.oa-app .at-grid>.at-new:only-child strong { font-size:clamp(17px,2vw,24px); max-width:55% }
+@media (prefers-reduced-motion:no-preference) {
+  .at-grid>.at-new:only-child::after { transition:scale .7s var(--ui-ease) }
+  .at-grid>.at-new:only-child:is(:hover,:focus-visible)::after { scale:1.04 }
+}

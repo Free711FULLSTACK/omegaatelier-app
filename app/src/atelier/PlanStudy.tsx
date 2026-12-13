@@ -18,7 +18,7 @@ export const PlanStudy = memo(function PlanStudy({ floor }: { floor: Floor }) {
     </defs>
     {floor.rooms.map(r => <polygon key={r.id} points={r.polygon.map(p => p.x+','+p.y).join(' ')}
       fill={r.zoneType === 'outdoor' ? '#b1c1a8' : /bad|wc/i.test(r.name) ? '#c1d3cd' : floorboards}/>)}
-    <g stroke="#857862" strokeWidth="2.5">
+    <g className="at-study-interior" stroke="#857862" strokeWidth="2.5">
       {floor.furniture.filter(f => f.size && !/wall-|rug|pendant/.test(f.furnitureId)).map(f => {
         const [w,h] = f.size!
         const plant = /plant|tree|bush/.test(f.furnitureId)
@@ -40,7 +40,7 @@ export const PlanStudy = memo(function PlanStudy({ floor }: { floor: Floor }) {
         </g>
       })}
     </g>
-    {floor.walls.map(w => {
+    <g className="at-study-walls">{floor.walls.map(w => {
       const dx = w.b.x-w.a.x, dy = w.b.y-w.a.y
       const length = Math.hypot(dx,dy), opening = Math.min(length, w.openingWidth ?? 0)
       return <g key={w.id} transform={`translate(${w.a.x} ${w.a.y}) rotate(${Math.atan2(dy,dx)*180/Math.PI})`}>
@@ -48,6 +48,6 @@ export const PlanStudy = memo(function PlanStudy({ floor }: { floor: Floor }) {
         {opening > 0 && <path d={`M${(length-opening)/2} 0h${opening}`} stroke={w.subtype === 'window' ? '#abd1cd' : '#eee0c7'} strokeWidth={w.thickness+1}/>}
         {w.subtype === 'window' && <path d={`M${(length-opening)/2} 0h${opening}`} stroke="#f8ffff" strokeWidth="4"/>}
       </g>
-    })}
+    })}</g>
   </svg>
 })

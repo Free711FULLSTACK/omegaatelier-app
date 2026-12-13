@@ -1,6 +1,6 @@
 import { PrivateSwitchBot } from '@/components/twin/PrivateSwitchBot'
 import { PlanStudy } from './PlanStudy'
-import './home.css'
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { AtelierNavIcon } from './AtelierNavIcon'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -23,6 +23,8 @@ import { activateDraft, localDrafts, archiveDraft, relative } from './drafts'
 import { FURNITURE } from '@/data/furniture'
 import { MATERIALS } from '@/data/materials'
 import '@/styles/app-tokens.css'
+import './home.css'
+import './workspace.css'
 const SmartHome=lazy(()=>import('./SmartHome'))
 const PrivateHome=lazy(()=>import('@/components/twin/PrivateHome'))
 const ShortcutsPage=lazy(()=>import('@/pages/Shortcuts'))
@@ -40,6 +42,9 @@ export default function AtelierShell(){
   const creating=route==='erstellen'
   const background=creating && typeof loc.state?.background==='string' && loc.state.background.startsWith('/app') ? loc.state.background : '/app'
   const page=creating?background.split('?')[0].replace(/^\/app\/?/,''):route
+  const current = (creating ? route : page).split('/')[0]
+  const sidebar = useSelectionMotion<HTMLElement>(current)
+  const dock = useSelectionMotion<HTMLElement>(current)
   const user=useAuthStore(s=>s.user), {tier,label}=useTier()
   const theme=useUIStore(s=>s.theme), setTheme=useUIStore(s=>s.setTheme)
   const localAdmin = useAuthStore(s => s.localAdmin)
@@ -105,7 +110,7 @@ export default function AtelierShell(){
   function navItem(item:typeof mainNav[number],mobile=false){
     const [slug,defaultText]=item
     const text=slug==='profil' ? (label==='ADMIN' ? 'Admin' : user ? defaultText : 'Anmelden') : defaultText
-    return <Link key={slug} title={text} aria-label={text} aria-current={(creating?route:page)===slug?'page':undefined} className={slug==='erstellen'?'at-create-nav':''} state={slug==='erstellen'?{background:loc.pathname+loc.search}:undefined} to={slug==='profil' && !user && !localAdmin ? '/login' : url(slug)}><AtelierNavIcon section={slug}/><span>{mobile&&slug==='entwuerfe'?'Entwürfe':mobile&&slug==='ki'?'KI':text}</span></Link>
+    return <Link key={slug} title={text} aria-label={text} aria-current={current===slug?'page':undefined} className={slug==='erstellen'?'at-create-nav':''} state={slug==='erstellen'?{background:loc.pathname+loc.search}:undefined} to={slug==='profil' && !user && !localAdmin ? '/login' : url(slug)}><AtelierNavIcon section={slug}/><span>{mobile&&slug==='entwuerfe'?'Entwürfe':mobile&&slug==='ki'?'KI':text}</span></Link>
   }
   const quick=[[Plus,'Erstellen',create],[FolderOpen,nav.designs,()=>go('/app/entwuerfe')],[Sparkles,nav.ai,()=>go('/app/ki')],[GalleryHorizontalEnd,'Mediathek',()=>go('/app/galerie')]] as const
   let body
@@ -115,10 +120,11 @@ export default function AtelierShell(){
   if(!page)body=<>
     <div className="at-account">
       <h1>Mein Atelier</h1>
-      <button onClick={()=>setDialog('billing')}><Sparkles size={16} aria-hidden/> {account.credits===null?'Pro & Credits':account.credits+' Credits'}</button>
+      <button className="at-credit" onClick={()=>setDialog('billing')}><Sparkles size={16} aria-hidden/> {account.credits===null?'Pro & Credits':account.credits+' Credits'}</button>
+      <button className="at-more" aria-label="Mehr" onClick={()=>setDialog('more')}><Menu size={19} aria-hidden/></button>
     </div>
     <section className="at-hero at-home" data-plan={hasPlan} aria-labelledby="at-home-title">
-      {hasPlan ? <PlanStudy floor={lastFloor}/> : <img src="/atelier/render.webp" alt=""/>}
+      {hasPlan ? <PlanStudy floor={lastFloor}/> : <picture><img src="/atelier/render.webp" alt=""/></picture>}
       <div>
         <p>{latest ? 'Zuletzt bearbeitet · ' + relative(latest.updatedAt) : 'Neuer Entwurf'}</p>
         <h2 id="at-home-title">{latest ? latest.title : 'Dein erster Raum'}</h2>
@@ -159,11 +165,13 @@ export default function AtelierShell(){
   else if(page==='nachrichten')body=<Messages/>
   else if(page==='ideen')body=<><h1>Ideen &amp; Likes</h1><Community saved drafts={drafts} open={open}/></>
   else return <Navigate to="/app" replace/>
-  return <div className="oa-app"><aside className="at-sidebar"><Link to="/app" className="at-brand"><b>Ω</b><span>Omega<i>Atelier</i></span></Link><nav aria-label="App-Navigation">{mainNav.slice(0,6).map(n=>navItem(n))}{account.offer&&<button onClick={()=>setDialog('billing')} title="Aktives Angebot"><Percent size={20}/><span>Rabatt {Math.floor(account.remaining/60)}:{String(account.remaining%60).padStart(2,'0')}</span></button>}{mainNav.slice(6).map(n=>navItem(n))}<button onClick={()=>setDialog('more')} title="Mehr"><Menu size={20}/><span>Mehr</span></button><button onClick={exitApp} title={nav.exit}><LogOut size={20}/><span>{nav.exit}</span></button></nav></aside>
-    <main key={page} className="at-main"><Backup/>{issue&&<p role="alert">{issue}</p>}{body}</main><nav className="at-mobile" aria-label="Mobile Navigation">{[0,1,2,4,7].map(i=>navItem(mainNav[i],true))}</nav>
+  return <div className="oa-app"><aside className="at-sidebar"><Link to="/app" className="at-brand"><b>Ω</b><span>Omega<i>Atelier</i></span></Link><nav ref={sidebar} className="ui-selection" aria-label="App-Navigation">{mainNav.slice(0,6).map(n=>navItem(n))}{account.offer&&<button onClick={()=>setDialog('billing')} title="Aktives Angebot"><Percent size={20}/><span>Rabatt {Math.floor(account.remaining/60)}:{String(account.remaining%60).padStart(2,'0')}</span></button>}{mainNav.slice(6).map(n=>navItem(n))}<button onClick={()=>setDialog('more')} title="Mehr"><Menu size={20}/><span>Mehr</span></button><button onClick={exitApp} title={nav.exit}><LogOut size={20}/><span>{nav.exit}</span></button></nav></aside>
+    <main key={page} className="at-main"><Backup/>{issue&&<p role="alert">{issue}</p>}{body}</main><nav ref={dock} className="at-mobile ui-selection" aria-label="Mobile Navigation">{[0,1,2,4,7].map(i=>navItem(mainNav[i],true))}</nav>
     {intro&&<Intro finish={finishIntro}/>}
     {creating&&<AtelierDialog wide title="Erstellen" close={()=>go(background,{replace:true})}><div className="at-create-grid">{de.create.map(([name,desc,slug,img])=><Link key={slug} to={url(slug)} replace><img src={'/atelier/'+img+'.webp'} alt=""/><div><strong>{name}</strong><ArrowUpRight size={20}/></div><small>{desc}</small></Link>)}</div></AtelierDialog>}
-    {!intro&&dialog==='more'&&<AtelierDialog title="Mehr" close={()=>setDialog(null)}><small>Darstellung</small><div className="at-theme" role="group" aria-label="Darstellung">{([['light','Hell',Sun],['dark','Dunkel',Moon]] as const).map(([t,l,I])=><button key={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}><I size={17}/>{l}</button>)}</div><div className="at-links">{[[SlidersHorizontal,'Profileinstellungen','/settings'],[HelpCircle,'Hilfe und Feedback','/kontakt'],[Heart,'Gefällt mir!','/kontakt?thema=feedback']] .map(([Ic,t,p])=>{const I=Ic as typeof Home;return <Link key={String(t)} to={String(p)}><I/>{String(t)}</Link>})}<button onClick={()=>setDialog('billing')}><Crown/> Auf PRO aufrüsten</button></div></AtelierDialog>}
+    {!intro&&dialog==='more'&&<AtelierDialog title="Mehr" close={()=>setDialog(null)}><small>Darstellung</small><div className="at-theme" role="group" aria-label="Darstellung">{([['light','Hell',Sun],['dark','Dunkel',Moon]] as const).map(([t,l,I])=><button key={t} aria-pressed={theme===t} onClick={()=>setTheme(t)}><I size={17}/>{l}</button>)}</div><div className="at-links"><div className="at-more-links">
+      {mainNav.filter(([slug])=>['suche','erkunden','ideen','benachrichtigungen','nachrichten'].includes(slug)).map(n=>navItem(n))}
+    </div>{[[SlidersHorizontal,'Profileinstellungen','/settings'],[HelpCircle,'Hilfe und Feedback','/kontakt'],[Heart,'Gefällt mir!','/kontakt?thema=feedback']] .map(([Ic,t,p])=>{const I=Ic as typeof Home;return <Link key={String(t)} to={String(p)}><I/>{String(t)}</Link>})}<button onClick={()=>setDialog('billing')}><Crown/> Auf PRO aufrüsten</button></div></AtelierDialog>}
     {!intro&&dialog==='billing'&&<Billing close={()=>setDialog(null)} offer={account.offer} subscribed={account.sub}/>}
   </div>
 }

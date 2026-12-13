@@ -10,6 +10,7 @@ import { installSwFreshness } from '@/lib/swFreshness'
 import { installMotion } from '@/lib/motion'
 import { installSound } from '@/lib/sound'
 import '@/styles/index.css'
+import '@/styles/interaction.css'
 
 /**
  * Build-Stempel. Ohne ihn lässt sich nicht beantworten, ob ein Gerät den

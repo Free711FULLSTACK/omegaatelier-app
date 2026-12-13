@@ -41,6 +41,6 @@
 
 @media (max-width: 767px) {
   /* Also covers lazy routes where the navigation mounts after the first measure. */
-  #root:has(.at-mobile) .omega-side-bubble__trigger { bottom:max(74px,calc(64px + env(safe-area-inset-bottom)))!important; }
-  #root:has(.at-mobile) .omega-side-bubble__panel { bottom:max(128px,calc(118px + env(safe-area-inset-bottom)))!important; max-height:calc(100dvh - 156px - env(safe-area-inset-bottom))!important; }
+  #root:has(.at-mobile) .omega-side-bubble__trigger { bottom:calc(76px + max(12px,env(safe-area-inset-bottom)))!important; }
+  #root:has(.at-mobile) .omega-side-bubble__panel { bottom:calc(130px + max(12px,env(safe-area-inset-bottom)))!important; max-height:calc(100dvh - 160px - max(12px,env(safe-area-inset-bottom)))!important; }
 }

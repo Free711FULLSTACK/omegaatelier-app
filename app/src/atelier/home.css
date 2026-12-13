@@ -2,7 +2,8 @@
   position:relative; isolation:isolate; display:grid; align-items:center;
   height:auto; min-height:clamp(280px,26vw,395px); border-radius:20px; overflow:hidden;
 }
-.oa-app .at-home img { position:absolute; inset:0; z-index:-1; object-position:50% 58% }
+.oa-app .at-home picture { position:absolute; inset:0; z-index:-1; overflow:clip }
+.oa-app .at-home img { object-position:50% 58% }
 .oa-app .at-home>div { position:relative; left:auto; bottom:auto; max-width:100%; padding:clamp(28px,3.8vw,60px); color:#fff }
 .oa-app .at-home:after { background:linear-gradient(90deg,#0d1911eb,#0d191198 42%,transparent 84%) }
 .oa-app .at-home[data-plan=true] { grid-template-columns:1fr 1fr; background:radial-gradient(ellipse at 87% 35%,#496153,#203c32 58%,#192e26) }

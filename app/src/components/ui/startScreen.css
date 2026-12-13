@@ -93,3 +93,34 @@
   .omega-start .start-brand { font-size:16px }
   .start-copy { padding-inline:13px }
 }
+
+.omega-start { font-family:var(--ui-face); --paper:#f5f6f4; --tile:#fff }
+.omega-start h1 { font:650 clamp(36px,4.2vw,60px)/1.07 var(--ui-face); letter-spacing:-.05em }
+.omega-start .start-demo { box-shadow:0 12px 30px #172e2412; border-radius:26px }
+.omega-start :is(.start-choices>*,.start-resume,.start-account) {
+  background:var(--tile); box-shadow:var(--ui-lift); border-color:color-mix(in srgb,var(--ink) 10%,transparent);
+}
+.omega-start .start-choices>* { border-radius:20px }
+.omega-start .start-choices svg:first-child {
+  width:42px; height:42px; border-radius:15px; padding:10px;
+  color:#246d4b; background:#e2f1e9;
+}
+.omega-start .start-choices a svg:first-child { color:#236a78; background:#dff0f4 }
+@media (max-width:680px) {
+  .omega-start h1 { font-size:clamp(31px,8.5vw,43px) }
+  .omega-start .start-demo { border-radius:22px }
+  .omega-start .start-choices>* { padding:13px; gap:10px; border-radius:16px }
+  .omega-start .start-choices svg:first-child { width:34px; height:34px; padding:7px; border-radius:12px }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .omega-start>header,.start-intro,.start-copy>* { animation:ui-appear .56s var(--ui-ease) backwards }
+  .start-demo { animation:ui-pop .55s var(--ui-ease) }
+  .start-copy h2 { animation-delay:.08s }
+  .start-copy h2+p { animation-delay:.13s }
+  .start-actions { animation-delay:.18s }
+  .start-choices>* { animation:ui-appear .47s .21s var(--ui-ease) backwards }
+  .start-choices>:last-child { animation-delay:.27s }
+  .start-print svg { transition:rotate .75s var(--spring-panel) }
+  .start-demo:has(.start-actions button:is(:hover,:focus-visible)) .start-print svg { rotate:3deg }
+  .omega-start details[open]>*:not(summary) { animation:ui-appear .33s var(--ui-ease) }
+}
