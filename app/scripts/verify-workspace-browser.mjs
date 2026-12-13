@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const origin = new URL(process.argv[2] || 'http://127.0.0.1:5173')
-assert.ok(origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname) &&
+assert.ok(!['8787','42920'].includes(origin.port) && origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname) &&
   !origin.username && !origin.password && origin.port !== '4174')
 const output = process.argv[3]
 async function run(browser, width, height, reducedMotion) {
@@ -31,7 +31,13 @@ async function run(browser, width, height, reducedMotion) {
   // Full navigations otherwise leave a chain of HMR sockets in Playwright.
   await page.context().routeWebSocket('**/*', () => {})
   const shot = async name => {
-    if (output) await page.screenshot({path:join(output,name+'-'+width+'.jpg'),quality:92})
+    if (!output) return
+    if (['start','start-saved','workspace','recent','dark','create','houses','designs','editor'].includes(name)) {
+      // Capture the settled interface, without waiting on infinite status indicators.
+      await page.evaluate(() => Promise.allSettled(document.getAnimations().filter(a =>
+        a.effect?.getComputedTiming().endTime < 3000 && a.playState === 'running').map(a => a.finished)))
+    }
+    await page.screenshot({path:join(output,name+'-'+width+'.jpg'),quality:92})
   }
   const role = (role,name) => page.getByRole(role,{name,exact:true})
   const press = name => role('button',name).click()
@@ -117,6 +123,56 @@ async function run(browser, width, height, reducedMotion) {
     await shot('workspace')
     await checkWidth('.at-home,.at-quick')
     assert.equal(await page.locator('.at-quick a').getAttribute('href'),'/saugroboter')
+    if (width < 768) {
+      const dock = await page.locator('.at-mobile').boundingBox()
+      const bubble = await page.locator('.omega-side-bubble__trigger').boundingBox()
+      assert.ok(bubble.y + bubble.height < dock.y, 'assistant clear of dock')
+    }
+    const nav = page.locator(width < 768 ? '.at-mobile' : '.at-sidebar nav')
+    const selected = async control => {
+      assert.equal(await control.getAttribute('data-gliding') !== null, reducedMotion !== 'reduce')
+      if (reducedMotion !== 'reduce') {
+        assert.equal(await control.evaluate(el => getComputedStyle(el,'::before').animationName),'ui-select')
+      }
+    }
+    const more = role('button','Mehr')
+    await more.click()
+    await press('Dunkel')
+    await page.keyboard.press('Escape')
+    await page.locator('.at-dialog').waitFor({state:'hidden'})
+    assert.ok(await more.evaluate(el => el === document.activeElement))
+    await shot('dark')
+    await more.click()
+    await press('Hell')
+    await page.keyboard.press('Escape')
+    await nav.getByRole('link',{name:'Meine Entwürfe'}).click()
+    await role('heading','Meine Entwürfe').waitFor()
+    await selected(nav.locator('[aria-current=page]'))
+    await checkWidth('.at-main,.at-grid,.at-sectiontitle')
+    await shot('designs')
+    await nav.getByRole('link',{name:'Erstellen'}).click()
+    await role('dialog','Erstellen').waitFor()
+    await shot('create')
+    await page.keyboard.press('Escape')
+    await role('dialog','Erstellen').waitFor({state:'hidden'})
+    await nav.getByRole('link',{name:'Startseite'}).click()
+    await press('Haus')
+    await selected(role('button','Haus'))
+    const cards = page.locator('.at-templates strong')
+    assert.deepEqual(await cards.allTextContents(),['Bungalow','Einfamilienhaus'])
+    await shot('houses')
+    await press('Wohnen')
+    assert.deepEqual(await cards.allTextContents(),['Studio','2-Zimmer-Wohnung','Loft'])
+    await press('Personen')
+    assert.equal(await cards.count(),0)
+    await press('Designs')
+    const studio = page.locator('.at-templates button').first()
+    await studio.focus()
+    await page.keyboard.press('Enter')
+    await role('dialog','Studio').waitFor()
+    await page.keyboard.press('Escape')
+    await role('dialog','Studio').waitFor({state:'hidden'})
+    assert.ok(await studio.evaluate(el=>el === document.activeElement))
     await role('link','Demo ansehen').click()
     await page.locator('.start-print svg').waitFor()
     await checkWidth('.omega-start,.start-actions,.start-choices')
@@ -134,6 +190,8 @@ async function run(browser, width, height, reducedMotion) {
     }
     await press('Grundriss öffnen')
     await page.locator('.at-editor.view-2d').waitFor()
+    await shot('editor')
+    await page.waitForLoadState('networkidle')
     await page.goto(origin.origin + '/app')
     await role('button','Entwurf fortsetzen').waitFor()
     await page.locator('.at-home .at-study').waitFor()
@@ -146,6 +204,7 @@ async function run(browser, width, height, reducedMotion) {
     await page.locator('.at-editor.view-2d').waitFor()
     assert.ok(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('omega.atelier.draft.') &&
       JSON.parse(localStorage[k]).floors[0].rooms.length > 0)), 'demo archived on new plan')
+    await page.waitForLoadState('networkidle')
     await page.goto(origin.origin + '/app')
 
     await press('Pro & Credits')
@@ -189,9 +248,8 @@ async function run(browser, width, height, reducedMotion) {
     throw error
   } finally { await page.close().catch(() => {}) }
 }
-const browser = await chromium.launch({ channel:'chrome', headless:true })
-try {
-  await run(browser,1440,900,'no-preference')
-  await run(browser,390,844,'reduce')
-  await run(browser,320,680,'reduce')
-} finally { await browser.close() }
+// Release the entire graphics process between viewports and motion settings.
+for (const [width,height,motion] of [[1440,900,'no-preference'],[390,844,'no-preference'],[320,680,'reduce']]) {
+  const browser = await chromium.launch({ channel:'chrome', headless:true })
+  try { await run(browser,width,height,motion) } finally { await browser.close() }
+}
