@@ -1,4 +1,127 @@
-# Übergabe Runde 16b → Runde 17
+# Übergabe Runde 17 → Runde 18
+
+Stand 13.12.2026 · Branch `main` · geprüfter Code `3b8453b` · **nicht deployt**.
+Die Produktion vom 07.12. ist laut letzter Übergabe unverändert. Direct Upload bleibt Nicos Entscheidung
+im Chat mit Claude. Der gesonderte Deployment-Ordner ist unverändert. Die private
+Mac-Vorschau verwendet das neu gebaute `app/dist`. Die Anleitung und die
+Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
+
+## Was live ginge
+
+- **Besucher** könnten auf der Startseite Licht und Fassade direkt am Haus
+  entdecken und zwischen Bild, Zeichnung und Film wischen. „Mein Atelier“ zeigt
+  den letzten Grundriss und führt direkt zur Roboterkarte. Auf `/start` kann man
+  die eingerichtete Demo in 2D oder 3D öffnen oder mit einem leeren Plan beginnen.
+  Dazu kämen alle noch ausstehenden Änderungen aus Runde 15–16b, u. a. der
+  Lageplan mit Verkehr, Licht pro Raum und das Roboterstudio mit Simulation.
+- **Nico** kann über „Staubis Karte“ die HomeRun-Bridge am Mac öffnen. Das
+  bestätigte Eigentümerkonto sieht Start, Pause, Finden, Rückfahrt und Raumwahl.
+  Im Studio wird vor dem Senden der Auftrag angezeigt. Bei einer gespeicherten Karte ist
+  zusätzlich die Etage zu bestätigen. Eine positive Meldung bestätigt die Übergabe
+  an die Bridge. Ob Staubi fährt, zeigt erst der folgende Gerätestatus.
+  Andere Konten bekommen die Ansicht mit Erklärung und können die Demo nutzen.
+- **Risiken** sind das noch nicht bestätigte Speichern des Cloudflare-Secrets,
+  lokaler Netzwerkzugriff im Browser und die aktuelle Freigabe der Bridge. Auch
+  bei „Cloud · unterwegs“ müssen Bridge und private Vorschau auf demselben Mac
+  erreichbar sein. Auf einem Smartphone ist localhost das Telefon. Raumaufträge
+  setzen das Cloud-Profil mit `room_target` und einer passenden Karte voraus.
+  Das aktive Geräteprofil und die Produktionskette sind noch ungeprüft.
+
+## Runde 17 im Repo
+
+- `d443eb8`, `9f9455a`, `2fad2f9` · Vorlauf übernommen und erweitert. Die
+  gespeicherte Karte wurde **einmal** erfolgreich ohne Zwangsabruf gelesen.
+  Nur lokal unter `/tmp/robo-shots/r17/map.json` (0600). Fünf Räume, 1.229
+  Wandpixel, Station, 2.159 Punkte der letzten Fahrt. Lange Laserkanten haben
+  Vorrang, einzelne Treffer erscheinen flach. Keine Veränderung der Messdaten
+  oder Zielkoordinaten. Namensschilder suchen freie Stellen im Raumraster, der
+  Stationshinweis zeigt auf den gemeldeten Ladepunkt. Animierter Zoom, zwei
+  Finger, Tastatur (+/−, Pfeile, 0), reduzierte Bewegung. `3b8453b` hält die
+  fünf Raumschilder auch auf 320 px getrennt. Der Test tippt jedes Schild an
+  und prüft die Auswahl. Der Stationszeiger trifft die gemeldete Position
+  im simulierten Zustand „An der Station“ mit weniger als einem Pixel Abstand.
+- `bb59be3`, `6f5ad84` · Das Studio fordert beim Öffnen keinen Laser-POST an.
+  Keine regelmäßigen Kartenabrufe im Ruhezustand. Beim bestätigten Raumauftrag
+  prüft der Client die Karte einmal frisch wegen der 30-s-Regel der Bridge.
+  Während einer Fahrt kann das sichtbare Studio die Karte alle 30 Sekunden
+  ohne erzwungene Aktualisierung abrufen. Die lokale Detailansicht behält ihre eigene
+  aktive Laserabfrage. Für Sichttests nur die isolierten Mocks verwenden.
+  Bestätigung, veraltete Etage, fehlende Rechte, Ticket, Mac-Vorschau
+  und Bridge werden getrennt behandelt. Kein direkter POST als Ausweichweg auf
+  der Website. Nur die vorgesehene lokale Standard-Bridge ist dort steuerbar.
+  Die private Vorschau meldet bei Ablehnung und fehlender Erreichbarkeit
+  jeweils HTTP 502. In beiden Fällen deshalb „Keine Bestätigung“ und kein automatischer
+  zweiter Versuch. `f6989f7` lässt beim Start mit ausgeschalteter Bridge die
+  Steuerleiste sichtbar. „Neu verbinden“ und „Karte aktualisieren“ helfen bei
+  Ausfall oder geänderter Karte. Erfolgsanzeige nur bei `ok: true`. Die
+  Station wird auch bei gleichbleibender Kartenrevision aktualisiert.
+  `app/server`, `app/functions`, `bridge` und LaunchAgents unverändert.
+- `b964d12`, `43ce2ef`, `ad41697` · Aufgeräumter Einstieg und Vorschau aus dem
+  tatsächlichen Grundriss als SVG. Die Demo erhält eine eigene Entwurfs-ID.
+  Das Video wird erst bei Bedarf geladen. Tastensteuerung und Wischen im Hero,
+  benannte Bildpunkte, Titelbild bis zum Abspielen, keine automatische Wiedergabe
+  bei reduzierter Bewegung. `6bc2cd7` speichert neue Entwürfe direkt vor
+  dem Wechsel zum Editor. Auch sofortiges Neuladen ist damit abgedeckt.
+
+## Prüfungen und Betrieb
+
+- Prüfbefehle in `app/` · `npm run typecheck`, `npm run lint`, `npm run verify:robot`,
+  `npm run verify:homerun`, `npm run verify:robopath`, `npm run verify:assistant`,
+  `npm run verify:atelier`, `npm run verify:smart-home`, `npm run verify:site` und
+  `npm run build` sind grün. Die isolierten SSR-Tests verwenden keine
+  Supabase-Anmeldung. Der Hinweis auf fehlende Werte betrifft nur diese Tests.
+- Im Produktionsbundle ist die lokale Anmeldekonfiguration enthalten. 499
+  Dateien in `dist`. Alle 7 Modelle, 32 Texturen und beide Filmformate samt
+  Titelbild stimmen bytegenau mit `public` überein. Ausgeschlossene Stadtmodelle
+  bleiben draußen. In einer lokalen Vorschau des Builds mit blockiertem externem
+  Netzwerk wurden Landingpage, Roboterdemo, Start und „Sofort in 3D“ bei
+  390 × 844 ohne Konsolen- oder GL-Fehler geprüft. Kein echter Login.
+- Vite mit `npm run dev -- --host 127.0.0.1 --port 5216 --strictPort`. Browserläufe
+  per `node scripts/<skript>.mjs http://127.0.0.1:5216 /tmp/robo-shots/r17/<lauf>`.
+  Skripte `verify-robot-browser`, `verify-robot-admin`, `robot-map-shots`,
+  `verify-workspace-browser`, `verify-smart-home-browser`, `verify-site-browser`.
+  Die optionale Variable `ROBOT_MAP_FILE=/tmp/robo-shots/r17/map.json` vor
+  `robot-map-shots` spielt die gespeicherte Antwort wieder ein, solange sie noch
+  existiert. Status und Befehle sind Attrappen. Ohne Variable rein synthetisch.
+  Private Screenshots unter `/tmp/robo-shots/r17/` belassen, nie veröffentlichen.
+  Vorher in `before/`, Karten und Produktionsvorschau in `release/`, Start und
+  Entwürfe in `finish/`, Wohnmodi in `smart/` und WebGL in `gl/`.
+- `verify-robot-admin` öffnet den Link aus „Mein Atelier“ und der privaten
+  Ansicht (`/saugroboter?live&plan=geraet`). Konto, Ticketstelle und private
+  Vorschau sind im Browser simuliert. Netzwerkzugriffe beschränken sich
+  auf den lokalen Vite-Server. Geprüft sind Gast, Eigentümer, sechs Fehlerfälle, Abbruch,
+  ausstehende Bestätigung, Bridge aus und wieder an, vier Gerätebefehle und
+  ein Raumauftrag mit Raum-ID 0. Zusätzlich Start, Pause, Finden und Rückfahrt
+  in Chrome mit `node scripts/homerun-mock.mjs 8797` samt Statusstrom geprüft.
+  Die Attrappe wurde danach beendet. Keine echten Befehle, kein zweiter
+  Kartenabruf bei Staubi. Keine Änderungen an den Hintergrunddiensten.
+- Chrome auf Apple M1 hat Lageplan, Innenraum, Rundgang, Wiederherstellung und
+  Rückkehr zu 2D geprüft. Keine schwarzen Messbilder, keine GL-Fehler. Im
+  Lageplan 17 ms Median und p95 auf Desktop und bei 390 px. Die vier Wohnmodi,
+  Dimmen und Etagenwechsel sind in vier Fenstergrößen geprüft. Im letzten
+  Lauf der Roboterdemo lagen die Bildabstände bei 16,7 ms (Median und p95,
+  120 Bilder je Ansicht bei 1440 und 390 px). Diese Messung gilt für die
+  lokale Simulation. Start und Entwürfe bei 1440, 390 und 320 px grün.
+  Einzelne frühe Chrome-Läufe wurden unterbrochen, die Wiederholungen und
+  der abschließende Durchlauf waren erfolgreich.
+
+## Offen und Vorschläge für Runde 18
+
+1. Nur nach Freigabe von Nico den aktuell geprüften Stand bereitstellen. Erstes
+   Live-Signal danach nur lesend im Admin-Profil über „Status abrufen“
+   (`robot-state`). Ein echter Auftrag braucht gesondertes OK. Falls der
+   Mac-Status ausbleibt, Ticket, private Vorschau und Bridge getrennt prüfen.
+2. Live-Richtung bleibt unbekannt. Für die nächste Sichtprüfung eine freigegebene
+   Aufzeichnung einer laufenden Fahrt verwenden. Keine Fahrtrichtung erfinden.
+   Auf iPhone/Safari Pinch und Einhandbedienung auf echter Hardware testen.
+   Die Tastatur und zugängliche Namen wurden im Browser geprüft. Ein manueller
+   VoiceOver-Durchgang steht aus.
+3. Fehlende private Wohnungsdateien, Fotos und SwitchBot-Zugang bleiben lokal
+   einzurichten. Tuya-Kontingent und Ablauf des IoT-Core-Testmonats im Blick behalten.
+
+---
+
+## Archiv · Übergabe Runde 16b → Runde 17
 
 Stand: 13.12.2026, 01:15. Branch `main`, alles gepusht. Schwerpunkt Runde 17
 (Nico): Frontend und Roboterkarte. Zuerst „Neu seit 20:20“ lesen.
@@ -158,7 +281,7 @@ und `/tmp/robo-shots/after` (nicht im Repo).
 - Zoom springt noch (kein animiertes viewBox), Pinch-Zoom fehlt.
 - Echtes Pfad-Heading live unbekannt, darum zeigt der Roboter live keine Richtung.
 
-## Runde 17 (Codex): Schwerpunkt Frontend und Roboterkarte
+## Ursprünglicher Auftrag für Runde 17 (Archiv)
 
 1. Roboterkarte mit Staubis echter Karte prüfen: einmal `GET /api/map/vector`
    (ohne `force=1`), Antwort nach `/tmp` legen (nicht ins Repo) und damit
