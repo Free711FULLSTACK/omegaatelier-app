@@ -23,26 +23,26 @@
 }
 .oa-study {
   position:absolute; width:max(83%,177.73cqh); aspect-ratio:1500/844; top:50%; right:min(0px,calc((83% - 177.73cqh)*.25));
-  translate:0 -50%; animation:oa-approach 4.6s cubic-bezier(.25,.72,.28,1) both;
+  translate:0 -50%; animation:oa-approach 2.8s cubic-bezier(.25,.72,.28,1) both;
 }
 .oa-site .oa-study>img, .oa-study>svg { position:absolute; inset:0; width:100%; height:100%; }
 .oa-study>svg { color:#fff1ce; stroke-width:1.6; opacity:0; animation:oa-rule 3s ease-out; stroke-dasharray:1; }
 .oa-study-link {
   display:grid; place-items:center; position:absolute; translate:-50% -50%; width:44px; height:44px;
   border-radius:50%; background:#281d122e; border:1px solid #fff9; z-index:2;
-  transition:background .22s; animation:oa-pin .55s 1.15s both;
+  transition:background .22s; animation:oa-pin .45s .55s both;
 }
 .oa-study-link:before { content:""; position:absolute; inset:5px; background:#22190fb3; backdrop-filter:blur(8px); border-radius:50%; }
 .oa-study-link svg { position:relative; }
 .oa-study-link span {
-  position:absolute; top:calc(100% + 6px); background:#171411dc; padding:5px 12px;
-  font:500 12px/1.5 Inter,sans-serif; border-radius:20px; opacity:0; transform:translateY(-4px);
-  transition:opacity .25s, transform .25s; pointer-events:none;
+  position:absolute; left:calc(100% + 5px); background:#1b1913d9; padding:6px 12px;
+  font:500 12px/1.5 Inter,sans-serif; border-radius:20px; color:#fff9ed;
+  border:1px solid #fff4; transition:background .22s;
 }
-.oa-study-link:is(:hover,:focus-visible) span { opacity:1; transform:none; }
+.oa-study-link:is(:hover,:focus-visible) span { background:#171510; }
 .oa-study-link:hover { background:#ffedd992; }
 .oa-study-material { left:76%; top:66%; }
-.oa-study-light { left:55.5%; top:37%; }
+.oa-study-light { left:52%; top:36%; }
 .oa-cover[data-view="2"] .oa-cover-art:after { background:linear-gradient(90deg,#171611 14%,#171611e6 32%,#1716110a 78%),linear-gradient(180deg,#14100cc9,transparent 30%,transparent 65%,#14100cc9); }
 @keyframes oa-rule { from {opacity:.85;stroke-dashoffset:1} 55% {opacity:.8;stroke-dashoffset:0} to {opacity:0} }
 @keyframes oa-pin { from {opacity:0;scale:.76} }
@@ -50,7 +50,7 @@
 .oa-cover-art:after {
   content:""; position:absolute; inset:0; pointer-events:none;
   background:linear-gradient(90deg,#171611 17%,#171611ef 24%,#17161198 43%,#17161100 68%),
-    linear-gradient(180deg,#110e0bcf 0%,#13100e00 24%,transparent 68%,#100e0ad6 100%);
+    linear-gradient(180deg,#110e0bea 0%,#13100e00 24%,transparent 68%,#100e0ad6 100%);
 }
 .oa-cover[data-view="1"] .oa-cover-art:after {
   background:linear-gradient(90deg,#181711 14%,#181711e0 30%,#1817118a 50%,transparent 80%),
@@ -94,7 +94,7 @@
 .oa-cover-count i { width:clamp(70px,8vw,130px); height:1px; background:#ffffff47; }
 .oa-cover-count span { display:block; height:100%; background:#f4d395; transition:width .5s ease; }
 .oa-cover-controls p { display:flex; align-items:center; gap:14px; margin-right:auto; }
-.oa-cover-controls p span { color:#eee7dbbf; padding-left:14px; border-left:1px solid #fff5; }
+.oa-cover-controls p span { color:#eee7dbe6; padding-left:14px; border-left:1px solid #fff5; }
 .oa-cover-controls button,.oa-cover .oa-tour-control { width:44px; height:44px; border-radius:50%; border:1px solid #ffffff63; background:#1b191633; display:grid; place-items:center; }
 .oa-cover .oa-tour-control { position:absolute; right:6%; bottom:96px; z-index:1; }
 .oa-cover-controls button:hover,.oa-cover .oa-tour-control:hover { background:#fff3; }
@@ -109,6 +109,15 @@
 .oa-entry a svg:last-child { margin-left:auto; color:#867f72; }
 .oa-entry a:hover { color:#866636; }
 .oa-entry a:hover svg:last-child { transform:translate(2px,-3px); }
+.oa-cover-art video { opacity:0 }
+.oa-cover-art video[data-painted=true] { opacity:1 }
+.oa-cover .oa-cover-controls .oa-view-index { position:absolute; height:1px; width:1px; padding:0; border:none; clip-path:inset(50%); overflow:hidden; white-space:nowrap }
+.oa-cover-controls button,.oa-cover .oa-tour-control { flex:none }
+.oa-cover :is(a,button):focus-visible,.oa-site--signature .oa-header :focus-visible { outline:3px solid #ffdc94; outline-offset:4px; box-shadow:0 0 0 4px #191710 }
+.oa-cover .oa-tour-control { background:#1b1916af; border-color:#fff9 }
+.oa-cover .oa-tour-control:hover { background:#1b1916d9 }
+.oa-cover-kicker,.oa-cover-actions,.oa-cover-access { text-shadow:0 1px 5px #18130c4d }
+.oa-cover-actions a:first-child { text-shadow:none }
 @keyframes oa-fade { from { opacity:.4; } }
 @keyframes oa-approach { from { transform:scale(1.032); } }
 @media (max-width:1150px) {
@@ -123,6 +132,7 @@
   .oa-study { right:calc((83% - 177.73cqh)*.4); }
   .oa-view-picks { display:none; }
   .oa-study-light { left:62%; }
+  .oa-study-material span { left:auto; right:calc(100% + 5px); }
   .oa-entry>.oa-wrap { grid-template-columns:1fr 1fr; gap:20px 0; padding:22px 0; }
   .oa-entry a:nth-child(odd) { padding-left:0; border:0; }
   .oa-entry a { padding-block:0; }
@@ -142,6 +152,10 @@
   .oa-study-material { left:min(69%,calc(50% + 37cqw)); top:58%; }
   .oa-study-light { left:48%; top:38%; }
   .oa-cover-copy { pointer-events:none; }
+  .oa-cover { touch-action:pan-y pinch-zoom }
+  .oa-study-link span { font-size:11px; padding:4px 10px }
+  .oa-study-light { left:45% }
+  .oa-study-material { top:60% }
   .oa-cover .oa-cover-access { font-size:11px; margin-top:13px; }
   .oa-cover .oa-tour-error { top:90px; bottom:auto; }
   .oa-cover[data-view] .oa-cover-art:after {
@@ -167,8 +181,9 @@
   .oa-cover-actions a svg { display:none; }
   .oa-cover-actions { gap:10px; }
   .oa-entry span { display:none; }
+  .oa-entry a { min-height:44px; align-items:center; }
 }
 @media (prefers-reduced-motion:reduce) {
   .oa-cover-art,.oa-cover-copy > *,.oa-study,.oa-study>svg,.oa-study-link { animation:none; }
-  .oa-cover-count span,.oa-cover-actions svg,.oa-entry svg:last-child,.oa-study-link,.oa-study-link span { transition:none; }
+  .oa-cover-count span,.oa-cover-actions svg,.oa-entry svg:last-child,.oa-study-link,.oa-study-link span,.oa-cover-controls .oa-view-picks button { transition:none; }
 }
