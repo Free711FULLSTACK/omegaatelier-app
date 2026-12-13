@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import { ArrowLeft, Battery, BellRing, Cloud, LockKeyhole, Wifi, WifiOff, Map as MapIcon, Check, Clock3, Droplets, House, Layers, MapPin, Pause, Play, PlugZap, RotateCcw, SlidersHorizontal, Square, TriangleAlert, Wind, X } from 'lucide-react'
 import type { Floor } from '@/types'
@@ -50,7 +51,14 @@ function Shell({ title, source, live = false, onClose, onSwitch, onDetails, chil
 
 function Stats({ battery, duration, floorArea }: { battery: number | null; duration: string; floorArea: string }) {
   return <div className="rs-stats">
-    <div><small><Battery/>Akku</small><strong>{battery == null ? '—' : Math.round(battery) + ' %'}</strong></div>
+    <div className="rs-battery">
+      {battery != null && <svg viewBox="0 0 42 42" aria-hidden="true">
+        <circle cx="21" cy="21" r="18" stroke="#ffffff1c"/>
+        <circle className="rs-level" cx="21" cy="21" r="18" pathLength="100" strokeDasharray="100"
+          strokeDashoffset={100-Math.max(0,Math.min(100,battery))} stroke={battery < 20 ? '#ffb28c' : '#9addb5'} />
+      </svg>}
+      <small><Battery aria-hidden/>Akku</small><strong>{battery == null ? '—' : Math.round(battery) + ' %'}</strong>
+    </div>
     <div><small><Clock3/>Zeit</small><strong>{duration}</strong></div>
     <div><small><Layers/>Gereinigt</small><strong>{floorArea}</strong></div>
   </div>
@@ -146,6 +154,7 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
   const status = finished ? 'Wieder an der Station' : !running ? 'Reinigung planen' : !playing ? 'Pausiert'
     : frame?.phase === 'return' ? 'Rückfahrt' : frame?.phase === 'charge' ? 'Ladepause' : room?.name ?? 'Unterwegs'
   const done = running || finished ? sim?.rooms.filter(r => r.order > 0 && r.tEnd > 0 && time >= r.tEnd).map(r => r.id) ?? [] : []
+  const program = useSelectionMotion<HTMLDivElement>(sim && !running && !finished ? work : '')
   const charging = frame?.phase === 'charge' || !running
   const start = () => {
     if (!sim || loading) return
@@ -161,7 +170,7 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
       <section className="rs-panel" aria-label="Reinigung planen">
         <div className="rs-scroll">
           <div className="rs-eyebrow"><i/>{running ? 'Simulierte Fahrt' : finished ? 'Demo beendet' : 'Saug- & Wischroboter'}</div>
-          <h2>{status}</h2>
+          <h2><span key={status}>{status}</span></h2>
           <Stats battery={frame.battery} duration={minutes(time)} floorArea={area(frame.area)}/>
           {running || finished ? <div className="rs-progress">
             <label htmlFor="rs-time"><span>Fahrt</span><strong>{Math.round(time / Math.max(1,duration)*100)} %</strong></label>
@@ -169,7 +178,7 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
             <small>{area(frame.area)} gereinigt · {Math.ceil((duration-time)/60)} min bis zur Station</small>
           </div> : <div className="rs-programs">
             <h3>Reinigungsart</h3>
-            <div className="rs-options" role="group" aria-label="Reinigungsart">
+            <div ref={program} className="rs-options ui-selection" role="group" aria-label="Reinigungsart">
               {programs.map(([id,label,Icon]) => <button key={id} disabled={loading} aria-pressed={work === id} onClick={() => setWork(id)}><Icon/>{label}</button>)}
             </div>
           </div>}

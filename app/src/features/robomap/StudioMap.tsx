@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Focus, Minus, Plus, RotateCw, Route, Tag } from 'lucide-react'
 import type { HrVectorMap } from './homerun'
@@ -178,6 +179,7 @@ function useView(turn: number, flat: boolean) {
 export function StudioMap({ sim, map, selection, choose, position, heading, metres, active, liveTrail = false, charging = false, done = [], busy }: Props) {
   const [turn, setTurn] = useState(0)
   const [flat, setFlat] = useState(false)
+  const projection = useSelectionMotion<HTMLDivElement>(flat)
   const [labels, setLabels] = useState(true)
   const [route, setRoute] = useState(true)
   const stage = useRef<HTMLDivElement>(null)
@@ -258,7 +260,7 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
     {legend.length > 0 && <ul className="rs-legend" aria-label="Legende">
       {legend.map(([kind, text]) => <li key={kind}><i data-kind={kind} aria-hidden>{kind === 'dock' && map ? 'ϟ' : null}</i>{text}</li>)}
     </ul>}
-    <div className="rs-tools" role="group" aria-label="Kartenansicht">
+    <div ref={projection} className="rs-tools ui-selection" role="group" aria-label="Kartenansicht">
       <button title="Räumliche Karte" aria-pressed={!flat} onClick={() => { setFlat(false); recenter() }}><Box size={15}/>3D</button>
       <button title="Draufsicht" aria-pressed={flat} onClick={() => { setFlat(true); recenter() }}>2D</button>
       <i />
