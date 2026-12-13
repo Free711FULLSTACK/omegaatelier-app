@@ -47,7 +47,11 @@ try {
   assert.equal(writes.length, 0)
   await hr.cleanMapRooms(stored, [4, 1], 2, true)
   assert.deepEqual(writes, [{ mode: 'rooms', target: [4, 1], passes: 2, revision: 'A', confirm_floor: true }])
-  console.log('HomeRun · 19 unsafe selections blocked, confirmed multi-room request sent once to the mock.')
+  for (const body of [{}, { ok:false }, null]) {
+    globalThis.fetch = async () => Response.json(body)
+    await assert.rejects(hr.command('locate'), /nicht bestätigt|HTTP/)
+  }
+  console.log('HomeRun · 19 unsafe selections blocked, one multi-room request, 3 missing or negative acknowledgements rejected.')
 } finally {
   globalThis.fetch = originalFetch
   await vite.close()

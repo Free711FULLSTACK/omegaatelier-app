@@ -30,7 +30,7 @@ import { LiveStudio } from './RobotStudio'
 import { HomeRunWindow } from './HomeRunWindow'
 import { useRobo, newLive, type View, type Layers as LayerSet } from './store'
 import {
-  HomeRun, HrError, isHostedStudio, loadConfig, saveConfig, supports, toLiveInput, STATE_DE, levelDe, DEFAULT_URL,
+  HomeRun, HrError, isHostedStudio, isMacBridge, loadConfig, saveConfig, supports, toLiveInput, STATE_DE, levelDe, DEFAULT_URL,
   type HrConfig, type HrState, type HrCaps, type HrFloor, type HrDiagnostics, type HrVectorMap, type HrRobotState, type HrDirection, type HrRun,
 } from './homerun'
 import { readCachedMap, saveCachedMap } from './mapCache'
@@ -274,13 +274,19 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
       setSt(s); setLink('online'); setSetup(false)
       prevState.current = s.state
       addLog({ kind: 'state', title: `Verbunden · ${STATE_DE[s.state] ?? s.state}`, detail: s.source === 'sim' ? 'Simulator des Backends (kein local_key)' : s.source === 'cloud' ? `Tuya Cloud · ${s.battery ?? '–'} % Akku` : `${s.battery ?? '–'} % Akku` })
-    }).catch((e: HrError) => { if (!alive) return; setLink('offline'); setErr(e); setSetup(true) })
+    }).catch((e: HrError) => {
+      if (!alive) return
+      setLink('offline'); setErr(e)
+      // On the website the relay always targets the Mac. Keep the status panel
+      // visible when that Mac is offline instead of asking for a different URL.
+      if (!isHostedStudio() || !isMacBridge(cfg.url)) setSetup(true)
+    })
     const off = hr.stream((s) => { if (alive) { setSt(s); setLink('online') } }, (up, e) => {
       if (!alive) return
       if (up) { setLink('online'); setErr(null) } else { setLink('offline'); setSt(null); if (e) setErr(e) }
     })
     return () => { alive = false; off() }
-  }, [hr, addLog])
+  }, [hr, addLog, cfg.url])
   useEffect(() => {
     setCaps(null)
     setCapsError(false)
@@ -565,7 +571,8 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
     return <LiveStudio key={identity} sim={rsim ?? undefined} map={vmap ?? undefined} state={trusted ? st : null} caps={capsError ? null : caps}
       cached={cached || !online} now={now} robotUrl={cfg.url} connection={link}
       status={link === 'offline' || capsError || noMap ? 'error' : mapStatus}
-      message={capsError ? 'Die Bridge meldet keine Gerätefunktionen.' : noMap ? 'Die Bridge liefert für dieses Gerät keine Karte.' : mapErr}
+      message={link === 'offline' && isHostedStudio() ? 'Öffne Omega Atelier auf dem Mac mit der Bridge und erlaube den lokalen Netzwerkzugriff.'
+        : capsError ? 'Die Bridge meldet keine Gerätefunktionen.' : noMap ? 'Die Bridge liefert für dieses Gerät keine Karte.' : mapErr}
       onReload={() => { if (online && !capsError && !noMap) void loadMap(); else applyCfg(cfg) }}
       onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
   }

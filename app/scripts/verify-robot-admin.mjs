@@ -47,6 +47,7 @@ try {
       const method = init.method || 'GET'
       const path = url.pathname
       if (url.origin === 'http://localhost:8787' && method === 'GET') {
+        if (sessionStorage.getItem('mock-bridge-down')) throw new TypeError('bridge offline')
         if (path === '/api/state') return json(state())
         if (path === '/api/capabilities') return json({
           profile:'cloud', name:'Staubi', fallback:'lan_unreachable',
@@ -128,7 +129,7 @@ try {
   assert.ok(await button('Finden').isDisabled())
   await page.waitForFunction(() => !!window.mock.release)
   await page.evaluate(() => window.mock.release())
-  const accepted = () => page.getByText(/Auftrag an die lokale Bridge übermittelt/).waitFor()
+  const accepted = () => page.getByText(/Die Bridge hat den Auftrag bestätigt/).waitFor()
   await accepted()
   await mode('accepted')
   for (const [state,name] of [['cleaning','Pause'],['paused','Zur Station'],['docked','Finden']]) {
@@ -155,6 +156,17 @@ try {
     ...['start','pause','home','locate'].map(action => ['relay','/api/command',{action}]),
     ['relay','/api/map/target-clean',{mode:'rooms',target:[0],passes:1,revision:'rev',confirm_floor:true}],
   ])
+  await page.evaluate(() => sessionStorage.setItem('mock-bridge-down','1'))
+  await page.reload()
+  await page.getByText('Bridge nicht erreichbar',{exact:true}).waitFor()
+  await account(true)
+  await page.getByText(/Prüfe, ob die HomeRun-Bridge/).waitFor()
+  for (const name of ['Start','Pause','Finden','Zur Station']) assert.ok(await button(name).isDisabled())
+  await shot('offline')
+  await page.evaluate(() => sessionStorage.removeItem('mock-bridge-down'))
+  await page.getByRole('button',{name:/Neu verbinden|Neu laden/}).click()
+  await button('Arbeitszimmer auf der Karte').waitFor()
+  assert.deepEqual(await events(), [])
   assert.deepEqual(errors,[])
   console.log('Chrome · hosted owner/guest, no automatic writes, ticket, private preview, bridge, offline, busy and five mock commands passed.')
 } catch (e) {

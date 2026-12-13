@@ -165,6 +165,7 @@ export class HomeRun {
   }
 
   async req<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+    const needsAck = body !== undefined && ['/api/command','/api/map/target-clean'].includes(path)
     if (body !== undefined && isHostedStudio()) {
       if (!isMacBridge(this.cfg.url)) throw new HrError('Auf der Website ist nur die HomeRun-Bridge auf diesem Mac steuerbar.', 'auth', 403)
       const [{useAuthStore},{api}] = await Promise.all([import('@/store/useAuthStore'),import('@/components/twin/privateApi')])
@@ -172,7 +173,7 @@ export class HomeRun {
       if (!owner) throw new HrError('Melde dich für die Steuerung mit dem Eigentümerkonto an.', 'auth', 403)
       const response = await api('bridge-command',owner,signal ?? new AbortController().signal,path,undefined,body)
       const data = await response.json().catch(() => null)
-      if (!data || data.ok === false || (['/api/command','/api/map/target-clean'].includes(path) && data.ok !== true)) {
+      if (!data || data.ok === false || (needsAck && data.ok !== true)) {
         throw new HrError('Die Bridge hat den Auftrag nicht bestätigt. Bitte prüfe den Gerätestatus.', 'http')
       }
       return data as T
@@ -196,6 +197,7 @@ export class HomeRun {
       const msg = d?.error || `HTTP ${r.status}`
       throw new HrError(msg, r.status === 404 && /map/i.test(path) ? 'nomap' : 'http', r.status)
     }
+    if (needsAck && d?.ok !== true) throw new HrError('Die Bridge hat den Auftrag nicht bestätigt. Bitte prüfe den Gerätestatus.', 'http')
     return data as T
   }
 
@@ -287,7 +289,10 @@ export class HomeRun {
 export function toLiveInput(v: HrVectorMap): LiveMapInput {
   const at = v.route_info?.at ?? null
   return {
-    key: [v.layout_revision ?? '', v.robot_px?.join(',') ?? '', v.floor_id ?? '', v.map_id ?? '', v.width, v.height, v.rooms.length, v.rooms.map((r) => `${r.id}:${r.name}`).join(','), at ?? '', v.path?.length ?? 0, v.route_info?.live ? 'L' : ''].join('|'),
+    key: [
+      v.layout_revision, v.robot_px, v.charger_px, v.floor_id, v.map_id, v.width, v.height, v.resolution_cm, v.origin,
+      v.rooms.length, v.rooms.map(r => `${r.id}:${r.name}`).join(','), at, v.path?.length ?? 0, v.route_info?.live ? 'L' : '',
+    ].join('|'),
     res: v.resolution_cm || 5,
     origin: v.origin ?? [0, 0],
     rooms: v.rooms.map((r) => ({ id: r.id, name: r.name, rings: r.rings, area: r.area_m2 })),

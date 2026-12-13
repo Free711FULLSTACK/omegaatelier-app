@@ -67,7 +67,7 @@ export async function executeCleaningChain(chain: CleaningChain, confirmedFloor 
       // cleanMapRooms fetches a fresh revision once and checks floor, source, IDs and exact names.
       await hr.cleanMapRooms(step.map, step.roomIds, step.passes, confirmedFloor)
     }
-    return state.source === 'sim' ? 'Auftrag an den Simulator übermittelt – kein reales Gerät gesteuert.' : 'Auftrag an die lokale Bridge übermittelt. Die tatsächliche Fahrt bitte am Gerät prüfen.'
+    return state.source === 'sim' ? 'Auftrag an den Simulator übermittelt – kein reales Gerät gesteuert.' : 'Die Bridge hat den Auftrag bestätigt. Prüfe den Gerätestatus für die Ausführung.'
   } finally { executing = false }
 }
 

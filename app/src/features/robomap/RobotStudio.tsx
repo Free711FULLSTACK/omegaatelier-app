@@ -247,7 +247,7 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, conne
   const [pending, setPending] = useState<CleaningStep | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null)
+  const [feedback, setFeedback] = useState<{ text: string; error?: boolean; reload?: boolean } | null>(null)
   const lock = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const moving = state?.state === 'cleaning' || state?.state === 'returning'
@@ -294,7 +294,7 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, conne
       const result = await executeCleaningChain({ robotUrl, steps: [pending] }, confirmed)
       if (pending.kind === 'rooms') clear()
       setFeedback({ text: result })
-    } catch (e) { setFeedback({ text: message(e), error: true }) }
+    } catch (e) { setFeedback({ text: message(e), error: true, reload: pending.kind === 'rooms' }) }
     finally { lock.current = false; setBusy(false) }
   }
 
@@ -304,6 +304,7 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, conne
   const Network = !online ? WifiOff : cloud ? Cloud : Wifi
   const hint = !access ? !owner ? 'Nur das bestätigte Eigentümerkonto kann Staubi steuern. Du kannst die Karte ansehen oder die Simulation ausprobieren.'
     : 'Zum Steuern verbinde die HomeRun-Bridge auf diesem Mac.'
+    : connection === 'connecting' ? 'Verbindung zur HomeRun-Bridge wird aufgebaut.'
     : !online ? 'Prüfe, ob die HomeRun-Bridge auf dem Mac läuft.' : !state ? 'Die Steuerung wartet auf einen aktuellen Gerätestatus.'
     : !caps ? 'Verfügbare Befehle werden geprüft.' : !commands.some(([action]) => supports(caps, action)) && !canChoose
       ? 'Die Bridge meldet nur Leserechte. Prüfe die Freigabe für die Steuerung in der Einrichtung.'
@@ -340,9 +341,11 @@ export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, conne
       </div>
       <div className="rs-bottom">
         {busy ? <p className="rs-notice" role="status">Sende Auftrag …</p> : feedback &&
-          <p className="rs-notice" role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+          <p className="rs-notice" role={feedback.error ? 'alert' : 'status'}>{!feedback.error && <Check size={15} aria-hidden/>} {feedback.text}</p>}
         {canChoose && <button className="rs-primary" onClick={review} disabled={busy || !selection.length}><Check/>Raumauftrag prüfen</button>}
-        {map && !current && online && onReload && <button className="rs-reload" onClick={onReload}><RotateCcw/>Karte aktualisieren</button>}
+        {map && onReload && (!current || feedback?.reload) && <button className="rs-reload" onClick={() => {
+          clear(); setFeedback(null); onReload()
+        }}><RotateCcw/>{online ? 'Karte aktualisieren' : 'Neu verbinden'}</button>}
         <p>{!access && <LockKeyhole size={13} aria-hidden/>} {hint}</p>
       </div>
     </section>

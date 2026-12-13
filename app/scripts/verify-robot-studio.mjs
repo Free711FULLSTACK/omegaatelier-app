@@ -81,6 +81,7 @@ try {
   assert.equal(devicePosition(map, false, 145000), null)
   assert.equal(devicePosition(map, true, 110000), null)
   assert.equal(devicePosition({ ...map, route_info:{live:false} }, false, 110000), null)
+  assert.notEqual(toLiveInput(map).key, toLiveInput({ ...map, charger_px:[10,30] }).key, 'refresh dock without a layout change')
   const live = buildLiveSim(toLiveInput(map))
   const scan = { resolution_cm:5, walls: [
     ...Array.from({ length:20 }, (_,y) => [7,y]), [8,6], [9,6], [7,24], [7,25], [7,25],
