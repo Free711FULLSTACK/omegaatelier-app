@@ -53,7 +53,7 @@ const snapshot = process.env.ROBOT_MAP_FILE ? JSON.parse(readFileSync(process.en
 const errors = []
 let browser
 async function open(viewport, variant) {
-  const page = await browser.newPage({ serviceWorkers: 'block', viewport, deviceScaleFactor: 2 })
+  const page = await browser.newPage({ serviceWorkers: 'block', viewport, hasTouch: viewport.width < 500, deviceScaleFactor: 2 })
   page.setDefaultTimeout(20000)
   page.on('pageerror', e => errors.push(e.message))
   page.on('console', m => { if (m.type() === 'error' || /GL_INVALID|GL ERROR|INVALID_OPERATION/.test(m.text())) errors.push(m.text()) })
@@ -98,6 +98,36 @@ async function scenario(label, run) {
   }
 }
 
+async function zoomTest(page, mobile) {
+  const stage = page.locator('.rs-stage')
+  const read = () => stage.locator('svg.rs-layer').first().evaluate(s => s.getAttribute('viewBox').split(' ').map(Number))
+  const initial = await read()
+  if (mobile) {
+    const client = await page.context().newCDPSession(page)
+    const { x, y, width, height } = await stage.boundingBox()
+    const finger = (id, offset) => ({ id, x: x + width*.5 + offset, y: y + height*.5 })
+    const touch = (type, ...touchPoints) => client.send('Input.dispatchTouchEvent', { type, touchPoints })
+    await touch('touchStart', finger(1,-40), finger(2,40))
+    for (const n of [50,65,80]) await touch('touchMove', finger(1,-n), finger(2,n))
+    await touch('touchEnd')
+    await page.waitForFunction(w => document.querySelector('.rs-layer').viewBox.baseVal.width < w*.6, initial[2])
+    assert.equal(await page.locator('.rs-room[aria-pressed=true]').count(), 0, 'pinch must not select')
+    await shot(page, 'demo-pinch')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+  } else {
+    await page.getByRole('button', { name: 'Karte vergrößern' }).click()
+    await page.waitForFunction(w => document.querySelector('.rs-layer').viewBox.baseVal.width < w, initial[2])
+    assert.ok((await read())[2] > initial[2]/1.5, 'zoom interpolates')
+    await settle(page)
+  }
+  await stage.focus()
+  const before = await read()
+  await page.keyboard.press('ArrowRight')
+  assert.ok((await read())[0] > before[0])
+  await page.keyboard.press('0')
+  if (!mobile) await settle(page)
+  assert.deepEqual(await read(), initial, 'fit restores all bounds')
+}
   // Demo
   for (const [name, viewport] of [['demo', { width: 1440, height: 900 }], ['demo-mobile', { width: 390, height: 844 }]]) await scenario(name, async () => {
     const page = await open(viewport)
@@ -105,6 +135,7 @@ async function scenario(label, run) {
     await page.getByRole('button', { name: 'Simulation starten' }).waitFor()
     await settle(page)
     await shot(page, name + '-idle')
+    await zoomTest(page, viewport.width < 500)
     await page.getByRole('button', { name: 'Küche auf der Karte' }).click()
     await page.getByRole('button', { name: 'Bad auf der Karte' }).click()
     await settle(page)
@@ -171,7 +202,24 @@ if (snapshot) for (const width of [1440, 390]) await scenario('snapshot', async 
   assert.equal(await page.locator('.rs-stage title').filter({ hasText: /^Ladestation$/ }).count(), snapshot.charger_px ? 1 : 0)
   assert.ok(await page.locator('.rs-legend').getByText('Letzte Fahrt').isVisible() || snapshot.route_info?.live || !snapshot.path?.length)
   await settle(page)
+  const tags = await page.locator('.rs-tag').evaluateAll(nodes => nodes.map(n => n.getBoundingClientRect().toJSON()))
+  assert.equal(tags.length, names.length, 'all room labels shown')
+  for (const [i,a] of tags.entries()) for (const b of tags.slice(i+1)) {
+    assert.ok(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom, 'room labels do not overlap')
+  }
+  if (snapshot.charger_px) {
+    const offset = await page.locator('.rs-stage').evaluate(el => {
+      const pin = el.querySelector('.rs-station-pin path')
+      const tip = pin.getPointAtLength(pin.getTotalLength()).matrixTransform(pin.getScreenCTM())
+      const robot = el.querySelector('.rs-robot circle').getBoundingClientRect()
+      return Math.hypot(tip.x - robot.x - robot.width/2, tip.y - robot.y - robot.height/2)
+    })
+    assert.ok(offset < 1, 'station marker points to the measured docked position')
+  }
   await shot(page, 'snapshot-' + width)
+  await page.getByRole('button', { name: '2D', exact:true }).click()
+  await page.waitForTimeout(820)
+  await shot(page, 'snapshot-flat-' + width)
 })
 assert.deepEqual(errors, [])
 console.log('Errors: none')

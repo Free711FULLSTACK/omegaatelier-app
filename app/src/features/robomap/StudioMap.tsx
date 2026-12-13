@@ -1,8 +1,10 @@
-import { memo, useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import { Box, Focus, Minus, Plus, RotateCw, Route, Tag } from 'lucide-react'
 import type { HrVectorMap } from './homerun'
 import { ROBOT_R, type RoboSim, type V2 } from './model'
 import { cameraAt, demoRuns, deviceTrail, viewFor, wallChunks, type Camera, type TrailRun } from './studioGeometry'
+import { useMapZoom } from './useMapZoom'
+import { labelAnchors, scanChunks } from './studioScan'
 import { Materials, Floor, Structure, zonesOf } from './StudioModel'
 export { swatch } from './StudioModel'
 
@@ -26,25 +28,34 @@ interface Props {
 const area = (m2: number) => Math.round(m2) + ' m²'
 type Spot = { x: number; y: number; half: number }
 
-const Names = memo(function Names({ camera, sim, selection, done, px, zones, compact }: Pick<Props, 'sim' | 'selection'> & {
+const Names = memo(function Names({ camera, sim, selection, done, px, zones, compact, station }: Pick<Props, 'sim' | 'selection'> & {
+  station: V2 | null
   camera: Camera; px: number; done: string[]; zones: { label: string; c: V2; kind: 'nogo' | 'nomop'; span: number }[]; compact: boolean
 }) {
-  const used: Spot[] = []
+  const anchors = useMemo(() => labelAnchors(sim), [sim])
+  const used: Spot[] = station ? [{ ...station, half: 22 }, { ...dockMarker(station, px), half: 13 }] : []
   const free = (x: number, y: number, half: number) => !used.some(t => Math.abs(t.x - x) < (t.half + half + 4) * px && Math.abs(t.y - y) < 30 * px)
   const ranked = sim.rooms.slice().sort((a,b) => Number(selection.includes(b.id)) - Number(selection.includes(a.id)) || b.area - a.area)
   const rooms = ranked.map(room => {
-    const { x: anchor, y } = camera.at(room.label, 14)
     const n = selection.indexOf(room.id), chosen = n >= 0, finished = done.includes(room.id)
     const name = room.name.length > 19 ? room.name.slice(0, 17) + '…' : room.name
-    const size = compact ? '' : area(room.area)
     const lead = chosen || finished ? 22 : 0
-    const half = (name.length * 7.1 + size.length * 5.6 + (size ? 30 : 22) + lead) / 2
-    const limit = camera.width/2 - (half+4)*px
-    const x = Math.min(limit, Math.max(-limit, anchor))
-    if (!free(x, y, half)) return null
-    used.push({ x, y, half })
+    const place = (size: string) => {
+      const half = (name.length * 7.1 + size.length * 5.6 + (size ? 30 : 22) + lead) / 2
+      const limit = Math.max(0, camera.width/2 - (half+4)*px)
+      for (const point of anchors[room.idx]) {
+        const { x: anchor, y } = camera.at(point, 10)
+        const x = Math.min(limit, Math.max(-limit, anchor))
+        if (free(x, y, half)) return { x, y, half, size }
+      }
+    }
+    const spot = (!compact && place(area(room.area))) || place('')
+    if (!spot) return null
+    const { x, y, half, size } = spot
+    used.push(spot)
     const left = -half + 12 + lead
-    return <g key={room.id} transform={`translate(${x} ${y}) scale(${px})`} className="rs-tag" data-chosen={chosen}>
+    return <g key={room.id} transform={`translate(${x} ${y}) scale(${px})`} className="rs-tag" data-chosen={chosen}
+      data-room={room.id}>
       <rect x={-half} y="-14" width={2*half} height="28" rx="14" fill={chosen ? 'url(#rs-gold)' : '#1c1e1b'} fillOpacity={chosen ? 1 : .9}
         stroke={chosen ? '#fff1cc' : '#ffffff'} strokeOpacity={chosen ? .9 : .16}/>
       {chosen && <><circle cx={-half + 15} r="9.5" fill="#2a251b"/><text x={-half + 15} y="4" textAnchor="middle" fontSize="11" fontWeight="700" fill="#f6dfa7">{n + 1}</text></>}
@@ -67,6 +78,21 @@ const Names = memo(function Names({ camera, sim, selection, done, px, zones, com
   })
   return <g pointerEvents="none" fontFamily="inherit">{rooms}{chips}</g>
 })
+
+// The measured parking point can sit directly under the puck. Keep a linked
+// marker above the model, even when the tower faces away from the viewer.
+function dockMarker(p: V2, px: number) {
+  return { x: p.x + 28 * px, y: p.y + (p.y > 0 ? 23 : -27) * px }
+}
+
+function StationPin({ at, px }: { at: V2; px: number }) {
+  const marker = dockMarker(at, px)
+  return <g className="rs-station-pin" transform={`translate(${marker.x} ${marker.y}) scale(${px})`}>
+    <path d={`M0 0L${(at.x-marker.x)/px} ${(at.y-marker.y)/px}`} stroke="#ffe2a2" strokeWidth="1.6"/>
+    <rect x="-11" y="-11" width="22" height="22" rx="7" stroke="#ffe2a2" strokeWidth="1.6" fill="#222520"/>
+    <path d="M1 -7L-5 1H-1L-2 7L5 -1H1Z" fill="#ffe2a2" stroke="#ffe2a2" strokeLinejoin="round"/>
+  </g>
+}
 
 /** The XU7100 as a small porcelain puck: contact shadow, body, LiDAR turret, heading and a status halo. */
 function Robot({ camera, at, heading, active, live, scale }: { camera: Camera; at: V2; heading?: number; active: boolean; live: boolean; scale: number }) {
@@ -106,12 +132,13 @@ function Trail({ runs, metres, faded, plan }: { runs: TrailRun[]; metres?: numbe
   const cut = now && metres !== undefined ? { pathLength: Math.max(1, now.s1 - now.s0), strokeDasharray: `${metres - now.s0} ${now.s1 - now.s0 + 1}` } : {}
   return <g fill="none" strokeLinecap="round" strokeLinejoin="round">
     {planned && <path d={planned} stroke="#f0d9a6" strokeWidth="1.5" opacity=".42" className="rs-plan"/>}
-    <g opacity={faded ? .62 : 1}>
+    <g opacity={faded ? .76 : 1}>
       <path d={doneClean} stroke="#fff3d6" strokeWidth="20" opacity=".3"/>
       {now?.clean && <path d={now.d} {...cut} stroke="#fff3d6" strokeWidth="20" opacity=".3"/>}
       <path d={doneMove} stroke="#f7f3e8" strokeWidth="2.2" strokeDasharray="0.1 8" opacity=".6"/>
       {now && !now.clean && <path d={now.d} pathLength={cut.pathLength} strokeDasharray={metres !== undefined ? `${Math.max(0, metres - now.s0)} ${now.s1 - now.s0 + 1}` : undefined} stroke="#f7f3e8" strokeWidth="2.2" opacity=".6"/>}
-      <path d={doneClean} stroke="#dcb56b" strokeWidth="2.2" strokeDasharray={faded ? '9 6' : undefined}/>
+      {faded && <path d={doneClean} stroke="#70542a" opacity=".52" strokeWidth="3.6" strokeDasharray="9 6"/>}
+      <path d={doneClean} stroke={faded ? '#ffde94' : '#dcb56b'} strokeWidth="2.2" strokeDasharray={faded ? '9 6' : undefined}/>
       {now?.clean && <path d={now.d} {...cut} stroke="#dcb56b" strokeWidth="2.2"/>}
     </g>
   </g>
@@ -141,17 +168,12 @@ function useView(turn: number, flat: boolean) {
   return view
 }
 
-const origin = { x: 0, y: 0 }
 export function StudioMap({ sim, map, selection, choose, position, heading, metres, active, charging = false, done = [], busy }: Props) {
   const [turn, setTurn] = useState(0)
   const [flat, setFlat] = useState(false)
   const [labels, setLabels] = useState(true)
   const [route, setRoute] = useState(true)
-  const [zoom, setZoom] = useState(1)
-  const [center, setCenter] = useState(origin)
   const stage = useRef<HTMLDivElement>(null)
-  const pan = useRef<{ start: V2; center: V2 } | null>(null)
-  const moved = useRef(false)
   const [size, setSize] = useState({ width: 900, height: 640 })
   useEffect(() => {
     if (!stage.current) return
@@ -161,7 +183,7 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
   }, [])
   const view = useView(turn, flat)
   const camera = useMemo(() => cameraAt(sim.grid, view.bearing, view.elevation), [sim.grid, view])
-  const chunks = useMemo(() => wallChunks(sim.walls, sim.rooms), [sim])
+  const chunks = useMemo(() => map ? scanChunks(map, sim.rooms) : wallChunks(sim.walls, sim.rooms), [map, sim])
   const runs = useMemo<TrailRun[]>(() => {
     if (!map) return demoRuns(sim)
     const d = deviceTrail(map)
@@ -177,23 +199,11 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
   const order = sim.plan?.custom ? sim.plan.order : []
   const matches = order.length === selection.length && order.every((id, i) => id === selection[i])
   const planned = !map && matches && (metres === undefined || metres <= 0 || metres < sim.pathLen) && runs.some(r => r.clean)
-  const width = camera.width / zoom, height = camera.height / zoom
-  const px = Math.max(width / Math.max(1,size.width), height / Math.max(1,size.height))
-  const clamp = (n: number, max: number) => Math.min(max, Math.max(-max, n))
-  const fix = (p: V2, z: number) => ({ x: clamp(p.x, camera.width*(1-1/z)/2), y: clamp(p.y, camera.height*(1-1/z)/2) })
-  function move(e: PointerEvent<HTMLDivElement>) {
-    if (!pan.current || zoom <= 1) return
-    const dx = e.clientX - pan.current.start.x, dy = e.clientY - pan.current.start.y
-    if (!moved.current && Math.hypot(dx, dy) < 5) return
-    moved.current = true
-    e.currentTarget.setPointerCapture(e.pointerId)
-    setCenter(fix({ x: pan.current.center.x - dx * px, y: pan.current.center.y - dy * px }, zoom))
-  }
-  function magnify(z: number) { setZoom(z); setCenter(fix(center,z)) }
-  const labelScale = Math.min(px, camera.width/460)
-  const box = `${center.x-width/2} ${center.y-height/2-camera.rise*10} ${width} ${height}`
+  const { zoom, px, box, zoomBy, reset, recenter, moved, events } = useMapZoom(camera, size)
+  const labelScale = Math.min(px, camera.width / (map ? 355 : 410))
   const travelled = metres === undefined || metres > 0
   const dock = !map || !!map.charger_px
+  const station = useMemo(() => dock ? camera.at(sim.dock.robot) : null, [camera, sim, dock])
   const legend = [
     route && travelled && runs.length > 0 && ['clean', map && !map.route_info?.live ? 'Letzte Fahrt' : 'Gereinigt'],
     route && planned && ['plan', 'Geplante Bahnen'],
@@ -204,10 +214,21 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
   ].filter(Boolean) as [string, string][]
   return <div className="rs-model">
     <div ref={stage} className="rs-stage" role="group" aria-label={flat ? 'Roboterkarte in Draufsicht' : 'Räumliche Roboterkarte'}
-      style={{ touchAction: zoom > 1 ? 'none' : 'manipulation', cursor: zoom > 1 ? 'grab' : undefined }}
-      onPointerDown={e => { moved.current = false; pan.current = { start: { x: e.clientX, y: e.clientY }, center } }}
-      onPointerMove={move} onPointerUp={() => { pan.current = null }} onPointerCancel={() => { pan.current = null }}
-      onClickCapture={e => { if (moved.current && e.detail > 0) e.stopPropagation() }}>
+      tabIndex={0} aria-describedby="rs-instructions" style={{ cursor: zoom > 1 ? 'grab' : undefined }}
+      {...events} onClickCapture={e => {
+        if (!e.detail) return
+        if (moved.current) { e.stopPropagation(); return }
+        // A label can straddle two rooms or a hole. Honour its identity on tap.
+        if (choose && labels) for (const tag of e.currentTarget.querySelectorAll<SVGGElement>('.rs-tag')) {
+          const r = tag.getBoundingClientRect()
+          if (e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom) {
+            e.stopPropagation()
+            choose(tag.dataset.room!)
+            break
+          }
+        }
+      }}>
+      <span className="rs-sr" id="rs-instructions">Mit Plus und Minus zoomen, mit Pfeiltasten verschieben. Null passt die Karte ein.</span>
       {/* Static layers are painted once; only the trail and robot layers change while the robot drives. */}
       <svg viewBox={box} className="rs-layer" aria-hidden={choose ? undefined : true}>
         <Materials />
@@ -220,26 +241,27 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
         <Structure sim={sim} chunks={chunks} camera={camera} dock={dock} charging={charging} scale={Math.max(1, 13 * labelScale / 17)}/>
       </svg>
       <svg viewBox={box} className="rs-layer rs-over" aria-hidden="true">
-        {labels && <Names sim={sim} camera={camera} selection={selection} done={done} px={labelScale} zones={zones} compact={size.width < 560}/>}
+        {labels && <Names sim={sim} camera={camera} selection={selection} done={done} px={labelScale} zones={zones} compact={size.width < 560} station={station}/>}
+        {station && map && <StationPin at={station} px={labelScale}/>}
         {position && <Robot camera={camera} at={position} heading={map ? undefined : heading} active={active} live={!!map}
           scale={Math.max(1, 16 * labelScale / ROBOT_R)}/>}
       </svg>
     </div>
     {busy && <p className="rs-busy" role="status">{busy}</p>}
     {legend.length > 0 && <ul className="rs-legend" aria-label="Legende">
-      {legend.map(([kind, text]) => <li key={kind}><i data-kind={kind}/>{text}</li>)}
+      {legend.map(([kind, text]) => <li key={kind}><i data-kind={kind} aria-hidden>{kind === 'dock' && map ? 'ϟ' : null}</i>{text}</li>)}
     </ul>}
     <div className="rs-tools" role="group" aria-label="Kartenansicht">
-      <button title="Räumliche Karte" aria-pressed={!flat} onClick={() => { setFlat(false); setCenter(origin) }}><Box size={15}/>3D</button>
-      <button title="Draufsicht" aria-pressed={flat} onClick={() => { setFlat(true); setCenter(origin) }}>2D</button>
+      <button title="Räumliche Karte" aria-pressed={!flat} onClick={() => { setFlat(false); recenter() }}><Box size={15}/>3D</button>
+      <button title="Draufsicht" aria-pressed={flat} onClick={() => { setFlat(true); recenter() }}>2D</button>
       <i />
-      <button title="Karte drehen" aria-label="Karte drehen" onClick={() => { setTurn(turn+1); setCenter(origin) }}><RotateCw/></button>
+      <button title="Karte drehen" aria-label="Karte drehen" onClick={() => { setTurn(turn+1); recenter() }}><RotateCw/></button>
       <button title="Raumnamen" aria-label="Raumnamen" aria-pressed={labels} onClick={() => setLabels(!labels)}><Tag/></button>
       <button title="Fahrspur" aria-label="Fahrspur" aria-pressed={route} onClick={() => setRoute(!route)}><Route/></button>
       <i />
-      <button title="Verkleinern" aria-label="Karte verkleinern" disabled={zoom === 1} onClick={() => magnify(zoom-.5)}><Minus/></button>
-      <button title="Karte einpassen" aria-label="Karte einpassen" onClick={() => { magnify(1); setTurn(Math.round(turn / 4) * 4) }}><Focus/></button>
-      <button title="Vergrößern" aria-label="Karte vergrößern" disabled={zoom >= 4} onClick={() => magnify(zoom+.5)}><Plus/></button>
+      <button title="Verkleinern" aria-label="Karte verkleinern" disabled={zoom === 1} onClick={() => zoomBy(-.5)}><Minus/></button>
+      <button title="Karte einpassen" aria-label="Karte einpassen" onClick={() => { reset(); setTurn(Math.round(turn / 4) * 4) }}><Focus/></button>
+      <button title="Vergrößern" aria-label="Karte vergrößern" disabled={zoom >= 4} onClick={() => zoomBy(.5)}><Plus/></button>
     </div>
   </div>
 }

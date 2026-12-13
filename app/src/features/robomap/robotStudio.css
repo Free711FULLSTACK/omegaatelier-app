@@ -306,3 +306,7 @@
   .rm-root .rm-setup .rm-oneclick small { text-align:center }
   .rm-root .rm-setup form input { font-size:16px }
 }
+
+.rs-stage { touch-action:none }
+.rs-stage:focus-visible { outline:2px solid var(--rs-accent); outline-offset:1px; border-radius:12px }
+.rs-legend i[data-kind=dock]:not(:empty) { display:grid; place-content:center; width:13px; height:13px; color:var(--rs-accent); font:700 11px/1 system-ui }
