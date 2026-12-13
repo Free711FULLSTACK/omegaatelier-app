@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Eye, Pencil, Sofa } from 'lucide-react'
+import { ArrowRight, Check, Eye, Pause, Pencil, Play, Sofa } from 'lucide-react'
 import { MarketingLayout } from '@/components/marketing/Marketing'
 import { TEMPLATES } from '@/data/templates'
 import { PLANS } from '@/lib/entitlements'
@@ -15,7 +15,7 @@ const IMG = '/marketing/hero/'
 function Picture({ name, alt, eager = false, className }: { name: string; alt: string; eager?: boolean; className?: string }) {
   return (
     <picture className={className}>
-      <source type="image/webp" srcSet={`${IMG}${name}-1280.webp 1280w, ${IMG}${name}-1920.webp 1920w`} sizes="(max-width: 860px) 100vw, 60vw" />
+      <source type="image/webp" srcSet={`${IMG}${name}-1280.webp 1280w, ${IMG}${name}-1920.webp 1920w`} sizes={name === 'haus-tag' ? '(max-width: 860px) 100vw, 60vw' : '100vw'} />
       <img src={`${IMG}${name}-1920.jpg`} alt={alt} width={1920} height={1080} loading={eager ? 'eager' : 'lazy'} decoding="async" {...(eager ? { fetchpriority: 'high' } : {})} />
     </picture>
   )
@@ -99,44 +99,88 @@ const LIGHTS = [
   { id: 'nacht', label: 'Nacht', time: '23:00' },
 ] as const
 
+/** Wait for the selected photograph before uncovering it. Only one fixed
+ * camera for all exposures, so the floor and walls stay aligned. */
+function Projection({ frames, index }: { frames: {name:string; alt:string}[]; index:number }) {
+  const stage = useRef<HTMLDivElement>(null)
+  const [shown, show] = useState(index)
+  useEffect(() => {
+    const photo = stage.current?.querySelectorAll('img')[index]
+    if (!photo || shown === index) return
+    let stale = false
+    const reveal = () => { if (!stale && photo.naturalWidth) show(index) }
+    if (photo.complete) reveal()
+    else photo.addEventListener('load', reveal)
+    return () => { stale = true; photo.removeEventListener('load', reveal) }
+  },[index,shown])
+  return <div className="lp-light-stage" ref={stage}>
+    {frames.map(({name,alt}, k) => <Picture key={name} name={name}
+      className={'lp-light-shot' + (k === shown ? ' is-on' : '')} alt={k === shown ? alt : ''}/>)}
+    <div className="lp-light-veil" aria-hidden="true"/>
+  </div>
+}
+
+function Dial({ label, options, index, select, running = false }: {
+  label:string; options:{ title:string; label:string }[]; index:number; select:(index:number)=>void; running?:boolean
+}) {
+  return <div className="lp-light-dial" role="radiogroup" aria-label={label} onKeyDown={e => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return
+    const n = options.length
+    const next = e.key === 'Home' ? 0 : e.key === 'End' ? n-1 :
+      ['ArrowDown','ArrowRight'].includes(e.key) ? (index+1)%n :
+      ['ArrowLeft','ArrowUp'].includes(e.key) ? (index+n-1)%n : null
+    if (next === null) return
+    e.preventDefault()
+    select(next)
+    e.currentTarget.querySelectorAll('button')[next]?.focus()
+  }}>
+    {options.map((item,k) => <button key={item.title} type="button" role="radio" aria-checked={k === index}
+      tabIndex={k === index ? 0 : -1} onClick={() => select(k)} className={k === index ? 'is-on' : ''}>
+      <span>{item.title}</span>{item.label}
+      {k === index && running && <i className="lp-light-progress" aria-hidden="true"/>}
+    </button>)}
+  </div>
+}
+
 function LightSection() {
   const reduced = useReducedMotion()
   const [i, setI] = useState(2)
-  const [auto, setAuto] = useState(true)
+  const [auto, setAuto] = useState(!reduced)
   const box = useRef<HTMLElement>(null)
   const [seen, setSeen] = useState(false)
-  // Wechsel erst, wenn die Sektion sichtbar ist — spart Bandbreite und Aufmerksamkeit.
+  const running = auto && seen
+  useEffect(() => { if (reduced) setAuto(false) },[reduced])
   useEffect(() => {
     const el = box.current
-    if (!el || !('IntersectionObserver' in window)) { setSeen(true); return }
-    const io = new IntersectionObserver(([e]) => { setSeen(e.isIntersecting) }, { threshold: 0.35 })
+    if (!el || !('IntersectionObserver' in window)) return
+    let inView = false
+    const update = () => setSeen(inView && !document.hidden)
+    const io = new IntersectionObserver(([e]) => {
+      inView = e.intersectionRatio >= .32
+      update()
+    }, { threshold: .32 })
     io.observe(el)
-    return () => io.disconnect()
+    document.addEventListener('visibilitychange',update)
+    return () => { io.disconnect(); document.removeEventListener('visibilitychange',update) }
   }, [])
   useEffect(() => {
-    if (!auto || reduced || !seen) return
-    const t = window.setInterval(() => setI((v) => (v + 1) % LIGHTS.length), 4200)
-    return () => window.clearInterval(t)
-  }, [auto, reduced, seen])
+    if (!running) return
+    const timer = window.setInterval(() => setI(v => (v+1)%LIGHTS.length),4200)
+    return () => window.clearInterval(timer)
+  }, [running])
   return (
-    <section ref={box} id="licht" className={`lp-light lp-light--${LIGHTS[i].id}`} aria-labelledby="lp-light-title">
-      <div className="lp-light-stage">
-        {LIGHTS.map((l, k) => (
-          <Picture key={l.id} name={`licht-${l.id}`} className={`lp-light-shot${k === i ? ' is-on' : ''}`} alt={k === i ? `Dasselbe Haus um ${l.time} Uhr in OmegaAtelier` : ''} />
-        ))}
-        <div className="lp-light-veil" aria-hidden="true" />
-      </div>
-      <div className="lp-wrap lp-light-copy">
+    <section ref={box} id="licht" className={`lp-light lp-light--${LIGHTS[i].id}`} aria-labelledby="lp-light-title" data-playing={running}>
+      <Projection frames={LIGHTS.map(l => ({name:'licht-'+l.id,alt:`Dasselbe Haus um ${l.time} Uhr in OmegaAtelier`}))} index={i}/>
+      <div className="lp-wrap lp-light-copy lp-rv">
         <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Licht, wie es wirklich fällt</p>
-        <h2 id="lp-light-title">Wie wohnt es sich<br />um <em>{LIGHTS[i].time}</em>?</h2>
-        <p className="lp-lead lp-lead--light">Sonne, Schatten und Lampen folgen der Uhrzeit. Prüfen Sie Ihren Entwurf zu jeder Stunde — bevor die erste Wand steht.</p>
-        <div className="lp-light-dial" role="radiogroup" aria-label="Tageszeit">
-          {LIGHTS.map((l, k) => (
-            <button key={l.id} type="button" role="radio" aria-checked={k === i} onClick={() => { setAuto(false); setI(k) }} className={k === i ? 'is-on' : ''}>
-              <span>{l.time}</span>{l.label}
-              {k === i && auto && !reduced && seen && <i className="lp-light-progress" aria-hidden="true" />}
-            </button>
-          ))}
+        <h2 id="lp-light-title">Wie wohnt es sich<br />um <em key={i}>{LIGHTS[i].time}</em>?</h2>
+        <p className="lp-lead lp-lead--light">Sonne, Schatten und Lampen folgen der Uhrzeit. Prüfen Sie Ihren Entwurf zu jeder Stunde, bevor die erste Wand steht.</p>
+        <div className="lp-exposure" onFocus={e => { if (e.target.getAttribute('role') === 'radio') setAuto(false) }}>
+          <Dial label="Tageszeit" index={i} select={k => { setI(k); setAuto(false) }}
+            options={LIGHTS.map(l => ({title:l.time,label:l.label}))} running={running}/>
+          <button type="button" className="lp-auto" aria-label={auto ? 'Lichtwechsel anhalten' : 'Lichtwechsel abspielen'} onClick={() => setAuto(!auto)}>
+            {auto ? <Pause size={15} fill="currentColor"/> : <Play size={15} fill="currentColor"/>}
+          </button>
         </div>
       </div>
     </section>
@@ -156,23 +200,12 @@ function FacadeSection() {
   const [i, setI] = useState(0)
   return (
     <section id="fassade" className={`lp-light lp-light--${FACADES[i].mood} lp-facade`} aria-labelledby="lp-facade-title">
-      <div className="lp-light-stage">
-        {FACADES.map((f, k) => (
-          <Picture key={f.id} name={`fassade-${f.id}`} className={`lp-light-shot${k === i ? ' is-on' : ''}`} alt={k === i ? `Der Bungalow als gebautes Haus (${f.label}) — Außenansicht aus OmegaAtelier` : ''} />
-        ))}
-        <div className="lp-light-veil" aria-hidden="true" />
-      </div>
-      <div className="lp-wrap lp-light-copy">
+      <Projection index={i} frames={FACADES.map(f => ({ name:'fassade-'+f.id, alt:`Der Bungalow als gebautes Haus (${f.label}) in OmegaAtelier` }))}/>
+      <div className="lp-wrap lp-light-copy lp-rv">
         <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Fassade, wie gebaut</p>
         <h2 id="lp-facade-title">Von außen —<br /><em>wie im echten Leben.</em></h2>
         <p className="lp-lead lp-lead--light">Aus denselben Außenwänden entsteht das Haus: Fenster und Haustür sitzen dort, wo Sie sie geplant haben — mit Sockel, Dach, Rinne und Garten. Putz oder Klinker, Flach- oder Satteldach: ein Klick.</p>
-        <div className="lp-light-dial" role="radiogroup" aria-label="Fassade">
-          {FACADES.map((f, k) => (
-            <button key={f.id} type="button" role="radio" aria-checked={k === i} onClick={() => setI(k)} className={k === i ? 'is-on' : ''}>
-              <span>{f.note}</span>{f.label}
-            </button>
-          ))}
-        </div>
+        <Dial label="Fassade" index={i} select={setI} options={FACADES.map(f => ({title:f.note,label:f.label}))}/>
       </div>
     </section>
   )
@@ -301,7 +334,7 @@ export function LandingPage() {
         </section>
 
         <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
-          <div className="lp-shortcuts-copy"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Ihr Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Vom ersten Entwurf in den Alltag. Öffnen Sie Ihr Atelier mit Siri, legen Sie Ihre Projekte auf die Aktionstaste und rufen Sie eigene Szenen auf.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Signierte Downloads und eine geführte Einrichtung für Ihr iPhone.</span></div>
+          <div className="lp-shortcuts-copy lp-rv"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Ihr Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Vom ersten Entwurf in den Alltag. Öffnen Sie Ihr Atelier mit Siri, legen Sie Ihre Projekte auf die Aktionstaste und rufen Sie eigene Szenen auf.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Signierte Downloads und eine geführte Einrichtung für Ihr iPhone.</span></div>
           <ShortcutArt/>
         </div></section>
 
