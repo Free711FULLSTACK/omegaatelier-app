@@ -84,7 +84,7 @@ try {
       throw Error('Unexpected mocked API request')
     }
   })
-  await page.goto(site + '/saugroboter?live&plan=bungalow')
+  await page.goto(site + '/saugroboter?live&plan=geraet')
   const button = name => page.getByRole('button',{name,exact:true})
   const events = () => page.evaluate(() => window.mock.events)
   const account = owner => page.evaluate(async owner => {
