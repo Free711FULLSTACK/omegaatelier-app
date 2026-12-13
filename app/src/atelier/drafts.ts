@@ -15,6 +15,13 @@ export function localDrafts() {
 export function archiveDraft(doc: PlanDocument) {
   localStorage.setItem(draftKey(doc.id), JSON.stringify(doc))
 }
+// The editor debounces subsequent changes. Commit the initial choice before
+// navigation so an immediate reload or return to the start screen can resume it.
+export function activateDraft(doc: PlanDocument) {
+  const snapshot = JSON.stringify(doc)
+  localStorage.setItem(draftKey(doc.id), snapshot)
+  localStorage.setItem('omega.plan.current', snapshot)
+}
 export function relative(iso: string) {
   const minutes = Math.max(0, Math.floor((Date.now()-Date.parse(iso))/60000))
   if (minutes < 1) return 'gerade eben'

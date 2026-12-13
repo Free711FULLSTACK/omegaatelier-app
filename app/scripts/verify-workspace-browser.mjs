@@ -8,9 +8,8 @@ const origin = new URL(process.argv[2] || 'http://127.0.0.1:5173')
 assert.ok(origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname) &&
   !origin.username && !origin.password && origin.port !== '4174')
 const output = process.argv[3]
-const browser = await chromium.launch({ channel: 'chrome', headless: true })
-async function run(width, height, reducedMotion) {
-  const page = await browser.newPage({ viewport: { width, height }, reducedMotion, locale: 'de-DE', serviceWorkers:'block' })
+async function run(browser, width, height, reducedMotion) {
+  const page = await browser.newPage({ viewport: { width, height }, hasTouch: width < 500, reducedMotion, locale: 'de-DE', serviceWorkers:'block' })
   page.setDefaultTimeout(15000)
   const errors = []
   const downloads = []
@@ -29,10 +28,8 @@ async function run(width, height, reducedMotion) {
     downloads.push(url.pathname)
     return route.continue()
   })
-  await page.context().routeWebSocket('**/*', socket => {
-    if (new URL(socket.url()).origin === 'ws://' + origin.host) socket.connectToServer()
-    else socket.close()
-  })
+  // Full navigations otherwise leave a chain of HMR sockets in Playwright.
+  await page.context().routeWebSocket('**/*', () => {})
   const shot = async name => {
     if (output) await page.screenshot({path:join(output,name+'-'+width+'.jpg'),quality:92})
   }
@@ -57,6 +54,27 @@ async function run(width, height, reducedMotion) {
     await page.waitForFunction(() => document.getAnimations().every(animation =>
       !animation.effect?.target?.closest('.oa-cover') || animation.playState === 'finished'))
     await shot('landing')
+    for (const link of ['Tageslicht testen','Fassaden vergleichen']) {
+      const pin = role('link',link)
+      const bounds = await pin.locator('span').boundingBox()
+      assert.ok(bounds && bounds.x >= 0 && bounds.x+bounds.width <= width, 'visible label for '+link)
+    }
+    if (width > 980) {
+      await role('button','Haus zeigen').focus()
+      await page.keyboard.press('ArrowRight')
+      assert.equal(await page.evaluate(() => document.activeElement?.getAttribute('aria-label')), 'Skizze zeigen')
+      await page.keyboard.press('Home')
+      assert.equal(await role('button','Haus zeigen').getAttribute('aria-pressed'),'true')
+    } else {
+      const client = await page.context().newCDPSession(page)
+      const touch = (type,x) => client.send('Input.dispatchTouchEvent',{type,touchPoints:x ? [{x,y:height*.43}] : []})
+      await touch('touchStart',width*.75)
+      await touch('touchMove',width*.5)
+      await touch('touchMove',width*.25)
+      await touch('touchEnd')
+      await page.getByText('Entwurfsskizze',{exact:true}).waitFor()
+      await press('Vorherige Ansicht')
+    }
     await press('Nächste Ansicht')
     await page.getByText('Entwurfsskizze',{exact:true}).waitFor()
     await press('Nächste Ansicht')
@@ -97,6 +115,39 @@ async function run(width, height, reducedMotion) {
     await page.locator('.membership').waitFor({state:'hidden'})
     await checkWidth('.at-account,.at-main,.at-mobile')
     await shot('workspace')
+    await checkWidth('.at-home,.at-quick')
+    assert.equal(await page.locator('.at-quick a').getAttribute('href'),'/saugroboter')
+    await role('link','Demo ansehen').click()
+    await page.locator('.start-print svg').waitFor()
+    await checkWidth('.omega-start,.start-actions,.start-choices')
+    await shot('start')
+    const watch = page.getByRole('button',{name:/Demo-Video/})
+    if (await watch.count()) {
+      await watch.click()
+      const dialog = role('dialog','Omega Atelier Demo-Video')
+      await dialog.waitFor()
+      if (reducedMotion === 'reduce') assert.ok(await dialog.locator('video').evaluate(v => v.paused))
+      await page.keyboard.press('Escape')
+      await dialog.waitFor({state:'hidden'})
+      assert.ok(await watch.evaluate(b => b === document.activeElement))
+      await page.locator('.start-film-dialog video').waitFor({state:'detached'})
+    }
+    await press('Grundriss öffnen')
+    await page.locator('.at-editor.view-2d').waitFor()
+    await page.goto(origin.origin + '/app')
+    await role('button','Entwurf fortsetzen').waitFor()
+    await page.locator('.at-home .at-study').waitFor()
+    await checkWidth('.at-home,.at-quick')
+    await shot('recent')
+    await page.goto(origin.origin + '/start')
+    await page.getByRole('button', {name:/Fortsetzen/}).waitFor()
+    await shot('start-saved')
+    await page.getByRole('button',{name:/Neuer Plan/}).click()
+    await page.locator('.at-editor.view-2d').waitFor()
+    assert.ok(await page.evaluate(() => Object.keys(localStorage).some(k => k.startsWith('omega.atelier.draft.') &&
+      JSON.parse(localStorage[k]).floors[0].rooms.length > 0)), 'demo archived on new plan')
+    await page.goto(origin.origin + '/app')
+
     await press('Pro & Credits')
     await page.keyboard.press('Escape')
     await page.reload()
@@ -133,13 +184,14 @@ async function run(width, height, reducedMotion) {
     assert.deepEqual(errors,[])
     console.log(`PASS ${width} × ${height} · landing FCP ${metrics.fcp} ms, initial resources ${metrics.transferKiB} KiB · onboarding, credits, enquiry, robot map and timeline`)
   } catch (error) {
-    await shot('failure')
+    await shot('failure').catch(() => {})
     console.error(errors)
     throw error
-  } finally { await page.close() }
+  } finally { await page.close().catch(() => {}) }
 }
+const browser = await chromium.launch({ channel:'chrome', headless:true })
 try {
-  await run(1440,900,'no-preference')
-  await run(390,844,'reduce')
-  await run(320,680,'reduce')
+  await run(browser,1440,900,'no-preference')
+  await run(browser,390,844,'reduce')
+  await run(browser,320,680,'reduce')
 } finally { await browser.close() }

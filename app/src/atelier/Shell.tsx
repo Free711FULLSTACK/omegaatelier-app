@@ -19,7 +19,7 @@ import { RoomChoice, FloorStart, type OpenPlan } from './Creation'
 import { Community, Notices, Messages } from './Community'
 import { Designs, DraftCard, Examples, Gallery } from './Collection'
 import { AtelierDialog } from './Dialog'
-import { localDrafts, archiveDraft, relative } from './drafts'
+import { activateDraft, localDrafts, archiveDraft, relative } from './drafts'
 import { FURNITURE } from '@/data/furniture'
 import { MATERIALS } from '@/data/materials'
 import '@/styles/app-tokens.css'
@@ -83,8 +83,7 @@ export default function AtelierShell(){
     try {
       const current=state.doc??loadLocalPlan()
       if(current&&current.id!==doc.id)archiveDraft(current)
-      archiveDraft(doc)
-      localStorage.setItem('omega.plan.current',JSON.stringify(doc))
+      activateDraft(doc)
     }catch{setIssue('Der Gerätespeicher ist voll. Exportiere deinen Entwurf in der Projektverwaltung.');return}
     state.loadDocument(doc);state.setTool(draw?'wall':'select')
     const remembered=localStorage.getItem('omega.view.'+doc.id)

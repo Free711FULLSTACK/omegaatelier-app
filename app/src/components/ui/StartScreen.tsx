@@ -4,7 +4,7 @@ import { ArrowRight, ArrowUpRight, Box, Clock3, Play, Plus, ScanLine, X } from '
 import { AccountLink } from '@/components/auth/AccountLink'
 import { PlanStudy } from '@/atelier/PlanStudy'
 import { uuid } from '@/lib/utils'
-import { archiveDraft } from '@/atelier/drafts'
+import { activateDraft, archiveDraft } from '@/atelier/drafts'
 import { usePlanStore, loadLocalPlan } from '@/store/usePlanStore'
 import { useUIStore } from '@/store/useUIStore'
 import { createDemoPlan } from '@/data/demoPlan'
@@ -47,6 +47,7 @@ export function StartScreen() {
       // Preserve the last session before the editor replaces its local snapshot.
       if (saved && plan !== saved) archiveDraft(saved)
       const doc = plan === demo ? { ...plan, id: uuid() } : plan
+      activateDraft(doc)
       usePlanStore.getState().loadDocument(doc)
       if (view) useUIStore.getState().setViewMode(view)
       go('/plan/local')
