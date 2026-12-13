@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -57,6 +58,7 @@ export default function SmartHome({ drafts, open }: SmartHomeProps) {
   const [house] = useState(buildOmegaPlan)
   const [floorId, setFloorId] = useState(house.activeFloorId)
   const [mode, setMode] = useState<HomeScene>('morning')
+  const sceneSwitch = useSelectionMotion<HTMLDivElement>(mode)
   const [levels, setLevels] = useState(new Map<string, number>())
   const [restore, setRestore] = useState(new Map<string, number>())
   const verified = useAuthStore(s => !!s.user?.email_confirmed_at)
@@ -96,13 +98,13 @@ export default function SmartHome({ drafts, open }: SmartHomeProps) {
           <div className="sh-overview">
             <div className="sh-kicker">Omega Residenz <span>Simulation</span></div>
             <div className="sh-status" role="status" aria-atomic>
-              <h2>{scenes[mode].title}</h2>
+              <h2 key={mode}>{scenes[mode].title}</h2>
               <div>
                 <span><Thermometer size={17} />Heizung auf {modeStateFor('climate', mode).target_temp} °C</span>
                 <span><LockIcon size={16} />{locked ? 'Tür verriegelt' : 'Tür entriegelt'}</span>
               </div>
             </div>
-            <div className="sh-scenes" role="group" aria-label="Szenen im Demo-Haus">
+            <div ref={sceneSwitch} className="sh-scenes ui-selection" role="group" aria-label="Szenen im Demo-Haus">
               {HOME_SCENES.map(key => {
                 const { icon: Icon, label } = scenes[key]
                 return (
@@ -113,7 +115,7 @@ export default function SmartHome({ drafts, open }: SmartHomeProps) {
               })}
             </div>
           </div>
-          <div className="sh-illustration">
+          <div className="sh-illustration" key={floor.id}>
             <HouseLights floor={floor} groups={groups} toggle={toggle} />
             <span>Tippe auf einen Raum, um das Licht zu schalten.</span>
           </div>

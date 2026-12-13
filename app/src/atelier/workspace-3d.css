@@ -46,3 +46,57 @@
   .at-editor.view-3d .at-plan-name { max-width: calc(100vw - 198px); font-size: 12px }
   .at-editor.view-3d .at-views button { padding-inline: 8px }
 }
+
+/* The camera, drawing stage and drag coordinates are never transformed by
+   interface motion. Only the tools and transient panels move. */
+.at-editor { font-family:var(--ui-face); -webkit-font-smoothing:antialiased }
+.at-editor.desk .at-head.v2,.at-editor.desk .at-apprail { background:#151619 }
+.at-editor.desk .at-lib { background:linear-gradient(160deg,#212226,#17181b 78%) }
+.at-editor .at-head.v2 .at-head-nav button,.at-editor .at-apprail button { border-radius:16px }
+.at-editor .at-apprail button[aria-pressed=true] { background:#eac48320; box-shadow:inset 0 1px 0 #fff2 }
+.at-editor :is(.at-bview,.at-bzoom,.at-tools,.at-scenes,.at-views,.at-ctool .grp,.at-ctool .sel) {
+  border-radius:19px; box-shadow:inset 0 1px 0 #ffffff17,0 6px 24px #121a2321,0 2px 6px #121a230d;
+}
+.at-editor :is(.at-ctool .grp,.at-bview,.at-bzoom,.at-tools,.at-views,.at-scenes) button { border-radius:14px }
+.at-editor .at-head-nav,.at-editor .at-lib-chips,.at-editor .at-views {
+  --selection-color:linear-gradient(160deg,#fbd09535,#e7b6791c);
+  --selection-edge:inset 0 0 0 1px #eec2858a,inset 0 1px 0 #fff3;
+}
+.at-editor .at-head.v2 .at-head-nav button[aria-pressed=true],
+.at-editor .at-lib-chips button[aria-pressed=true],
+:root .at-editor.view-3d .at-views button[aria-pressed=true] {
+  background:transparent; border-color:transparent; color:#ffe0ac;
+}
+.at-editor .at-lib-chips button { background:transparent; font-weight:500; color:#ddd9d2 }
+.at-editor .at-scenes {
+  --selection-color:#3a80581f;
+  --selection-edge:inset 0 0 0 1px #356b4926;
+}
+.dark .at-editor .at-scenes { --selection-color:#4c966750; --selection-edge:inset 0 1px 0 #fff2 }
+:root .at-editor .at-scenes button[aria-pressed=true] { background:none }
+.at-editor :is(.at-head,.at-apprail,.at-ctool,.at-lib,.at-inspector,.at-bview,.at-bzoom) :focus-visible {
+  outline:2px solid #f3cb96; outline-offset:1px;
+}
+.at-editor .at-lib-star:focus-visible { opacity:1 }
+@media (prefers-reduced-motion:no-preference) {
+  .at-editor :is(.at-lib,.at-inspector,.at-layers-pop,.at-insp-menu,.at-style-pop,.at-guide,.at-context,.at-tools,.at-scenes,.at-views,.at-message) {
+    animation:ui-appear .36s var(--ui-ease);
+  }
+  .at-editor .at-lib { animation-name:at-library }
+  .at-editor .at-inspector { animation-name:at-inspect }
+  .at-editor :is(.at-ctool>.grp,.at-ctool>.sel,.at-bview,.at-bzoom,.at-lib-sec .at-lib-grid4,.at-lib-sec .at-lib-grid3,.at-insp-foldb) {
+    animation:ui-pop .36s var(--ui-ease);
+  }
+  .at-editor .at-apprail button[aria-pressed=true] svg,
+  .at-editor .at-save .ok,.at-editor .at-lib-star[aria-pressed=true] svg { animation:ui-icon .38s var(--ui-ease) }
+  .at-editor .at-lib-tile .at-cat-thumb { transition:scale .42s var(--spring-panel) }
+  .at-editor .at-lib-tile:is(:hover,:focus-within) .at-cat-thumb { scale:1.07 }
+  .at-editor .at-switch i { transition-timing-function:var(--spring-pop); transition-duration:.33s }
+}
+@keyframes at-library { from { opacity:.64; translate:-16px 0 } }
+@keyframes at-inspect { from { opacity:.64; translate:16px 0 } }
+@media (prefers-reduced-transparency:reduce) {
+  .at-editor :is(.at-bview,.at-bzoom,.at-ctool .grp,.at-ctool .sel,.at-style-pop) {
+    background:#17181b; -webkit-backdrop-filter:none; backdrop-filter:none;
+  }
+}

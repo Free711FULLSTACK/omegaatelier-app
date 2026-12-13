@@ -7,6 +7,7 @@
  * Klicken → im Plan absetzen (Möbel/Geräte) bzw. in der Bildmitte einfügen (Räume);
  * Ziehen auf den Plan → an der Ablagestelle (`LIBRARY_DND`). Nur am Desktop (ab 1024 px).
  */
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { AppWindow, ChevronDown, DoorOpen, PenLine, Search, Star, X } from 'lucide-react'
 import type { Tool } from '@/types'
@@ -91,6 +92,7 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
 }) {
   const [tab, setTab] = useState<'bib' | 'fav'>('bib')
   const [chip, setChip] = useState<string>('Alle')
+  const roomFilter = useSelectionMotion<HTMLDivElement>(chip)
   const [term, setTerm] = useState('')
   const [open, setOpen] = useState<Record<string, boolean>>(() => {
     try { return { moebel: true, raeume: true, bau: true, smart: false, ...JSON.parse(localStorage.getItem('omega.bibliothek.offen') || '{}') } } catch { return { moebel: true, raeume: true, bau: true, smart: false } }
@@ -137,7 +139,7 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
         <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Möbel, Objekte, Räume …" aria-label="Bibliothek durchsuchen" />
       </label>
       {tab === 'bib' && (
-        <div className="at-lib-chips" role="group" aria-label="Filter nach Raum">
+        <div className="at-lib-chips ui-selection" ref={roomFilter} role="group" aria-label="Filter nach Raum">
           {ROOMS.map((c) => <button key={c} aria-pressed={chip === c} onClick={() => setChip(c)}>{c}</button>)}
         </div>
       )}

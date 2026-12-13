@@ -1,4 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+
+// The static renderer has no layout or previous selection.
+const useBrowserLayout = typeof document === 'undefined' ? useEffect : useLayoutEffect
 
 /**
  * Move the selection background between two siblings, even in a wrapping
@@ -8,7 +11,7 @@ import { useLayoutEffect, useRef } from 'react'
 export function useSelectionMotion<T extends HTMLElement>(value: string | boolean) {
   const group = useRef<T>(null)
   const previous = useRef<HTMLElement | null>(null)
-  useLayoutEffect(() => {
+  useBrowserLayout(() => {
     const from = previous.current
     const to = group.current?.querySelector<HTMLElement>(
       ':scope > :is([aria-current="page"],[aria-pressed="true"])',

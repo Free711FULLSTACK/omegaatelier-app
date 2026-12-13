@@ -1,3 +1,4 @@
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { AccountLink } from '@/components/auth/AccountLink'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -245,6 +246,9 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     if(device){s.setHoverDevice(id);s.setTool('device')}else{s.setHoverFurniture(id);s.setTool('furniture')}
     setView('2d');setPanel(null);setMsg('Tippe im Grundriss auf den gewünschten Platz.')
   }
+  const header = useSelectionMotion<HTMLElement>(area)
+  const cameras = useSelectionMotion<HTMLDivElement>(view + cam)
+  const scenes = useSelectionMotion<HTMLDivElement>(view + doc.activeModeKey)
   const showLib=desk&&view==='2d'&&lib
   return <div ref={root} className={'at-editor view-'+view+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')}>
     <div className="at-stage" ref={stage}><Suspense fallback={<div className="at-loading">Raumansicht wird aufgebaut …</div>}>
@@ -256,7 +260,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         <span className="at-wordmark" aria-hidden="true"><b>Ω</b>OmegaAtelier</span>
         <button className="at-head-name" title="Projekt: Name, Teilen, Export" onClick={()=>setPanel('menu')}>{doc.title}</button>
       </div>
-      <nav className="at-head-nav" aria-label="Bereiche">
+      <nav className="at-head-nav ui-selection" ref={header} aria-label="Bereiche">
         <button aria-pressed={area==='plan'} onClick={()=>goArea('plan')}><LayoutGrid size={17}/>Planen</button>
         <button aria-pressed={area==='design'} onClick={()=>goArea('design')} title="3D-Puppenhaus: Materialien und Möbel"><Palette size={17}/>Design</button>
         <button aria-pressed={area==='render'} onClick={()=>goArea('render')} title="Außenansicht mit Fassade, Dach und Garten – Foto aufnehmen"><Box size={17}/>Render</button>
@@ -316,13 +320,13 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     </div>}
     <div className="at-tools top left"><button aria-label="Entwurf schließen" title="Entwurf schließen" onClick={close}><X size={19}/></button><span className="at-plan-name">{doc.title}</span></div>
     <div className="at-tools top right"><button aria-label="Rückgängig" disabled={!s.past.length} onClick={s.undo}><Undo2 size={18}/></button><button aria-label="Wiederholen" disabled={!s.future.length} onClick={s.redo}><Redo2 size={18}/></button><button aria-label="Entwurfsmenü" onClick={()=>setPanel('menu')}><MoreHorizontal/></button></div>
-    {view==='3d'&&<div className="at-views" role="group" aria-label="3D-Ansicht">
+    {view==='3d'&&<div className="at-views ui-selection" ref={cameras} role="group" aria-label="3D-Ansicht">
       <button aria-pressed={cam==='house'} onClick={()=>selectCamera('house')}><Box size={16}/>{house?'Außenansicht':'Puppenhaus'}</button>
       <button aria-pressed={cam==='walk'} onClick={()=>selectCamera('walk')}><Footprints size={16}/>Ich-Perspektive</button>
       <button aria-pressed={siteActive} onClick={()=>selectCamera('site')}><SiteIcon size={16}/>Lageplan</button>
     </div>}
     {view==='3d'&&guide<4&&!panel&&<div className="at-guide"><button className="at-icon" aria-label="Raumassistent schließen" onClick={()=>setGuide(4)}><X size={15}/></button><small>Raumassistent · {guide+1}/4</small><h3>{de.guide[guide][0]}</h3><div className="at-row"><button className="at-pill" onClick={guideAction}>{de.guide[guide][1]}</button><button className="at-pill alt" onClick={()=>setGuide(guide+1)}>{guide===3?'Fertig':'Überspringen'}</button></div></div>}
-    {view==='twin'&&<div className="at-scenes" role="group" aria-label="Szenen im Grundriss">
+    {view==='twin'&&<div className="at-scenes ui-selection" ref={scenes} role="group" aria-label="Szenen im Grundriss">
       {([['morning','Morgen'],['film','Film'],['night','Nacht'],['away','Abwesenheit']] as const).map(([m,l])=>
         <button key={m} aria-pressed={doc.activeModeKey===m} onClick={()=>{
           // Preview the stored settings. Applying the catalog recipe here would

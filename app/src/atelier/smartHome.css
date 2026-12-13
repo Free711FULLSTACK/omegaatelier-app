@@ -228,9 +228,7 @@
   .sh-home .sh-room button svg { display: none; }
   .sh-room { padding-inline: 12px; }
   .sh-lights { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .sh-home .sh-links { gap: 0; grid-template-columns: 1fr; }
-  .sh-home .sh-links a { border-bottom: 0; }
-  .sh-home .sh-links a:last-child { border-bottom: 1px solid var(--sh-border); }
+  .sh-home .sh-links { gap: 10px; grid-template-columns: 1fr; }
 }
 @container (max-width: 635px) {
   .sh-home .sh-header { margin-bottom: 16px; gap: 8px; }
@@ -260,8 +258,43 @@
   .sh-room label span { min-width: 38px; font-size: 12px; }
 }
 @container (max-width: 340px) {
+  .sh-home .sh-header h1 { font-size:clamp(22px,8cqi,26px) }
+  .sh-home .sh-header a svg:last-child { display:none }
   .sh-home .sh-header a { font-size: 12px; padding-inline: 9px; gap: 4px; }
   .sh-scenes button { gap: 5px; font-size: 12px; }
   .sh-scenes button svg:first-child { width: 16px; }
   .sh-lights { grid-template-columns: 1fr; }
+}
+
+/* A scene change moves a single light across the controls. Room brightness
+   and the drawing still follow the simulation directly, even while dimming. */
+.sh-home .sh-demo { border-radius:26px; box-shadow:var(--ui-lift) }
+.sh-scenes.ui-selection {
+  --selection-color:linear-gradient(135deg,#ffd48b38,#ebb15f16);
+  --selection-edge:inset 0 0 0 1px #ffd490a3, inset 0 1px 0 #fff7;
+}
+.sh-scenes.ui-selection button { border-radius:17px; transition:background-color .24s,color .18s,border-color .2s }
+.sh-scenes.ui-selection button[aria-pressed=true] { color:#ffe7b0; background:transparent; border-color:transparent }
+.sh-scenes.ui-selection button:active { transform:none }
+.sh-scenes button svg+svg { background:#f6d69d; color:#392715; stroke-width:2.6; padding:3px; border-radius:50%; width:19px; height:19px }
+.sh-home .sh-room { border-radius:18px }
+.sh-room button i { box-shadow:inset 0 1px 3px #4e391123 }
+.sh-room button i::before { box-shadow:0 1px 3px #2518074d }
+.sh-room[data-lit=true] button i { background:#946220 }
+.sh-home .sh-links a { border-radius:18px; border:1px solid var(--app-line); padding-inline:16px; background:var(--surface); box-shadow:var(--ui-lift) }
+@media (prefers-reduced-motion:no-preference) {
+  .sh-home .sh-header,.sh-status h2,.sh-home .sh-foot,.sh-lights>.sh-room { animation:ui-appear .44s var(--ui-ease) backwards }
+  .sh-lights>.sh-room:nth-child(2) { animation-delay:40ms }
+  .sh-lights>.sh-room:nth-child(3) { animation-delay:80ms }
+  .sh-lights>.sh-room:nth-child(4) { animation-delay:120ms }
+  .sh-illustration { animation:ui-print .74s var(--ui-ease) backwards }
+  .sh-scenes button svg+svg,.sh-room[data-lit=true] button svg { animation:ui-icon .38s var(--ui-ease) }
+  .sh-room button i { transition:background-color .25s }
+  .sh-room button i::before { transition:transform .34s var(--spring-pop) }
+  .sh-reset:enabled svg { animation:sh-reset-in .54s var(--spring-panel) }
+}
+@keyframes sh-reset-in { from {rotate:100deg} }
+@container (max-width:660px) {
+  .sh-home .sh-demo { border-radius:22px }
+  .sh-home .sh-links a { padding:14px }
 }
