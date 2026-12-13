@@ -4,6 +4,7 @@ import {
   ArrowDownRight, ArrowRight, ArrowUpRight, Bot, ChevronLeft, ChevronRight,
   House, Map, Pause, Play, Ruler, Plus,
 } from 'lucide-react'
+import { useHouseSequence } from './HouseSequence'
 import './atelier-hero.css'
 
 const views = [
@@ -57,19 +58,14 @@ function Tour() {
   </>
 }
 
-/** The SVG follows the perspective of the local house study. Links share the
- * same coordinate system as the image, including on narrow screens. */
-function HouseStudy() {
-  return <div className="oa-study">
-    <img src={views[0].image} width="1500" height="844" alt={views[0].alt} {...{fetchpriority: 'high'}} />
-    <svg viewBox="0 0 1500 844" fill="none" stroke="currentColor" aria-hidden="true">
-      <path pathLength="1" d="M97 249 932 220 1022 315V419M96 429 1262 416 1324 481V654L1246 729 31 710" />
-      <path pathLength="1" d="M932 220V419M1262 416V689L1324 653M713 230V422M1035 419V687M270 438V675L1262 689" />
-    </svg>
-    <a className="oa-study-link oa-study-material" href="#fassade" aria-label="Fassaden vergleichen">
+function HouseStudy({ poster, screen, active }: Pick<ReturnType<typeof useHouseSequence>, 'poster' | 'screen'> & {active: boolean}) {
+  return <div className="oa-study" aria-hidden={!active}>
+    <img ref={poster} src={views[0].image} width="1500" height="844" alt={views[0].alt} {...{fetchpriority: 'high'}} />
+    <canvas className="oa-projection" ref={screen} width="1500" height="844" aria-hidden="true"/>
+    <a tabIndex={active ? undefined : -1} className="oa-study-link oa-study-material" href="#fassade" aria-label="Fassaden vergleichen">
       <Plus size={16}/><span>Fassade</span>
     </a>
-    <a className="oa-study-link oa-study-light" href="#licht" aria-label="Tageslicht testen">
+    <a tabIndex={active ? undefined : -1} className="oa-study-link oa-study-light" href="#licht" aria-label="Tageslicht testen">
       <Plus size={16}/><span>Licht</span>
     </a>
   </div>
@@ -79,12 +75,13 @@ export function AtelierHero() {
   const [index, setIndex] = useState(0)
   const swipe = useRef<{ x:number; y:number } | null>(null)
   const view = views[index]
+  const house = useHouseSequence(index === 0)
   const step = (delta: number) => setIndex(i => (i + delta + views.length) % views.length)
   return <>
     <section className="oa-cover" aria-labelledby="lp-title" data-view={index}
       onTouchStart={e => {
         const t = e.touches[0]
-        swipe.current = e.touches.length === 1 && !(e.target as Element).closest('a,button') ? { x:t.clientX, y:t.clientY } : null
+        swipe.current = e.touches.length === 1 && !(e.target as Element).closest('a,button,input') ? { x:t.clientX, y:t.clientY } : null
       }}
       onTouchCancel={() => { swipe.current = null }}
       onTouchEnd={e => {
@@ -94,13 +91,17 @@ export function AtelierHero() {
         const dx = e.changedTouches[0].clientX - from.x, dy = e.changedTouches[0].clientY - from.y
         if (Math.abs(dx) >= 55 && Math.abs(dx) > 2 * Math.abs(dy)) step(dx < 0 ? 1 : -1)
       }}>
-      <div className="oa-cover-art" key={index}>
-        {index === 0 ? <HouseStudy /> : <img src={view.image} alt={view.alt} />}
+      <div className="oa-cover-art">
+        <HouseStudy active={index === 0} poster={house.poster} screen={house.screen} />
+        {index !== 0 && <img key={index} src={view.image} alt={view.alt} />}
         {index === 2 && <Tour />}
       </div>
       <div className="oa-cover-copy oa-wrap">
         <p className="oa-cover-kicker">3D-Hausplanung &amp; Smart Home</p>
-        <h1 id="lp-title">Vom Grundriss<br /><em>zum Zuhause.</em></h1>
+        <h1 id="lp-title">
+          <span><span>Vom Grundriss</span></span>{' '}
+          <span><em>zum Zuhause.</em></span>
+        </h1>
         <p className="oa-cover-lead">Richten Sie Räume ein, vergleichen Sie Fassaden und erleben Sie Ihr Zuhause bei Tageslicht und am Abend.</p>
         <div className="oa-cover-actions">
           <Link to="/app">Kostenlos planen <ArrowRight size={17} /></Link>
@@ -110,7 +111,7 @@ export function AtelierHero() {
       </div>
       <div className="oa-cover-controls oa-wrap" role="group" aria-label="Projektansichten"
         onKeyDown={event => {
-          if (event.altKey || event.metaKey || event.ctrlKey) return
+          if (event.altKey || event.metaKey || event.ctrlKey || event.target instanceof HTMLInputElement) return
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? views.length - 1
             : event.key === 'ArrowLeft' ? (index + views.length - 1) % views.length
             : event.key === 'ArrowRight' ? (index + 1) % views.length : null
@@ -121,7 +122,8 @@ export function AtelierHero() {
             event.currentTarget.querySelectorAll<HTMLButtonElement>('.oa-view-picks button')[next]?.focus()
           }
         }}>
-        <div className="oa-cover-count" aria-hidden="true">0{index + 1}<i><span style={{ width: (index + 1) / views.length * 100 + '%' }} /></i>0{views.length}</div>
+        {house.transport}
+        {(index !== 0 || !house.transport) && <div className="oa-cover-count" aria-hidden="true">0{index + 1}<i><span style={{ width: (index + 1) / views.length * 100 + '%' }} /></i>0{views.length}</div>}
         <p aria-live="polite" aria-atomic="true">
           <span className="oa-view-index">{index + 1} von {views.length}</span>{view.title}<span>{view.note}</span>
         </p>
