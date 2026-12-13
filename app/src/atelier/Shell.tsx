@@ -1,8 +1,10 @@
 import { PrivateSwitchBot } from '@/components/twin/PrivateSwitchBot'
+import { PlanStudy } from './PlanStudy'
+import './home.css'
 import { AtelierNavIcon } from './AtelierNavIcon'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { Home, FolderOpen, PlusCircle, Sparkles, Compass, MessageCircle, UserRound, Bookmark, Search, Bell, Menu, LogOut, ArrowUpRight, Plus, SlidersHorizontal, HelpCircle, Heart, Crown, Percent, GalleryHorizontalEnd, House, Sun, Moon } from 'lucide-react'
+import { Bot, Home, FolderOpen, PlusCircle, Sparkles, Compass, MessageCircle, UserRound, Bookmark, Search, Bell, Menu, LogOut, ArrowUpRight, Plus, SlidersHorizontal, HelpCircle, Heart, Crown, Percent, GalleryHorizontalEnd, House, Sun, Moon } from 'lucide-react'
 import { de } from '@/i18n/de'
 import { usePlanStore, loadLocalPlan } from '@/store/usePlanStore'
 import { useUIStore } from '@/store/useUIStore'
@@ -108,8 +110,36 @@ export default function AtelierShell(){
   }
   const quick=[[Plus,'Erstellen',create],[FolderOpen,nav.designs,()=>go('/app/entwuerfe')],[Sparkles,nav.ai,()=>go('/app/ki')],[GalleryHorizontalEnd,'Mediathek',()=>go('/app/galerie')]] as const
   let body
-  if(!page)body=<><div className="at-account"><h1>Mein Atelier</h1><button onClick={()=>setDialog('billing')}><Sparkles size={16}/> {account.credits===null?'Pro & Credits':account.credits+' Credits'}</button></div><div className="at-hero"><img src="/atelier/render.webp" alt="Omega-Konzeptstudie eines Hauses mit verglastem Wohnbereich"/><div><h2>{latest?latest.title:'Dein Raum beginnt hier.'}</h2><button className="at-pill pale" onClick={()=>latest?open(latest):go('/app/erstellen/raum')}>{latest?'Entwurf fortsetzen':'Raum planen'} <ArrowUpRight size={17}/></button></div>{latest&&<small>{relative(latest.updatedAt)}</small>}</div>
-    <div className="at-quick">{quick.map(([Icon,name,fn])=><button onClick={fn} key={name}><Icon size={19}/>{name}<ArrowUpRight size={14}/></button>)}</div><Examples open={open}/></>
+  const lastFloor = latest?.floors.find(f => f.id === latest.activeFloorId) ?? latest?.floors[0]
+  const hasPlan = !!lastFloor && (lastFloor.walls.length > 0 || lastFloor.rooms.length > 0)
+  const owner = !!user && user.id === ownerId
+  if(!page)body=<>
+    <div className="at-account">
+      <h1>Mein Atelier</h1>
+      <button onClick={()=>setDialog('billing')}><Sparkles size={16} aria-hidden/> {account.credits===null?'Pro & Credits':account.credits+' Credits'}</button>
+    </div>
+    <section className="at-hero at-home" data-plan={hasPlan} aria-labelledby="at-home-title">
+      {hasPlan ? <PlanStudy floor={lastFloor}/> : <img src="/atelier/render.webp" alt=""/>}
+      <div>
+        <p>{latest ? 'Zuletzt bearbeitet · ' + relative(latest.updatedAt) : 'Neuer Entwurf'}</p>
+        <h2 id="at-home-title">{latest ? latest.title : 'Dein erster Raum'}</h2>
+        <p>{latest && lastFloor
+          ? [lastFloor.name, lastFloor.rooms.length === 1 ? '1 Raum' : lastFloor.rooms.length + ' Räume', lastFloor.furniture.length + ' Möbel'].join(' · ')
+          : 'Wähle die Raumform und gib deine Maße ein.'}</p>
+        <nav aria-label="Plan starten">
+          <button className="at-pill pale" onClick={()=>latest?open(latest):go('/app/erstellen/raum')}>
+            {latest?'Entwurf fortsetzen':'Raum planen'} <ArrowUpRight size={17} aria-hidden/>
+          </button>
+          {latest ? <button onClick={create}>Neu erstellen</button> : <Link to="/start">Demo ansehen</Link>}
+        </nav>
+      </div>
+    </section>
+    <nav className="at-quick" aria-label="Schnellzugriff">
+      {quick.map(([Icon,name,fn])=><button onClick={fn} key={name}><Icon size={19} aria-hidden/>{name}<ArrowUpRight size={14} aria-hidden/></button>)}
+      <Link to={owner ? '/saugroboter?live&plan=geraet' : '/saugroboter'}><Bot size={19} aria-hidden/>{owner ? 'Staubis Karte' : 'Roboterkarte'}<ArrowUpRight size={14} aria-hidden/></Link>
+    </nav>
+    <Examples open={open}/>
+  </>
   else if(page==='entwuerfe'||page==='entwuerfe/alle')body=<Designs drafts={drafts} open={open} create={create} all={page.endsWith('/alle')}/>
   else if(page==='erstellen/raum')body=<RoomChoice drafts={drafts}/>
   else if(page==='erstellen/grundriss')body=<FloorStart open={open}/>
