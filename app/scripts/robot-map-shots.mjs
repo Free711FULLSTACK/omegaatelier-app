@@ -67,7 +67,7 @@ async function open(viewport, variant) {
     if (req.method() !== 'GET') return reply({ ok: true })
     switch (url.pathname) {
       case '/api/state': return reply({ source: 'cloud', state: variant === 'cleaning' ? 'cleaning' : 'docked', connected: true, online: true, battery: 74, clean_area: 18, clean_time: 21, last_update: Date.now() / 1000 })
-      case '/api/capabilities': return reply({ profile: 'cloud', model: 'XU7100', features: ['start', 'locate', 'map', 'room_target', 'pause', 'stop', 'home'] })
+      case '/api/capabilities': return reply({ profile: 'cloud', model: 'XU7100', fallback: variant === 'snapshot' ? 'lan_unreachable' : null, features: ['start', 'locate', 'map', 'room_target', 'pause', 'stop', 'home'] })
       case '/api/map/vector':
         if (variant === 'snapshot') return reply(snapshot)
         return variant === 'empty' ? reply({ ok: false, error: 'Noch keine Karte gespeichert.', width: 0, height: 0, resolution_cm: 5, origin: [0, 0], rooms: [], walls: [], charger_px: null })

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { ArrowLeft, Battery, Map as MapIcon, Check, Clock3, Droplets, House, Layers, MapPin, Pause, Play, PlugZap, RotateCcw, SlidersHorizontal, Square, TriangleAlert, Wind, X } from 'lucide-react'
+import { ArrowLeft, Battery, BellRing, Cloud, LockKeyhole, Wifi, WifiOff, Map as MapIcon, Check, Clock3, Droplets, House, Layers, MapPin, Pause, Play, PlugZap, RotateCcw, SlidersHorizontal, Square, TriangleAlert, Wind, X } from 'lucide-react'
 import type { Floor } from '@/types'
-import type { CleaningStep } from '@/services/universalIntentRouter'
+import { useAuthStore } from '@/store/useAuthStore'
+import type { CleaningCommand, CleaningStep } from '@/services/universalIntentRouter'
 import { computeRoboSim } from './compute'
-import { canTargetRooms, STATE_DE, type HrCaps, type HrState, type HrVectorMap } from './homerun'
+import { canTargetRooms, isHostedStudio, isMacBridge, supports, STATE_DE, type HrCaps, type HrState, type HrVectorMap } from './homerun'
 import { newState, sampleSim, type RoboSim, type Work } from './model'
 import { StudioMap, swatch } from './StudioMap'
 import { devicePosition, previewPlan } from './studioGeometry'
@@ -13,6 +14,7 @@ const decimal = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 1 })
 const area = (m2: number) => decimal.format(m2) + ' m²'
 const minutes = (s: number) => Math.floor(s/60) + ':' + String(Math.floor(s%60)).padStart(2, '0')
 const message = (e: unknown) => e instanceof Error ? e.message : 'Die Karte konnte nicht geladen werden.'
+const countRooms = (n: number) => n === 1 ? '1 Raum' : n + ' Räume'
 const programs = [['sweep', 'Saugen', Wind], ['mop', 'Wischen', Droplets], ['both', 'Beides', Layers]] as const
 
 interface Navigation {
@@ -152,7 +154,7 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
     void calculate(previewPlan(sim.rooms, selection, work), true)
   }
   const reset = () => { setPlaying(false); setTime(0); setError('') }
-  return <Shell {...nav} title={title} source={sim ? sim.rooms.length + ' Räume' + (/m²/.test(title) ? '' : ' · ' + area(sim.totalArea)) : 'Grundriss'}>
+  return <Shell {...nav} title={title} source={sim ? countRooms(sim.rooms.length) + (/m²/.test(title) ? '' : ' · ' + area(sim.totalArea)) : 'Grundriss'}>
     {sim && frame ? <>
       <StudioMap sim={sim} selection={selection} choose={edit} position={frame} active={playing} heading={frame.h} metres={frame.s}
         charging={charging} done={done} busy={loading ? 'Route wird berechnet …' : undefined}/>
@@ -207,107 +209,152 @@ export function DemoStudio({ floor, title, ...nav }: Navigation & { floor: Floor
 }
 
 interface Connected extends Navigation {
-  sim: RoboSim; map: HrVectorMap; state: HrState | null; caps: HrCaps | null
-  robotUrl: string; cached: boolean; now: number
+  sim?: RoboSim
+  map?: HrVectorMap
+  state: HrState | null
+  caps: HrCaps | null
+  robotUrl: string
+  cached?: boolean
+  now: number
+  connection?: 'connecting' | 'online' | 'offline'
+  status?: 'idle' | 'loading' | 'none' | 'error' | 'ok'
+  message?: string
+  onReload?: () => void
 }
 
-export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, ...nav }: Connected) {
+const commands = [
+  ['start', 'Start', Play], ['pause', 'Pause', Pause], ['locate', 'Finden', BellRing],
+  ['home', 'Zur Station', House], ['stop', 'Stopp', Square],
+] as const
+
+function EmptyMap({ status, message, onReload, connection }: Pick<Connected, 'status' | 'message' | 'onReload' | 'connection'>) {
+  const loading = connection === 'connecting' || status === 'loading' || status === 'idle'
+  const missing = status === 'none'
+  return <div className="rs-empty" role="status">
+    {loading ? <div className="rs-skeleton" aria-hidden><i/><i/><i/></div> : <MapIcon aria-hidden/>}
+    <strong>{loading ? 'Karte wird geladen' : missing ? 'Noch keine Karte' : 'Karte nicht verfügbar'}</strong>
+    <p>{loading ? 'Die Bridge lädt Räume, Wände und die letzte Fahrt. Das kann einige Sekunden dauern.'
+      : message || (missing ? 'Nach der ersten vollständigen Kartierfahrt erscheint die Etage hier.' : 'Prüfe die Verbindung zur HomeRun-Bridge.')}</p>
+    {!loading && onReload && <button className="rs-primary" onClick={onReload}><RotateCcw/>Neu laden</button>}
+  </div>
+}
+
+export function LiveStudio({ sim, map, state, caps, robotUrl, cached, now, connection = 'online', status, message: mapError, onReload, ...nav }: Connected) {
   const { selection, choose, clear } = useSelection()
+  const owner = useAuthStore(s => !!s.ownerId && s.ownerId === s.session?.user.id)
+  const hosted = isHostedStudio()
+  const access = !hosted || (owner && isMacBridge(robotUrl))
   const [pending, setPending] = useState<CleaningStep | null>(null)
   const [confirmed, setConfirmed] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState<{ text: string; error?: boolean } | null>(null)
   const lock = useRef(false)
   const dialog = useRef<HTMLDialogElement>(null)
   const moving = state?.state === 'cleaning' || state?.state === 'returning'
   const ready = !!state && ['idle','docked','charging'].includes(state.state)
-  const current = !cached && map.map_source !== 'cached'
+  const online = connection === 'online'
+  const current = online && !!map && !cached && map.map_source !== 'cached'
   const docked = !!state && ['charging','docked','emptying'].includes(state.state)
   const position = current && state ? devicePosition(map, docked, now) : null
-  const source = !current ? 'Gespeicherte Kopie' : map.map_source === 'stored' ? 'Gespeicherte Etage' : map.map_source === 'realtime' ? 'Gerätekarte' : 'Laserscan'
-  const trail = map.path?.length ? map.route_info?.live && current ? ' · Gemeldete Spur' : ' · Letzte Fahrt' : ''
-  const canChoose = current && ready && canTargetRooms(map) && caps?.profile === 'cloud' && caps.features?.includes('room_target')
+  const source = !map ? 'HomeRun' : !current ? 'Gespeicherte Kopie' : map.map_source === 'stored' ? 'Gespeicherte Etage' : map.map_source === 'realtime' ? 'Gerätekarte' : 'Laserscan'
+  const liveTrail = current && map.route_info?.live && map.fetched_at != null && now/1000 - map.fetched_at < 45
+  const trail = map?.path?.length ? liveTrail ? ' · Gemeldete Spur' : ' · Letzte Fahrt' : ''
+  const canChoose = access && current && ready && canTargetRooms(map) && caps?.profile === 'cloud' && caps.features?.includes('room_target')
   const edit = canChoose && !busy ? choose : undefined
-  const ask = (step: CleaningStep) => {
-    setFeedback(''); setPending(step); setConfirmed(false)
+  function allowed(action: CleaningCommand) {
+    if (!online || !state || !access || !supports(caps, action)) return false
+    switch (action) {
+      case 'start': return (ready || state.state === 'paused') && !selection.length
+      case 'pause': return state.state === 'cleaning'
+      case 'stop': return moving || state.state === 'paused'
+      case 'home': return state.state === 'idle' || state.state === 'cleaning' || state.state === 'paused'
+      case 'locate': return true
+    }
+  }
+  function ask(step: CleaningStep) {
+    setFeedback(null); setPending(step); setConfirmed(false)
     dialog.current?.showModal()
   }
   function review() {
-    if (!edit || !selection.length) return
+    if (!edit || !map || !selection.length) return
     const rooms = selection.map(id => map.rooms.find(r => String(r.id) === id))
     if (rooms.some(r => !r || !Number.isInteger(r.id) || r.id < 0 || r.id > 255)) {
-      setFeedback('Bitte nur Räume der aktuellen Gerätekarte auswählen.'); return
+      setFeedback({ text: 'Bitte nur Räume der aktuellen Gerätekarte auswählen.', error: true }); return
     }
     ask({ kind: 'rooms', map, roomIds: rooms.map(r => r!.id), roomNames: rooms.map(r => r!.name), passes: 1 })
   }
+  const enabled = pending && !busy && (pending.kind === 'command' ? allowed(pending.action)
+    : canChoose && (pending.map.map_source !== 'stored' || confirmed))
   async function send() {
-    if (!pending || !state || lock.current || (pending.kind === 'rooms' && (!canChoose || (pending.map.map_source === 'stored' && !confirmed)))) return
+    if (!pending || !enabled || lock.current) return
     lock.current = true
     setBusy(true); setPending(null); dialog.current?.close()
     try {
       const { executeCleaningChain } = await import('@/services/omegaAssistantActions')
       const result = await executeCleaningChain({ robotUrl, steps: [pending] }, confirmed)
-      clear(); setFeedback(result)
-    } catch (e) { setFeedback(message(e)) }
+      if (pending.kind === 'rooms') clear()
+      setFeedback({ text: result })
+    } catch (e) { setFeedback({ text: message(e), error: true }) }
     finally { lock.current = false; setBusy(false) }
   }
-  const actions = (['pause','stop','home'] as const).filter(a => state && caps?.features?.includes(a) &&
-    (a === 'home' ? !docked : a === 'pause' ? state.state === 'cleaning' : moving || state.state === 'paused'))
-  const names = { start: 'Starten', stop: 'Stoppen', pause: 'Pausieren', home: 'Zur Station', locate: 'Finden' }
-  return <Shell {...nav} live title={map.floor || 'Roboterkarte'} source={source + trail}>
-    <StudioMap sim={sim} map={map} selection={selection} choose={edit} position={position} active={moving}
-      charging={state?.state === 'charging'}/>
-    <section className="rs-panel" aria-label="Gerätestatus">
+
+  const cloud = state?.source === 'cloud' || caps?.profile === 'cloud'
+  const channel = !online ? connection === 'offline' ? 'Bridge nicht erreichbar' : 'Verbinde …'
+    : cloud ? caps?.fallback === 'lan_unreachable' ? 'Cloud · unterwegs' : 'Tuya Cloud' : state ? 'Im Heimnetz' : 'Warte auf Status'
+  const Network = !online ? WifiOff : cloud ? Cloud : Wifi
+  const hint = !access ? !owner ? 'Nur das bestätigte Eigentümerkonto kann Staubi steuern. Du kannst die Karte ansehen oder die Simulation ausprobieren.'
+    : 'Zum Steuern verbinde die HomeRun-Bridge auf diesem Mac.'
+    : !online ? 'Prüfe, ob die HomeRun-Bridge auf dem Mac läuft.' : !state ? 'Die Steuerung wartet auf einen aktuellen Gerätestatus.'
+    : !caps ? 'Verfügbare Befehle werden geprüft.' : !commands.some(([action]) => supports(caps, action)) && !canChoose
+      ? 'Die Bridge meldet nur Leserechte. Prüfe die Freigabe für die Steuerung in der Einrichtung.'
+    : !map ? 'Raumauswahl erst verfügbar, wenn die Gerätekarte geladen ist.'
+    : !current ? 'Die gespeicherte Kopie dient nur zur Ansicht. Für Raumaufträge brauchst du die aktuelle Etage.'
+    : !ready ? 'Du kannst wieder Räume wählen, sobald Staubi bereit ist.'
+    : !canChoose ? 'Die Bridge bietet für diese Karte keine bestätigten Raumaufträge an.'
+    : selection.length ? 'Ein Durchgang in den gewählten Räumen.' : 'Wähle Räume auf der Karte oder in der Liste.'
+  const description: Record<CleaningCommand, string> = {
+    start: state?.state === 'paused' ? 'Reinigung fortsetzen' : 'Die ganze Wohnung reinigen',
+    pause: 'Reinigung pausieren', home: 'Zur Ladestation zurückfahren', locate: 'Signalton zum Finden abspielen', stop: 'Die aktuelle Fahrt beenden',
+  }
+  return <Shell {...nav} live title={map?.floor || (sim ? countRooms(sim.rooms.length) : 'Roboterkarte')} source={source + trail}>
+    {sim && map ? <StudioMap sim={sim} map={map} selection={selection} choose={edit} position={position} active={moving}
+      liveTrail={!!liveTrail} charging={state?.state === 'charging'}/> : <EmptyMap {...{ status, message: mapError, connection, onReload }}/>}
+    <section className="rs-panel rs-device" aria-label="Gerätestatus">
       <div className="rs-scroll">
-        <div className="rs-eyebrow"><i/>{caps?.name || caps?.model || 'Philips HomeRun'}</div>
-        <h2>{state ? STATE_DE[state.state] ?? 'Status unbekannt' : 'Kein aktueller Status'}</h2>
+        <div className="rs-connection">
+          <span>{caps?.name || (caps?.model ? 'Philips ' + caps.model : 'Philips HomeRun')}</span>
+          <span data-online={!!state && online}><Network size={14} aria-hidden/>{channel}</span>
+        </div>
+        <h2 aria-live="polite">{state ? STATE_DE[state.state] ?? 'Status unbekannt' : online ? 'Kein aktueller Status' : 'Nicht verbunden'}</h2>
         <Stats battery={state?.battery ?? null} duration={state?.clean_time == null ? '—' : state.clean_time+' min'} floorArea={state?.clean_area == null ? '—' : area(state.clean_area)}/>
         {moving && !position && <p>Das Gerät meldet aktuell keine Position.</p>}
-        <Rooms sim={sim} selection={selection} choose={edit} clear={clear}/>
-        {actions.length > 0 && <div className="rs-options">{actions.map(action => <button key={action} disabled={busy} onClick={() => ask({ kind: 'command', action })}>
-          {action === 'pause' ? <Pause/> : action === 'stop' ? <Square/> : <House/>}{names[action]}</button>)}</div>}
+        <div className="rs-commands" role="group" aria-label="Staubi steuern">
+          {commands.map(([action, label, Icon]) => {
+            if (action === 'stop' && !allowed(action)) return null
+            return <button key={action} disabled={busy || !allowed(action)} onClick={() => ask({ kind: 'command', action })}>
+              <Icon aria-hidden/>{action === 'start' && state?.state === 'paused' ? 'Weiter' : label}
+            </button>
+          })}
+        </div>
+        {sim && <Rooms sim={sim} selection={selection} choose={edit} clear={clear}/>}
       </div>
       <div className="rs-bottom">
-        {feedback && <p role="status">{feedback}</p>}
-        {canChoose ? <>
-          <button className="rs-primary" onClick={review} disabled={busy || !selection.length}><Check/>{busy ? 'Sende …' : 'Raumauftrag prüfen'}</button>
-          <p>Räume auf der Karte oder in der Liste auswählen.</p>
-        </> : <p>{!current ? 'Diese Karte ist nur zur Ansicht.' : 'Raumaufträge sind gerade nicht verfügbar. Weitere Funktionen findest du in der Gerätesteuerung.'}</p>}
+        {busy ? <p className="rs-notice" role="status">Sende Auftrag …</p> : feedback &&
+          <p className="rs-notice" role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+        {canChoose && <button className="rs-primary" onClick={review} disabled={busy || !selection.length}><Check/>Raumauftrag prüfen</button>}
+        {map && !current && online && onReload && <button className="rs-reload" onClick={onReload}><RotateCcw/>Karte aktualisieren</button>}
+        <p>{!access && <LockKeyhole size={13} aria-hidden/>} {hint}</p>
       </div>
     </section>
-    <dialog className="rs-confirm" ref={dialog} onClose={() => setPending(null)} aria-label="Philips-Auftrag bestätigen">
+    <dialog className="rs-confirm" ref={dialog} onClose={() => setPending(null)} aria-label="Philips-Auftrag bestätigen" aria-describedby="rs-request">
       <button className="rs-icon" onClick={() => dialog.current?.close()} aria-label="Abbrechen"><X/></button>
       <h2>Philips-Auftrag prüfen</h2>
       {pending && <>
-        <p>{pending.kind === 'rooms' ? 'Einmal reinigen · ' + pending.roomNames.join(', ') : names[pending.action]}</p>
+        <p id="rs-request">{pending.kind === 'rooms' ? 'Einmal reinigen · ' + pending.roomNames.join(', ') : description[pending.action]}</p>
         {pending.kind === 'rooms' && pending.map.map_source === 'stored' &&
-          <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/>Der Roboter steht auf der angezeigten Etage „{map.floor ?? map.floor_id ?? 'letzte Fahrt'}“.</label>}
-        <button className="rs-primary" disabled={busy || !state || (pending.kind === 'rooms' && (!canChoose || (pending.map.map_source === 'stored' && !confirmed)))} onClick={() => void send()}>Am Gerät ausführen</button>
+          <label><input type="checkbox" checked={confirmed} onChange={e => setConfirmed(e.target.checked)}/>Der Roboter steht auf der angezeigten Etage „{map?.floor ?? map?.floor_id ?? 'letzte Fahrt'}“.</label>}
+        <button className="rs-primary" disabled={!enabled} onClick={() => void send()}>Am Gerät ausführen</button>
       </>}
     </dialog>
-  </Shell>
-}
-
-/** Connected, but the bridge has no map yet (or is still fetching it). Same studio, no invented rooms. */
-export function LiveStudioEmpty({ state, caps, status, message, onReload, ...nav }: Navigation & {
-  state: HrState | null; caps: HrCaps | null; status: 'idle' | 'loading' | 'none' | 'error'; message?: string; onReload: () => void
-}) {
-  const loading = status === 'loading' || status === 'idle'
-  return <Shell {...nav} live title="Roboterkarte" source={loading ? 'Karte wird geladen' : 'Noch keine Karte'}>
-    <div className="rs-empty" role={loading ? 'status' : undefined}>
-      {loading ? <div className="rs-skeleton" aria-hidden><i/><i/><i/></div> : <MapIcon aria-hidden/>}
-      <strong>{loading ? 'Karte wird geladen' : 'Noch keine Karte'}</strong>
-      <p>{loading ? 'Räume, Wände und die letzte Fahrt kommen von der Bridge. Das dauert meist 10–20 Sekunden.'
-        : (message || 'Die Bridge hat noch keine gespeicherte Karte.') + ' Nach einer vollständigen Kartierfahrt erscheint sie hier.'}</p>
-      {!loading && <button className="rs-primary" onClick={onReload}><RotateCcw/>Neu laden</button>}
-    </div>
-    <section className="rs-panel" aria-label="Gerätestatus">
-      <div className="rs-scroll">
-        <div className="rs-eyebrow"><i/>{caps?.name || caps?.model || 'Philips HomeRun'}</div>
-        <h2>{state ? STATE_DE[state.state] ?? 'Status unbekannt' : 'Kein aktueller Status'}</h2>
-        <Stats battery={state?.battery ?? null} duration={state?.clean_time == null ? '—' : state.clean_time+' min'} floorArea={state?.clean_area == null ? '—' : area(state.clean_area)}/>
-      </div>
-      <div className="rs-bottom"><p>Bedienung ohne Karte findest du in der Gerätesteuerung.</p></div>
-    </section>
   </Shell>
 }

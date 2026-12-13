@@ -26,11 +26,11 @@ import { robotFloor, IDENTITY } from './vectorize'
 import { RoboScene } from './RoboMapScene'
 import { DeviceAssistant } from './DeviceAssistant'
 import { LaserFloorMap } from './LaserFloorMap'
-import { LiveStudio, LiveStudioEmpty } from './RobotStudio'
+import { LiveStudio } from './RobotStudio'
 import { HomeRunWindow } from './HomeRunWindow'
 import { useRobo, newLive, type View, type Layers as LayerSet } from './store'
 import {
-  HomeRun, HrError, loadConfig, saveConfig, supports, toLiveInput, STATE_DE, levelDe, DEFAULT_URL,
+  HomeRun, HrError, isHostedStudio, loadConfig, saveConfig, supports, toLiveInput, STATE_DE, levelDe, DEFAULT_URL,
   type HrConfig, type HrState, type HrCaps, type HrFloor, type HrDiagnostics, type HrVectorMap, type HrRobotState, type HrDirection, type HrRun,
 } from './homerun'
 import { readCachedMap, saveCachedMap } from './mapCache'
@@ -172,7 +172,6 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
       if (request !== mapRequest.current) return null
       const he = e as HrError
       setCached(true)
-      if (he.kind === 'network' || he.kind === 'auth') return null
       setMapStatus(he.kind === 'nomap' ? 'none' : 'error'); setMapErr(he.message)
       return null
     }
@@ -278,7 +277,7 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
     }).catch((e: HrError) => { if (!alive) return; setLink('offline'); setErr(e); setSetup(true) })
     const off = hr.stream((s) => { if (alive) { setSt(s); setLink('online') } }, (up, e) => {
       if (!alive) return
-      if (up) { setLink('online'); setErr(null) } else { setLink('offline'); if (e) setErr(e) }
+      if (up) { setLink('online'); setErr(null) } else { setLink('offline'); setSt(null); if (e) setErr(e) }
     })
     return () => { alive = false; off() }
   }, [hr, addLog])
@@ -287,6 +286,7 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
     setCapsError(false)
     if (link !== 'online') return
     let alive = true
+    let hadMap = false
     const readCapabilities = () => hr.caps().then(c => {
       if (!alive) return
       setCaps(c); setCapsError(false)
@@ -294,12 +294,19 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
       defaultViewSet.current = true
       if (supports(c, 'floors')) hr.floors().then(f => { if (alive && f) setFloors({ list: f.floors ?? [], selected: f.selected }) }).catch(() => {})
       if (supports(c, 'diagnostics')) hr.diagnostics().then(d => alive && setDiag(d)).catch(() => {})
-      if (supports(c, 'map')) void loadMap()
+      hadMap = supports(c, 'map')
+      if (hadMap) void loadMap()
     }).catch(() => { if (alive) setCapsError(true) })
     void readCapabilities()
     // The bridge may accept HTTP before its first device-model poll completes.
     const retry = setInterval(() => {
-      hr.caps().then(c => { if (alive) { setCaps(c); setCapsError(false) } }).catch(() => {})
+      if (document.hidden) return
+      hr.caps().then(c => {
+        if (!alive) return
+        setCaps(c); setCapsError(false)
+        if (!hadMap && supports(c, 'map')) void loadMap()
+        hadMap = supports(c, 'map')
+      }).catch(() => { if (alive) setCapsError(true) })
     }, 30000)
     return () => { alive = false; clearInterval(retry) }
   }, [hr, link, loadMap])
@@ -308,7 +315,10 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
   const loadMapRef = useRef(loadMap)
   loadMapRef.current = loadMap
-  const requestLaser = !apartmentView && link === 'online' && st?.online === true &&
+  // Opening the studio or website must be read-only, even for an owner with
+  // map_request. The separate local detail view retains its live laser mode.
+  const passive = (studio && !apartmentView) || isHostedStudio()
+  const requestLaser = !passive && !apartmentView && link === 'online' && st?.online === true &&
     st.connected && caps?.features?.includes('map_request') === true
   useEffect(() => {
     if (!requestLaser) return
@@ -328,15 +338,16 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
       if (supports(caps, 'map') && MOVING.includes(was) && (st.state === 'docked' || st.state === 'charging' || st.state === 'idle')) {
         // Fahrt vorbei: Route erscheint in der Cloud mit etwas Verzug
         timers.current.forEach(clearTimeout)
-        timers.current = [15000, 60000, 135000].map((ms) => setTimeout(() => void loadMapRef.current(true), ms))
+        timers.current = (passive ? [15000] : [15000, 60000, 135000]).map(ms =>
+          setTimeout(() => { if (!document.hidden) void loadMapRef.current(!passive) }, ms))
       }
     }
     prevState.current = st.state
-  }, [st, caps, addLog])
+  }, [st, caps, addLog, passive])
   const moving = !!st && MOVING.includes(st.state)
   // Live-Verfolgung während der Fahrt: alle 15 s Karte und Spur beim Gerät anfordern und neu laden.
   // Nur bei sichtbarer Seite (spart Cloud-Abrufe); die Tuya-Cloud kennt sonst nur die fertige Fahrt.
-  const liveTrack = moving && link === 'online' && caps?.features?.includes('map_request') === true
+  const liveTrack = !passive && moving && link === 'online' && caps?.features?.includes('map_request') === true
   useEffect(() => {
     if (!liveTrack) return
     let alive = true
@@ -353,11 +364,12 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
     timer = setTimeout(() => void tick(), 1500)
     return () => { alive = false; clearTimeout(timer) }
   }, [liveTrack, hr])
+  const hasMap = supports(caps, 'map')
   useEffect(() => {
-    if (link !== 'online' || !supports(caps, 'map')) return
-    const i = setInterval(() => void loadMap(), moving ? 30000 : 120000)
+    if (link !== 'online' || !hasMap || (passive && (!moving || st?.state === 'paused'))) return
+    const i = setInterval(() => { if (!document.hidden) void loadMap() }, moving ? 30000 : 120000)
     return () => clearInterval(i)
-  }, [link, moving, caps, loadMap])
+  }, [link, moving, hasMap, loadMap, passive, st?.state])
   useEffect(() => {
     if (link !== 'online' || !supports(caps, 'diagnostics')) return
     const i = setInterval(() => hr.diagnostics().then(setDiag).catch(() => {}), 600000)
@@ -547,16 +559,19 @@ function RoboConnection({ title, onClose, onSimulation, setupFirst, plan: planPr
       onFan={l => void run('Saugstärke', () => hr.fan(l), 'Saugstufe gesendet.')} /></Suspense>
       {setup && <div className="rm-root rm-liveroot"><Setup cfg={cfg} err={err} link={link} onApply={applyCfg} onClose={() => setSetup(false)} /></div>}</>
   }
-  if (studio && rsim && vmap && !setup && !aligning && !remoteOpen) {
-    const identity = JSON.stringify([vmap.layout_revision, vmap.floor_id, vmap.floor, vmap.map_id, vmap.map_source, vmap.rooms.map(r => [r.id, r.name])])
-    return <LiveStudio key={identity} sim={rsim} map={vmap} state={trusted ? st : null} caps={caps}
-      cached={cached || !online} now={now} robotUrl={cfg.url}
+  if (studio && !setup && !aligning && !remoteOpen) {
+    const identity = vmap ? JSON.stringify([vmap.layout_revision, vmap.floor_id, vmap.floor, vmap.map_id, vmap.map_source, vmap.rooms.map(r => [r.id, r.name])]) : 'empty'
+    const noMap = caps && !supports(caps, 'map')
+    return <LiveStudio key={identity} sim={rsim ?? undefined} map={vmap ?? undefined} state={trusted ? st : null} caps={capsError ? null : caps}
+      cached={cached || !online} now={now} robotUrl={cfg.url} connection={link}
+      status={link === 'offline' || capsError || noMap ? 'error' : mapStatus}
+      message={capsError ? 'Die Bridge meldet keine Gerätefunktionen.' : noMap ? 'Die Bridge liefert für dieses Gerät keine Karte.' : mapErr}
+      onReload={() => { if (online && !capsError && !noMap) void loadMap(); else applyCfg(cfg) }}
       onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
   }
-  if (studio && online && !rsim && !setup && !aligning && !remoteOpen && caps?.features?.includes('map') && mapStatus !== 'ok') {
-    return <LiveStudioEmpty state={trusted ? st : null} caps={caps} status={mapStatus} message={mapErr}
-      onReload={() => void loadMap(true)} onDetails={() => setStudio(false)} onClose={onClose} onSwitch={onSimulation}/>
-  }
+  if (studio && setup) return <div className="rm-root rm-liveroot rs-pairing">
+    <Setup cfg={cfg} err={err} link={link} onApply={applyCfg} onClose={online || rsim ? () => setSetup(false) : onSimulation ?? onClose}/>
+  </div>
   const flat = !!vmap?.map_source && mode === 'robot' && view === 'top'
   return (
     <div className={'rm-root rm-liveroot' + (aligning ? ' rm-aligning' : '')}>
@@ -1001,7 +1016,7 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
       {onClose && <button className="rm-x small" aria-label="Schließen" onClick={onClose}><X size={15} /></button>}
       <span className="rm-ok"><PlugZap size={20} /></span>
       <h2>Philips-Saugroboter verbinden</h2>
-      <p>Gib die Adresse deiner HomeRun-Bridge ein. Sie liefert die Karte und meldet, welche Funktionen dein Roboter unterstützt.</p>
+      <p>{isHostedStudio() ? 'Die Karte kommt von der HomeRun-Bridge auf diesem Mac. Zum Steuern brauchst du das bestätigte Eigentümerkonto und die private Mac-Vorschau.' : 'Gib die Adresse deiner HomeRun-Bridge ein. Sie liefert die Karte und meldet, welche Funktionen dein Roboter unterstützt.'}</p>
       {isMac && <div className="rm-oneclick">
         <button className="rm-btn rm-oneclick-btn" type="button" onClick={connectOneClick} disabled={oneClick === 'starting'}>
           <PlugZap size={16} />{oneClick === 'idle' ? 'Mac-Helfer starten' : oneClick === 'starting' ? 'Starte Bridge …' : 'Erneut versuchen'}</button>
@@ -1012,10 +1027,10 @@ function Setup({ cfg, err, link, onApply, onClose }: { cfg: HrConfig; err: HrErr
         <label><span>Adresse der Bridge</span><input value={url} autoFocus onChange={e => { setUrl(e.target.value); setInvalid(false); setToken('') }} placeholder={DEFAULT_URL} spellCheck={false} autoCapitalize="off" autoCorrect="off" inputMode="url" /></label>
         <label><span>Token <small>optional, wird in diesem Browser gespeichert</small></span><input value={token} onChange={(e) => setToken(e.target.value)} type="password" autoComplete="off" placeholder="Auf demselben Mac meist leer lassen" /></label>
         {invalid && <p className="rm-setup-err" role="alert">Gib eine HTTP- oder HTTPS-Adresse ohne Zugangsdaten und ohne Suchparameter ein.</p>}
-        {err && link !== 'online' && <p className="rm-setup-err"><TriangleAlert size={14} />{err.message}</p>}
+        {err && link !== 'online' && <p role="alert" className="rm-setup-err"><TriangleAlert size={14} />{err.message}</p>}
         <div className="rm-row"><button className="rm-btn" type="submit"><PlugZap size={15} />{link === 'connecting' ? 'Verbinde …' : 'Verbinden'}</button></div>
       </form>
-      <p className="rm-setup-note">Im selben WLAN nutzt du am Smartphone die Adresse des Macs. Gib Port 8787 nicht öffentlich frei.</p>
+      <p className="rm-setup-note">{isHostedStudio() ? 'Öffne die Website auf dem Mac mit der Bridge. Auf dem Handy verweist localhost auf das Handy selbst.' : 'Im selben WLAN nutzt du am Smartphone die Adresse des Macs. Gib Port 8787 nicht öffentlich frei.'}</p>
       <details>
         <summary>Staubi am Mac einrichten</summary>
         <ol>

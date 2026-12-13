@@ -41,7 +41,7 @@ function pick(q: string | null): { floor: Floor; title: string; own: Floor | nul
   importFromHash()
   const cur = current(), mine = own()
   if (cur && q === 'aktuell') return { ...cur, own: cur.floor }
-  if (mine && q !== 'bungalow') return { floor: mine, title: mine.name || 'Meine Wohnung', own: mine }
+  if (mine && q !== 'bungalow' && q !== 'geraet') return { floor: mine, title: mine.name || 'Meine Wohnung', own: mine }
   const doc = TEMPLATES.find((t) => t.id === 'house-bungalow')!.build()
   const floor = { ...doc.floors[0], id: 'bungalow-142-eg' }
   return { floor, title: doc.title, own: q === 'bungalow' ? floor : null }

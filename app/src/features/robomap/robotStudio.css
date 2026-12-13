@@ -310,3 +310,27 @@
 .rs-stage { touch-action:none }
 .rs-stage:focus-visible { outline:2px solid var(--rs-accent); outline-offset:1px; border-radius:12px }
 .rs-legend i[data-kind=dock]:not(:empty) { display:grid; place-content:center; width:13px; height:13px; color:var(--rs-accent); font:700 11px/1 system-ui }
+
+.rs-connection { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px; color:var(--rs-muted); font-size:12px }
+.rs-connection span { overflow-wrap:anywhere }
+.rs-connection span+span { display:inline-flex; gap:6px; align-items:center; color:#f0c491 }
+.rs-connection [data-online=true] { color:#baddcb }
+.rs-commands { display:flex; gap:4px; margin-top:18px }
+.rs-commands button { flex:1; min-width:0; flex-direction:column; gap:5px; font-size:11px; line-height:1.15; padding:9px 2px; min-height:62px; background:#ffffff06; border-color:var(--rs-line) }
+.rs-commands button:not(:disabled) svg { color:var(--rs-accent) }
+.rs-device .rs-commands button:disabled { opacity:.64 }
+.rs-device .rs-bottom p { font-size:12px }
+.rs-device .rs-bottom svg { vertical-align:middle }
+.rs-device .rs-notice { padding:8px 10px; background:#ffffff06; border-radius:12px }
+.rs-device .rs-notice[role=status] { color:#baddcb }
+.rs-confirm { max-height:90dvh; overflow:auto }
+@media(max-width:700px), (max-width:850px) and (orientation:portrait) {
+  .rs-device .rs-scroll { padding:12px 14px; gap:9px }
+  .rs-commands { margin:0 }
+  .rs-commands button { min-height:54px; padding-block:6px }
+  .rs-connection { font-size:11px }
+  .rs-device .rs-bottom p { font-size:11.5px }
+  .rs-rooms .rs-subhead button { min-height:26px }
+  .rs-location span { flex-shrink:1; min-width:0 }
+  .rs-location strong { flex-shrink:0; max-width:42% }
+}

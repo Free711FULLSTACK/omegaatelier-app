@@ -17,6 +17,7 @@ interface Props {
   heading?: number
   metres?: number
   active: boolean
+  liveTrail?: boolean
   /** The robot sits on its charging contacts. */
   charging?: boolean
   /** Rooms whose cleaning is complete in the current run. */
@@ -168,7 +169,7 @@ function useView(turn: number, flat: boolean) {
   return view
 }
 
-export function StudioMap({ sim, map, selection, choose, position, heading, metres, active, charging = false, done = [], busy }: Props) {
+export function StudioMap({ sim, map, selection, choose, position, heading, metres, active, liveTrail = false, charging = false, done = [], busy }: Props) {
   const [turn, setTurn] = useState(0)
   const [flat, setFlat] = useState(false)
   const [labels, setLabels] = useState(true)
@@ -205,7 +206,7 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
   const dock = !map || !!map.charger_px
   const station = useMemo(() => dock ? camera.at(sim.dock.robot) : null, [camera, sim, dock])
   const legend = [
-    route && travelled && runs.length > 0 && ['clean', map && !map.route_info?.live ? 'Letzte Fahrt' : 'Gereinigt'],
+    route && travelled && runs.length > 0 && ['clean', map && !liveTrail ? 'Letzte Fahrt' : 'Gereinigt'],
     route && planned && ['plan', 'Geplante Bahnen'],
     zones.some(z => z.kind === 'nogo') && ['nogo', 'Sperrzone'],
     zones.some(z => z.kind === 'nomop') && ['nomop', 'Kein Wischen'],
@@ -235,7 +236,7 @@ export function StudioMap({ sim, map, selection, choose, position, heading, metr
         <Floor sim={sim} map={map} camera={camera} selection={selection} choose={choose}/>
       </svg>
       {route && <svg viewBox={box} className="rs-layer rs-over" aria-hidden="true">
-        <g transform={camera.plane}><Trail runs={runs} metres={map ? undefined : metres} faded={!!map && !map.route_info?.live} plan={planned}/></g>
+        <g transform={camera.plane}><Trail runs={runs} metres={map ? undefined : metres} faded={!!map && !liveTrail} plan={planned}/></g>
       </svg>}
       <svg viewBox={box} className="rs-layer rs-over" aria-hidden="true">
         <Structure sim={sim} chunks={chunks} camera={camera} dock={dock} charging={charging} scale={Math.max(1, 13 * labelScale / 17)}/>

@@ -61,13 +61,16 @@ function RobotControls({owner, reachable}:{owner:string; reachable:boolean}) {
         if(!c.signal.aborted)setNotice('Die Bridge hat den Befehl angenommen.')
       }
       await read(c.signal)
-    } catch { if(!c.signal.aborted)setNotice('Keine Bestätigung von der lokalen Bridge erhalten.') }
+    } catch (error) {
+      if(!c.signal.aborted) setNotice(error instanceof Error ? error.message : 'Keine Bestätigung von der lokalen Bridge erhalten.')
+    }
     finally { if(!c.signal.aborted)setBusy(false) }
   }
   return <section className="at-panel"><h2>Philips HomeRun XU7100 · Staubi</h2>
     <p>{robot ? [STATE_DE[robot.state]??'Zustand unbekannt',typeof robot.battery==='number'?Math.round(robot.battery)+' % Akku':'',
       robot.updatedAt?'Stand '+new Date(robot.updatedAt*1000).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}):''].filter(Boolean).join(' · ') : reachable ? 'Status der lokalen Bridge ausstehend' : 'Steuerung läuft über deinen Mac. Von hier aus siehst du Karte, Analyse und 3D.'}</p>
-    <div className="at-row"><button className="at-pill alt" disabled={busy} onClick={()=>void request('robot-state')}>Status abrufen</button>
+    <div className="at-row"><Link className="at-pill" to="/saugroboter?live&plan=geraet">Staubis Karte öffnen</Link>
+      <button className="at-pill alt" disabled={busy} onClick={()=>void request('robot-state')}>Status abrufen</button>
       {robot && <><button className="at-pill alt" disabled={busy} onClick={()=>void request('start')}>Reinigung starten</button><button className="at-pill alt" disabled={busy} onClick={()=>void request('pause')}>Pausieren</button>
       <button className="at-pill alt" disabled={busy} onClick={()=>void request('home')}>Zur Ladestation</button></>}</div>
     {notice&&<p role="status">{notice}</p>}
@@ -128,7 +131,7 @@ export default function PrivateHome({owner}:{owner:string}) {
       if (nf || nm) { fromMac = true; setMacOk(true); setSource('mac'); if (nf) setFloor(nf); if (nm) setMap(nm) }
       const v = await vault
       setPending(false)
-      if (!nf && !nm) { if (!v?.data.floor && !v?.data.map) setIssue('Noch keine Wohnung in deinem Konto. Öffne dieses Profil einmal auf deinem Mac (Atelier-Vorschau läuft) oder wähle die Dateien unten aus.'); return }
+      if (!nf && !nm) { if (!v?.data.floor && !v?.data.map) setIssue('Grundriss und Karte konnten nicht vom Mac geladen werden. Prüfe die private Vorschau und die hinterlegten Dateien oder wähle sie unten aus. Staubis Gerätestatus kannst du separat abrufen.'); return }
       const patch: Record<string, unknown> = {}
       if (nf && !sameData(nf, v?.data.floor)) patch.floor = nf
       if (nm && !sameData(nm, v?.data.map)) patch.map = nm
@@ -237,7 +240,7 @@ export default function PrivateHome({owner}:{owner:string}) {
   }) : [],[devices,deviceRooms,floor])
   const stamp = savedAt ? new Date(savedAt).toLocaleString('de-DE',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}) : null
   return <><section className="at-panel oh"><h2>Meine Wohnung</h2>
-    <p className="oh-source">{source==='mac'?'Live vom Mac':source==='konto'?'Aus deinem Konto':source==='datei'?'Aus ausgewählter Datei':'Wird geladen'}
+    <p className="oh-source">{source==='mac'?'Live vom Mac':source==='konto'?'Aus deinem Konto':source==='datei'?'Aus ausgewählter Datei':pending?'Wird geladen':'Keine Wohnungsdatei verfügbar'}
       {' · '}{vaultState==='saving'?'wird privat im Konto gesichert …':vaultState==='error'?'Sicherung im Konto fehlgeschlagen':stamp?'privat im Konto gesichert · '+stamp:'noch nicht im Konto gesichert'}</p>
     <div className="oh-tabs" role="group" aria-label="Wohnungsansicht">
       {([['ki','KI-Saugzentrale'],['model','3D-Modell'],['map','Roboterkarte'],['floor','Grundriss'],['fotos','Fotos']] as const).map(([v,label])=><button key={v} aria-pressed={v===view} onClick={()=>setView(v)}>{label}</button>)}
