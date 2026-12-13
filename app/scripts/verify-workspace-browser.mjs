@@ -126,7 +126,15 @@ async function run(browser, width, height, reducedMotion) {
     if (width < 768) {
       const dock = await page.locator('.at-mobile').boundingBox()
       const bubble = await page.locator('.omega-side-bubble__trigger').boundingBox()
-      assert.ok(bubble.y + bubble.height < dock.y, 'assistant clear of dock')
+      assert.ok(bubble.x > dock.x + dock.width && bubble.y >= dock.y && bubble.y+bubble.height <= dock.y+dock.height,
+        'assistant beside the dock, clear of the controls above')
+      assert.ok(await page.locator('.at-mobile a').evaluateAll(links => links.every(el =>
+        el.clientWidth >= 40 && el.scrollWidth <= el.clientWidth + 1)), 'tab labels fit')
+      await press('Omega Assistent öffnen')
+      const panel = await page.locator('.omega-side-bubble__panel').boundingBox()
+      assert.ok(panel.y >= 0 && panel.y + panel.height < dock.y)
+      await page.keyboard.press('Escape')
+      await role('button','Omega Assistent öffnen').waitFor()
     }
     const nav = page.locator(width < 768 ? '.at-mobile' : '.at-sidebar nav')
     const selected = async control => {

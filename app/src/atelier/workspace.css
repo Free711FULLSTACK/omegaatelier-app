@@ -113,7 +113,7 @@
 @media (max-width:767px) {
   .oa-app .at-main { padding-bottom:calc(120px + env(safe-area-inset-bottom)) }
   :root .oa-app .at-mobile {
-    inset:auto 12px max(12px,env(safe-area-inset-bottom)); gap:2px; padding:5px;
+    inset:auto 70px max(12px,env(safe-area-inset-bottom)) 10px; gap:1px; padding:5px;
     background:var(--ui-pane); border-radius:34px; border:1px solid var(--app-line);
     box-shadow:var(--ui-edge),0 4px 26px #0e1c1724;
     -webkit-backdrop-filter:saturate(155%) blur(22px); backdrop-filter:saturate(155%) blur(22px);
@@ -121,6 +121,8 @@
     --selection-edge:inset 0 1px 0 #fff2;
   }
   .oa-app .at-mobile a { min-width:0; min-height:54px; border-radius:28px; font-weight:550; letter-spacing:-.02em }
+  .oa-app .at-mobile a:first-child { flex:.82 }
+  .oa-app .at-mobile a:nth-child(4) { flex:1.2 }
   .oa-app .at-mobile .at-create-nav svg { color:var(--surface); background:var(--nav-ink); width:24px; height:24px; border-radius:9px }
   .oa-app .at-account { margin-bottom:17px }
   .oa-app .at-account .at-more { display:flex; padding:0; width:42px; flex:none; justify-content:center }
@@ -143,8 +145,9 @@
   .oa-app .at-account h1 { font-size:24px }
   .oa-app .at-account .at-credit svg { display:none }
   .oa-app .at-account { gap:5px }
-  :root .oa-app .at-mobile { inset-inline:5px; gap:0; padding:4px }
+  :root .oa-app .at-mobile { inset-inline:5px 58px; gap:0; padding:4px }
   .oa-app .at-mobile a { font-size:9.5px }
+  .oa-app .at-mobile a:first-child { flex:.87 }
   .oa-app .at-home nav { gap:6px }
   .oa-app .at-home nav>* { padding-inline:9px; font-size:12px }
   .oa-app .at-quick>*:nth-child(n) { gap:5px; padding:8px; font-size:12px }

@@ -40,7 +40,21 @@
 .omega-side-bubble__check input { flex: none; width: 16px; height: 16px; margin-top: 3px; accent-color: #c7a24e; }
 
 @media (max-width: 767px) {
-  /* Also covers lazy routes where the navigation mounts after the first measure. */
-  #root:has(.at-mobile) .omega-side-bubble__trigger { bottom:calc(76px + max(12px,env(safe-area-inset-bottom)))!important; }
-  #root:has(.at-mobile) .omega-side-bubble__panel { bottom:calc(130px + max(12px,env(safe-area-inset-bottom)))!important; max-height:calc(100dvh - 160px - max(12px,env(safe-area-inset-bottom)))!important; }
+  /* The assistant shares the dock row, leaving the full content width above. */
+  #root:has(.at-mobile) .omega-side-bubble__trigger {
+    width:50px; height:50px;
+    bottom:calc(8px + max(12px,env(safe-area-inset-bottom)))!important;
+    right:10px!important;
+  }
+  #root:has(.at-mobile) .omega-side-bubble__panel {
+    bottom:calc(76px + max(12px,env(safe-area-inset-bottom)))!important;
+    max-height:calc(100dvh - 106px - max(12px,env(safe-area-inset-bottom)))!important;
+    border-radius:24px;
+  }
+}
+@media (max-width:374px) {
+  #root:has(.at-mobile) .omega-side-bubble__trigger {
+    width:44px; height:44px; right:7px!important;
+    bottom:calc(10px + max(12px,env(safe-area-inset-bottom)))!important;
+  }
 }
