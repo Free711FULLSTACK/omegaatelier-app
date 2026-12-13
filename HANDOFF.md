@@ -1,6 +1,55 @@
-# Übergabe Runde 16 → Runde 17
+# Übergabe Runde 16b → Runde 17
 
-Stand: 12.12.2026, 19:00. Branch `main`, alles gepusht.
+Stand: 13.12.2026, 01:15. Branch `main`, alles gepusht. Schwerpunkt Runde 17
+(Nico): Frontend und Roboterkarte. Zuerst „Neu seit 20:20“ lesen.
+
+## Neu seit 20:20 (Claude im Chat): Admin-Steuerung auf omegaatelier.de, Deployment
+
+**Live ist noch der Stand vom 07.12.** Cloudflare-Pages-Projekt `omegaatelier`
+(omegaatelier.de, www, omegaatelier.pages.dev). Bereitgestellt wird per Direct
+Upload mit Wrangler aus `app/` (`app/wrangler.jsonc`: Ausgabe `dist`, D1-Bindung
+`SHORTCUTS_DB`, Functions aus `app/functions`). Letzte Produktion `f153ef6b`
+vom 07.12., 22:11. Nichts aus Runde 15 bis 16b ist live.
+
+**Steuerung nur fürs Admin-Konto** (Code ist da, wartet aufs Deployment):
+omegaatelier.de liest Staubi direkt bei der Bridge (GET, Seiten in `cors_origins`
+der `bridge/config.json`). Befehle (POST) gehen über `privateApi('bridge-command')`:
+`POST /api/local-access` prüft das Supabase-Konto gegen den Eigentümer
+(`matchesOwner`) und signiert ein Ticket (HMAC mit dem Cloudflare-Secret
+`MAC_TICKET_KEY`, 45 s, einmalig) → Browser → `http://127.0.0.1:42920/api/private-switchbot`
+(private Vorschau, LaunchAgent `de.omegaatelier.private-preview`) prüft das Ticket
+mit `.git/omega-private/ticket-key` und den Eigentümer (Datei `owner`, entsteht
+beim ersten gültigen Ticket) → Bridge `127.0.0.1:8787`. Andere Konten: 403.
+- `ticket-key` am 12.12. neu erzeugt (0600). Nico hat ihn in Cloudflare als
+  `MAC_TICKET_KEY` (Production) eingefügt, Speichern noch unbestätigt. Cloudflare
+  übernimmt Secrets erst mit dem nächsten Deployment.
+- Test nach dem Deployment, nur lesend: als Admin auf omegaatelier.de
+  „Status abrufen“ (`PrivateHome`, Aktion `robot-state`) muss 200 liefern.
+  Befehle erst mit Nico.
+
+**Build-Voraussetzungen** (lokal, von Git ignoriert, liegen bereit, nicht löschen):
+- `app/.env.production.local`: öffentliche Supabase-Client-Werte
+  (`VITE_SUPABASE_URL`/`_ANON_KEY`), identisch mit dem Live-Bundle. Ohne sie
+  baut die App ohne Anmeldung.
+- Medien in `app/public/` (`models/`, `textures/`, `omega-promo.*`), Datei für
+  Datei größengleich mit live. `scripts/sync-media.mjs` sucht sie in der
+  Repo-Wurzel, wo es sie in diesem Repo nicht gibt. Zweite Quelle:
+  `~/Documents/NobleFrame/OMEGA-Atelier/Übergabe/Redesign-Schritt-1/app/public`
+  (iCloud, sehr langsam). Ohne Medien: prozedurale Möbel, kein Promo-Video.
+- `npm run build` bei `3b3de59` grün (484 Dateien, Struktur wie live). Dieser
+  Build liegt unverändert in `~/omegaatelier-deploy/3b3de59/app` (außerhalb des
+  Repos, für ein Deployment ohne laufende Arbeit). Die private Vorschau liefert
+  `app/dist` aus und hat seit dem Neustart auch die Supabase-Werte.
+
+**Deployment nur mit Nicos ausdrücklichem OK** (Produktion, öffentlich):
+`cd app && npm run build && npx wrangler pages deploy dist --project-name omegaatelier --branch main --commit-message "<Runde>"`.
+Der Wrangler-Login liegt auf dem Mac. Stand 13.12., 01:15: **nicht freigegeben**.
+Nicht deployen, sondern deploybereit übergeben (Build und Prüfungen grün,
+Abschnitt „Was live ginge“).
+
+**Mac** wurde am 12.12. um 22:10 neu gestartet. Bridge und private Vorschau liefen
+von selbst wieder an (Bridge: Cloud, `fallback: lan_unreachable`, kein Fehler).
+Nach dem Neustart synchronisiert iCloud stark (hohe Last), Builds dauern länger.
 
 ## Runde 16 im Überblick
 
@@ -109,20 +158,32 @@ und `/tmp/robo-shots/after` (nicht im Repo).
 - Zoom springt noch (kein animiertes viewBox), Pinch-Zoom fehlt.
 - Echtes Pfad-Heading live unbekannt, darum zeigt der Roboter live keine Richtung.
 
-## Vorschläge für Runde 17
+## Runde 17 (Codex): Schwerpunkt Frontend und Roboterkarte
 
-1. Roboter-Studio-Karte: erledigt in Runde 16b (siehe oben). Als Nächstes mit
-   Staubis echter Karte prüfen und Zoom animieren.
-2. Landing Page weiter (AtelierHero).
-3. Sobald Staubi eingerichtet ist: `./homerun learn spec`, Belegung prüfen,
-   danach gezielt Live-Funktionen testen.
-4. Private Vorschau (Port 42920, `app/src/components/twin/privateApi.ts`): Autostart
-   läuft seit 19:00 aus `~/omegaatelier-app/app`. Es fehlen die privaten Daten aus dem
-   gelöschten Ordner (`.git/omega-private`: ticket-key, switchbot.json, home-files.json,
-   Fotos; `app/.env` mit VITE_SUPABASE_*). Die Vorschau zeigt den Stand des letzten Builds.
+1. Roboterkarte mit Staubis echter Karte prüfen: einmal `GET /api/map/vector`
+   (ohne `force=1`), Antwort nach `/tmp` legen (nicht ins Repo) und damit
+   arbeiten. Wandabschnitte aus Laserpixeln, Station, Raumnamen, Zoom animieren,
+   Pinch-Zoom.
+2. Steuerleiste (Start, Pause, Finden, Zur Station, Räume) auf omegaatelier.de:
+   fürs Admin-Konto sichtbar, mit klaren Zuständen (Ticket abgelehnt, private
+   Mac-Vorschau aus, Bridge aus, Cloud unterwegs); für andere Konten erklärt
+   statt verschwunden. Testen nur mit Mocks.
+3. Landing Page (AtelierHero), Startbildschirm, Mobil, Barrierefreiheit.
+4. Deploybereit übergeben, nicht selbst deployen (siehe oben).
+5. Private Vorschau: es fehlen weiter `switchbot.json`, `home-files.json` und die
+   Fotos in `.git/omega-private`. Was davon abhängt, meldet 404/503; nicht
+   nachbauen, nur sauber erklären.
 
 ## Regeln für den echten Roboter
 
 - Keine Fahr- oder Reinigungsbefehle an Staubi ohne Nicos Bestätigung im Chat.
+  Gegen die echte Bridge (`127.0.0.1:8787`) nur GET; Mocks auf anderem Port
+  (`node scripts/homerun-mock.mjs 8797`), die Browser-Tests nutzen eigene
+  Attrappen (Port 49377, Netz abgefangen).
+- Tuya-Kontingent schonen: kein `force=1`, kein Dauer-Polling, Karte kommt aus
+  dem 5-min-Cache. Neues Projekt: 30.000 Aufrufe/Monat, Testphase einen Monat.
 - Keine Datenpunkte raten oder blind beschreiben (siehe `bridge/README.md`).
-- `config.json`, `robot_secrets.json`, `gemini_api_key` nie committen.
+- LaunchAgents (Bridge, private Vorschau) nicht stoppen oder umbauen.
+- Nie committen oder ausgeben: `bridge/config.json`, `robot_secrets.json`,
+  `gemini_api_key`, `.git/omega-private/*`, `app/.env*`, Cloudflare-Secrets.
+- Kein Deployment ohne Nicos ausdrückliches OK.
