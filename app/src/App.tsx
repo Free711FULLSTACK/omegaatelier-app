@@ -1,6 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect } from 'react'
-import { StartScreen } from '@/components/ui/StartScreen'
 import { AuthGate } from '@/components/auth/AuthGate'
 import { ToastViewport } from '@/components/ui/Toast'
 import { CommandPalette } from '@/components/ui/CommandPalette'
@@ -26,10 +25,8 @@ const applyOmegaMutation = async (mutation: FloorplanMutation) =>
  * its canvas/dialog dependencies) no longer ships in the initial bundle for
  * users landing on Start / Login / Plans. The pages use named exports, hence
  * the `default` re-map required by `React.lazy`.
- *
- * StartScreen stays eager: it is the "/" landing route and must paint without
- * an extra round-trip.
  */
+const StartScreen = lazy(() => import('@/components/ui/StartScreen').then(m => ({ default: m.StartScreen })))
 const LandingPage = lazy(() => import('@/pages/Landing').then((m) => ({ default: m.LandingPage })))
 const FunctionsPage = lazy(() => import('@/pages/MarketingPages').then((m) => ({ default: m.FunctionsPage })))
 const ExamplesPage = lazy(() => import('@/pages/MarketingPages').then((m) => ({ default: m.ExamplesPage })))
@@ -72,7 +69,7 @@ const ImageBlasterStudio = lazy(() =>
  */
 function RouteAmbient() {
   const { pathname } = useLocation()
-  if (pathname.startsWith('/app') || pathname.startsWith('/plan/') || pathname.startsWith('/lab/') || ['/', '/login', '/funktionen', '/beispiele', '/ressourcen', '/preise', '/ueber-uns', '/kontakt', '/saugroboter'].includes(pathname) || pathname.startsWith('/ressourcen/')) return null
+  if (pathname.startsWith('/app') || pathname.startsWith('/plan/') || pathname.startsWith('/lab/') || ['/', '/start', '/login', '/funktionen', '/beispiele', '/ressourcen', '/preise', '/ueber-uns', '/kontakt', '/saugroboter'].includes(pathname) || pathname.startsWith('/ressourcen/')) return null
   return <AmbientScene />
 }
 
