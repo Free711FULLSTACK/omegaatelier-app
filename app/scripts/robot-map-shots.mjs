@@ -1,15 +1,16 @@
 /**
  * Screenshots of every robot map state for visual review, plus a frame-time sample while the demo runs.
  * Start Vite, then: node scripts/robot-map-shots.mjs http://127.0.0.1:5216 /tmp/robo-shots/after
- * Synthetic data only. The mocked bridge is never a real device and every write is answered locally.
+ * Optionally replay a local saved GET via ROBOT_MAP_FILE (never fetched over the network). The mocked bridge is never a real device and every write is answered locally.
  */
 import assert from 'node:assert/strict'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { chromium } from 'playwright-core'
 
 const app = new URL(process.argv[2] || 'http://127.0.0.1:5173')
 const out = process.argv[3] || '/tmp/robo-shots'
+assert.ok(!['8787','42920','49377'].includes(app.port) && !app.username && !app.password)
 assert.ok(app.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(app.hostname))
 mkdirSync(out, { recursive: true })
 const bridge = 'http://127.0.0.1:49377'
@@ -48,6 +49,7 @@ function liveMap(variant) {
   }
 }
 
+const snapshot = process.env.ROBOT_MAP_FILE ? JSON.parse(readFileSync(process.env.ROBOT_MAP_FILE, 'utf8')) : null
 const errors = []
 let browser
 async function open(viewport, variant) {
@@ -59,18 +61,24 @@ async function open(viewport, variant) {
     const req = route.request(), url = new URL(req.url())
     if (url.origin === app.origin && url.pathname === '/__local/session') return route.fulfill({ json: { enabled: false } })
     if (url.origin === app.origin && req.method() === 'GET' && !/^\/(?:api|__local)\//.test(url.pathname)) return route.continue()
-    if (url.origin !== bridge) return route.abort()
+    if (url.origin !== bridge) { errors.push('Unexpected request outside the app or mock'); return route.abort() }
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
     const reply = json => route.fulfill({ json, headers: cors })
     if (req.method() !== 'GET') return reply({ ok: true })
     switch (url.pathname) {
       case '/api/state': return reply({ source: 'cloud', state: variant === 'cleaning' ? 'cleaning' : 'docked', connected: true, online: true, battery: 74, clean_area: 18, clean_time: 21, last_update: Date.now() / 1000 })
-      case '/api/capabilities': return reply({ profile: 'cloud', model: 'XU7100', features: ['map', 'room_target', 'pause', 'stop', 'home'] })
-      case '/api/map/vector': return variant === 'empty' ? reply({ ok: false, error: 'Noch keine Karte gespeichert.', width: 0, height: 0, resolution_cm: 5, origin: [0, 0], rooms: [], walls: [], charger_px: null })
+      case '/api/capabilities': return reply({ profile: 'cloud', model: 'XU7100', features: ['start', 'locate', 'map', 'room_target', 'pause', 'stop', 'home'] })
+      case '/api/map/vector':
+        if (variant === 'snapshot') return reply(snapshot)
+        return variant === 'empty' ? reply({ ok: false, error: 'Noch keine Karte gespeichert.', width: 0, height: 0, resolution_cm: 5, origin: [0, 0], rooms: [], walls: [], charger_px: null })
         : reply(liveMap(variant))
       case '/api/events': return new Promise(() => {})
       default: return reply({ ok: false })
     }
+  })
+  await page.context().routeWebSocket('**/*', socket => {
+    if (new URL(socket.url()).origin === 'ws://' + app.host) socket.connectToServer()
+    else socket.close()
   })
   return page
 }
@@ -149,4 +157,21 @@ async function scenario(label, run) {
     }
     await shot(page, `live-${variant}${viewport.width < 500 ? '-mobile' : ''}`)
   })
-console.log('Errors:', errors.length ? errors : 'none')
+if (snapshot) for (const width of [1440, 390]) await scenario('snapshot', async () => {
+  const page = await open({ width, height: width === 390 ? 844 : 900 }, 'snapshot')
+  await page.goto(app.origin + '/saugroboter?plan=bungalow')
+  await page.getByRole('button', { name: 'Philips verbinden', exact: true }).click()
+  const setup = page.getByRole('dialog', { name: 'Roboter verbinden' })
+  await setup.getByPlaceholder('http://localhost:8787').fill(bridge)
+  await setup.getByRole('button', { name: 'Verbinden', exact: true }).click()
+  await page.locator('.rs-stage').waitFor()
+  const names = await page.locator('.rs-rooms button span').allTextContents()
+  assert.deepEqual(names, snapshot.rooms.filter(r => r.area_m2 >= .4).map((r, i) =>
+    r.name.trim().replace(/^room\s*(\d+)$/i, 'Raum $1') || 'Raum ' + (i + 1)))
+  assert.equal(await page.locator('.rs-stage title').filter({ hasText: /^Ladestation$/ }).count(), snapshot.charger_px ? 1 : 0)
+  assert.ok(await page.locator('.rs-legend').getByText('Letzte Fahrt').isVisible() || snapshot.route_info?.live || !snapshot.path?.length)
+  await settle(page)
+  await shot(page, 'snapshot-' + width)
+})
+assert.deepEqual(errors, [])
+console.log('Errors: none')
