@@ -53,3 +53,14 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 7. **P0 · Integration und Freigabevorbereitung** — geplant
    - Nach jedem größeren integrierten Schritt in app/ typecheck, lint, verify:robot, verify:homerun, verify:robopath, Browserprüfungen und build. Zusätzlich Atelier, Assistenz, Smart Home, Lageplan und Produktionsvorschau. Nur isolierte Browser mit synthetischen Roboterdaten. Keine Gerätebefehle, kein Deployment, keine Dienständerungen.
    - Abnahme durch Nachher-Bilder, Vergleich mit Vorher, Prüfung von Konsolen- und Grafikfehlern, Medien und Schriften, git diff --check und synchrones main. Vor jedem Push git pull --rebase. HANDOFF mit Quellen, Risiken, „Was live ginge“ und Runde 19 abschließen.
+
+## Fortsetzung ab 181dd9b · 21.12., nach dem Abbruch
+
+Die obigen Abnahmekriterien gelten weiter. Jeder größere Stand durchläuft die Prüfungen aus 7, dazu verify:atelier, verify:assistant, verify:smart-home, verify:site und die isolierten Browserläufe für Zeichnung, Workspace, Smart Home, Roboter mit Admin-Attrappe, Lageplan, Film und öffentliche Oberfläche. Vorher und Nachher in /tmp/oa18, keine privaten Dateien versionieren. Fehler zuerst am echten Klickweg reproduzieren. Vor jedem Push Rebase, keine Veröffentlichung.
+
+- [x] **P0 / 1** · HANDOFF vollständig gelesen, Verlauf ab 17fcf9c und Diff geprüft. 12 geänderte Produktdateien und 2 neue Quellen, außerdem lokaler Export und Entwürfe. Der letzte Header-Block liegt vollständig vor. Alte Fehlprotokolle für 844 × 390, 320 px und Kameraleiste erneut prüfen.
+- [ ] **P1 / 2–3 · zuerst** · Zeichen- und Ebenenlogik, Beschriftungen, Tastaturkonflikte, Auswahl und leere Ebene prüfen. Kurze Fenster, Fokus und Dialoge im Screenshot prüfen, Zeichentest samt Rückgängig bis zum zweiten Raum grün. Schmale Kopfzeile separat kontrollieren. Danach Bestand in funktionalen Commits sichern.
+- [ ] **P1 / 4** · Kameraleisten und Platzierung auf kurzen Displays freihalten. Reale Nahbilder der Demo als Grundlage für konstruktive Details und Materialwahl. Akzeptiert, wenn Platzieren, Drehen, Abbrechen, Material, Tageszeit und Kamerarückkehr mit und ohne Bewegung funktionieren. WebGL, Lageplan und Leistung quantifizieren.
+- [ ] **P1 / 5** · Start, Atelier und Entwurfswahl anhand der Bilder schärfen. Erreichbarkeit von Demo, Vorlagen, Import und Wiederaufnahme bis 320 px, Tab-Reihenfolge, Kontrast, Fehleingaben und lokale Persistenz im Browser prüfen.
+- [ ] **P1 / 6** · Villa, Film, Zeit und Rundgang als eine Abfolge prüfen. Übergang, sichtbare Bildziele, Typografie, mobiles Layout und Bewegungsreduktion bis zum Abschluss gestalten. Abnahme per Interaktion, Grafik-Ausfall, Sichtvergleich und Frame-Messung.
+- [ ] **P0 / 7** · Abschließender Produktionsbuild mit lokalen Medien, Browserproben, Fehler- und Lizenzkontrolle. HANDOFF mit konkreter Release-Liste, Messgrenzen und Folgearbeiten aktualisieren. Remote-Stand abgleichen.
