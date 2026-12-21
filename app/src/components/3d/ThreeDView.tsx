@@ -1,3 +1,4 @@
+import { finishesFor } from '@/lib/materialSlots'
 import { StudioResolution } from './StudioResolution'
 import { FinishStage } from './FinishStage'
 import type { FinishDraft } from '@/atelier/FinishBench'
@@ -4568,14 +4569,17 @@ function SelectionHalo({selected,radius}:{selected:boolean;radius:number}) {
 
 // Position, selection and hovering move the parent, not the geometry.
 // Keep the merged GPU buffers until the mesh itself changes.
-const BatchedPiece=memo(function BatchedPiece({f,w,h}:{f:PlacedFurniture;w:number;h:number}){
+const BatchedPiece=memo(function BatchedPiece({f,w,h,planPhoto}:{f:PlacedFurniture;w:number;h:number;planPhoto:boolean}){
   const lampsOff=useContext(LampsOffCtx)
+  // The orthographic underlay should not start a second, asynchronous set
+  // of model downloads. Configurable pieces must match the finish bench.
+  const mesh=<FurnitureMesh furnitureId={f.furnitureId} w={w} h={h} item={f}/>
   return <Static freeze={false} minBatch={2} key={String(lampsOff)}>
-    <GltfModel id={f.furnitureId} fallback={<FurnitureMesh furnitureId={f.furnitureId} w={w} h={h} item={f}/>}/>
+    {planPhoto||finishesFor(f.furnitureId).length>0?mesh:<GltfModel id={f.furnitureId} fallback={mesh}/>}
   </Static>
-},(a,b)=>a.w===b.w&&a.h===b.h&&a.f.furnitureId===b.f.furnitureId&&a.f.materialKey===b.f.materialKey&&a.f.id===b.f.id&&a.f.topAccessory===b.f.topAccessory)
+},(a,b)=>a.planPhoto===b.planPhoto&&a.w===b.w&&a.h===b.h&&a.f.furnitureId===b.f.furnitureId&&a.f.materialKey===b.f.materialKey&&a.f.id===b.f.id&&a.f.topAccessory===b.f.topAccessory)
 
-function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolean }) {
+function Furniture3D({ f, preview=false, planPhoto=false }: { f: PlacedFurniture; preview?:boolean; planPhoto?:boolean }) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const entry = FURN_MAP[f.furnitureId]
@@ -4613,7 +4617,7 @@ function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolea
         </mesh>
       </group>}
       <group ref={groupRef}>
-        <BatchedPiece f={f} w={w} h={h}/>
+        <BatchedPiece f={f} w={w} h={h} planPhoto={planPhoto}/>
         {(isSelected || hovered) && <SelectionHalo key={String(isSelected)} selected={isSelected} radius={Math.max(M(w), M(h))/2}/>}
       </group>
     </group>
@@ -4629,7 +4633,8 @@ export function CatalogPiece({ id }: { id: string }) {
   const entry = FURN_MAP[id]
   const [w, h] = entry?.size ?? [60, 60]
   const item = useMemo<PlacedFurniture>(() => ({ id: 'katalog-' + id, furnitureId: id, position: { x: 0, y: 0 } }), [id])
-  return <GltfModel id={id} fallback={<FurnitureMesh furnitureId={id} w={w} h={h} item={item} />} />
+  const mesh=<FurnitureMesh furnitureId={id} w={w} h={h} item={item}/>
+  return finishesFor(id).length?mesh:<GltfModel id={id} fallback={mesh}/>
 }
 
 // ─────────────────────────────────────────────────────────────────────
@@ -7443,7 +7448,7 @@ function FloorScene({ doc, floor, draftPiece, tabletop=false, env, floorVariant,
       {draftPiece && <Furniture3D key={draftPiece.id} f={draftPiece} preview/>}
       {(!planPhoto || floor.layers.furniture) && floor.furniture.filter((f: PlacedFurniture) => f.id!==draftPiece?.id && !f.hidden && visibleFromSite(f.position)).map((f: PlacedFurniture) => {
         const dark = floor.rooms.some((r: Room) => r.lightsOff && inPolygon(f.position, r.polygon))
-        return <LampsOffCtx.Provider key={f.id} value={dark}><Furniture3D f={f} /></LampsOffCtx.Provider>
+        return <LampsOffCtx.Provider key={f.id} value={dark}><Furniture3D f={f} planPhoto={planPhoto}/></LampsOffCtx.Provider>
       })}
 
       {/* Image-Blaster assets — wall art & generated objects */}
