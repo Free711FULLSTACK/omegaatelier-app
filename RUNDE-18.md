@@ -28,16 +28,17 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 
 - Planung abgeschlossen. Die Aufgaben 1 bis 7 unten sind die Abnahmeliste. Der erste Prüfpunkt ist der unveränderte offene App-Stand.
 - Plan wiederaufgenommen und mit dem Arbeitsbaum abgeglichen. Reihenfolge A → B und C → D und E → F. Zuerst die Browserwege mit isoliertem Chrome prüfen, dann die Ausgangsarbeit nach Funktionsbereichen sichern. Zusätzliche Abnahme für kurze Fenster, überlappende Bedienleisten, Fokus nach dem Schließen und falsche Raumzuordnung. Konsole, WebGL und Bildabstände getrennt auswerten.
+- Ausgangsstand unter /tmp/oa18/before aufgenommen. Typen, Lint, acht Fachprüfungen, Build und öffentliche Seiten grün. Getrennte Commits für Schriften, Villa, Atelier, Szene und Werkzeuge. Parkplatz auf der Modellplatte und CSS für die Überschrift korrigiert. Ältere Lageplan-Testnamen angepasst. Zwei Chrome-Abbrüche und einen fehlgeschlagenen Tablet-Test isoliert.
 
 ## Reihenfolge, Abnahme und Nachweise
 
-1. **P0 · Bestand isolieren und sichern** — läuft
+1. **P0 · Bestand isolieren und sichern** — gesichert, Browser-Nachprüfung läuft
    - Übergabe und Historie ab 17fcf9c gelesen. Offene Arbeit nach Abhängigkeiten prüfen, alle benötigten Quellen inkl. OFL erfassen. ZIP, ungenutzte Bilder und lokale Daten bleiben außen vor.
    - Abnahme durch Start des lokalen Vite-Servers, Sichtung von Vorher-Bildern für Desktop und Telefon, statische Prüfungen, Browserwege und Build. Übernommene Arbeit in zusammenhängenden Commits sichern.
-2. **P1 · Gestaltung und Bedienung** — geplant
+2. **P1 · Gestaltung und Bedienung** — läuft
    - Ein gemeinsames System für Schrift, Abstände, Kontrast, Kanten, Ebenen und zeitlich abgestimmte Übergänge. Architektonische Zeichnungen, Materialproben und echte Projektdaten prägen die Bedienung.
    - Abnahme an hellen und dunklen Flächen, mit Hover, Druck, Tastaturfokus, reduziertem Bewegungsumfang und kleinen Touchscreens. Keine Schleifen außerhalb sichtbarer Bereiche.
-3. **P1 · Editor und 2D** — geplant
+3. **P1 · Editor und 2D** — läuft
    - Arbeitsfläche priorisieren, Modi und Werkzeuge entflechten, gebündelte Aktionen direkt an der Auswahl, klare Navigation zwischen Plan, Einrichtung, Ansicht und Haustechnik. Leer-, Lade- und Fehlerzustände mit Ausweg. Platz für kurze und schmale Displays.
    - Abnahme durch Zeichnen, Auswählen, Kontextaktionen, Abbruch, Rückgängig, Bibliothek, Wechsel zwischen 2D und 3D sowie Neuladen. Überlagerungen, Pfeiltasten, Escape und Fokus prüfen.
 4. **P1 · 3D, Einrichtung und Licht** — geplant
