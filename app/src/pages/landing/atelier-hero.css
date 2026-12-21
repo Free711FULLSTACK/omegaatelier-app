@@ -181,6 +181,11 @@
   .oa-cover-actions { margin-top:14px }
   .oa-cover .oa-cover-access { margin-top:8px }
 }
-@media (prefers-reduced-motion:reduce) {
+.oa-site :is(.oa-tour-error,.ps-film-error) {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:8px 10px 8px 16px;
+  max-width:90%; background:#111c1ef5; border:1px solid #ffffff36; color:white; border-radius:17px;
 }
-.oa-site :is(.oa-tour-error,.ps-film-error) button { display:inline-block; text-decoration:underline; text-underline-offset:3px; pointer-events:auto; min-height:44px }
+.oa-site :is(.oa-tour-error,.ps-film-error) button {
+  display:inline-block; pointer-events:auto; min-height:44px; padding-inline:14px;
+  color:var(--oa-ink); background:var(--oa-verdigris); border-radius:12px; font-weight:600;
+}

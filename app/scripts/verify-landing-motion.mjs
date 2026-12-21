@@ -156,12 +156,31 @@ async function run(browser, width, height, reduced = false, blocked = false) {
       })
       await page.waitForFunction(src=>{
         const v=document.querySelector('.ps-film video')
-        return v.currentSrc!==src && v.readyState>=2 && !v.seeking && v.currentTime>9
+        return v.currentSrc!==src && (document.querySelector('.ps-film-error') ||
+          (v.readyState>=2 && !v.seeking && v.currentTime>9))
       },previous)
-      assert.equal(await film.evaluate(v=>v.paused),true)
+      const retry=page.locator('.ps-film-error').getByRole('button',{name:'Erneut versuchen'})
+      if (!await retry.isVisible()) {
+        assert.equal(await film.evaluate(v=>v.paused),true)
+        console.log('PASS · fallback format preserves the paused chapter')
+        await film.evaluate(v=>v.dispatchEvent(new Event('error')))
+      } else {
+        assert.ok(await film.evaluate(v=>v.error?.code), 'the second decoder reported a real failure')
+        console.log('Second decoder failed, checking manual recovery')
+      }
+      await retry.waitFor()
+      await shot('retry')
+      await retry.press('Enter')
+      await button('Rundgang anhalten').waitFor()
+      await page.waitForFunction(()=>{
+        const v=document.querySelector('.ps-film video')
+        return !v.paused && !v.seeking && v.readyState>=2
+      })
+      assert.ok(await film.evaluate(v=>v.currentTime>9),'retry resumes in the kitchen')
+    } else {
+      await button('Rundgang abspielen').click()
+      await button('Rundgang anhalten').waitFor()
     }
-    await button('Rundgang abspielen').click()
-    await button('Rundgang anhalten').waitFor()
     await jump('.villa')
     assert.equal(await film.evaluate(v=>v.paused),true)
     const sun=page.getByRole('slider',{name:'Sonnenstand'})
