@@ -39,7 +39,7 @@ export const WOOD_SLOTS: MaterialSlot[] = [
 
 /** These are the procedural pieces whose mesh uses the corresponding slot. */
 export function finishesFor(id: string) {
-  if (/^(sofa-|bed-|boxspringbett$)/.test(id)) return UPHOLSTERY_SLOTS
-  if (/^(table-dining-|tv-stand$|tv-lowboard$|shoe-rack$)/.test(id)) return WOOD_SLOTS
+  if (/^(sofa-|bed-|boxspringbett$|chair-dining$|essstuhl-[1-4]$)/.test(id)) return UPHOLSTERY_SLOTS
+  if (/^(table-dining-|table-coffee$|table-side$|tv-stand$|tv-lowboard$|shoe-rack$)/.test(id)) return WOOD_SLOTS
   return []
 }

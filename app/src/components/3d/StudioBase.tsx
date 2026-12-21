@@ -19,10 +19,14 @@ void main(){
   vec2 q=abs(world+vec2(.02,.025)*span)-extent;
   float d=max(0.,length(max(q,0.))+min(max(q.x,q.y),0.));
   float falloff=exp(-dot(p-vec2(-.34,.4),p-vec2(-.34,.4))*1.36);
-  vec3 colour=mix(vec3(.015,.026,.032),vec3(.143,.19,.207),falloff);
+  vec3 colour=mix(vec3(.049,.046,.045),vec3(.28,.26,.23),falloff);
   vec2 lines=abs(fract(world+.5)-.5)/max(fwidth(world),vec2(.0001));
   float grid=1.-min(min(lines.x,lines.y),1.);
-  colour+=grid*.011*exp(-dot(p,p)*.8);
+  float marks=1.-min(max(lines.x,lines.y)*.45,1.);
+  colour+=(grid*.007+marks*.078)*exp(-dot(p,p)*.8);
+  // Fine, stationary grain in the surface of the model table.
+  float grain=fract(52.982*fract(dot(floor(world*350.),vec2(.06711,.00583))));
+  colour+=(grain-.5)*.009;
   colour*=1.-.72*exp(-d*19./span)-.19*exp(-d*5./span);
   gl_FragColor=vec4(colour,1.);
   #include <tonemapping_fragment>
@@ -36,10 +40,10 @@ export function StudioBase({width:w,depth:d}:{width:number;depth:number}){
       <shaderMaterial vertexShader={vertexShader} fragmentShader={fragmentShader} uniforms={uniforms}/>
     </mesh>
     <RoundedBox position-y={-.227} args={[w+.224,.195,d+.224]} radius={.046} smoothness={3} receiveShadow>
-      <meshStandardMaterial color="#283237" roughness={.43} metalness={.34}/>
+      <meshStandardMaterial color="#302a26" roughness={.43} metalness={.34}/>
     </RoundedBox>
     <RoundedBox position-y={-.15} args={[w+.24,.036,d+.24]} radius={.016} smoothness={2}>
-      <meshStandardMaterial color="#c2c7ba" roughness={.27} metalness={.64}/>
+      <meshStandardMaterial color="#ddb591" roughness={.27} metalness={.64}/>
     </RoundedBox>
     <RoundedBox position-y={-.364} args={[w-.025,.09,d-.025]} radius={.033} smoothness={2}>
       <meshStandardMaterial color="#101719" roughness={.54}/>

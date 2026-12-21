@@ -32,6 +32,7 @@ import '@/styles/app-tokens.css'
 import './workspace-3d.css'
 import './drawing.css'
 import './workbench.css'
+import { Daylight } from './Daylight'
 import { RoomIndex } from './RoomIndex'
 const Scene=lazy(()=>import('@/components/3d/ThreeDView').then(m=>({default:m.ThreeDView})))
 const Twin=lazy(()=>import('@/components/twin/DigitalTwinView').then(m=>({default:m.DigitalTwinView})))
@@ -325,7 +326,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   function inspect(piece:PlacedFurniture){
     setPanel(null)
     setGuide(4)
-    setFinish({piece,turn:0})
+    setFinish({piece,original:piece,turn:0,comparing:false})
   }
   function finishEditing(apply:boolean){
     if(apply&&finish){
@@ -486,6 +487,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       <button title="Entfernen" aria-label="Auswahl entfernen" onClick={()=>s.deleteSelection()}><Trash2 size={17}/></button>
       <button title="Abwählen" aria-label="Auswahl aufheben" onClick={deselect}><X size={17}/></button>
     </aside>}
+    {tabletop&&!placement&&!finish&&<Daylight hour={hour} setHour={setHour}/>}
     {tabletop&&<div className="at-camera">
       <button onClick={()=>setPanel('rooms')} aria-haspopup="dialog" title="Kamera auf einen Raum richten">
         <Scan size={17}/><span>{focusLabel}</span><ChevronDown size={14}/>

@@ -4,7 +4,7 @@ import { finishesFor } from '@/lib/materialSlots'
 import { FURNITURE } from '@/data/furniture'
 import type { PlacedFurniture } from '@/types'
 
-export type FinishDraft = {piece:PlacedFurniture; turn:number}
+export type FinishDraft = {piece:PlacedFurniture; original:PlacedFurniture; turn:number; comparing:boolean}
 
 export function FinishBench({draft, change, close}:{
   draft:FinishDraft
@@ -15,9 +15,11 @@ export function FinishBench({draft, change, close}:{
   const item=FURNITURE.find(f=>f.id===piece.furnitureId)
   const [w,d]=piece.size??item?.size??[60,60]
   const finishes=finishesFor(piece.furnitureId)
-  const base=piece.furnitureId==='boxspringbett'?'fabricAnthracite':
-    piece.furnitureId==='shoe-rack'?'oak':finishes[0]?.key==='oak'?'walnut':'fabricBeige'
+  const base=/^(boxspringbett|essstuhl-[1-4])$/.test(piece.furnitureId)?'fabricAnthracite':
+    piece.furnitureId==='shoe-rack'?'oak':
+    piece.furnitureId.startsWith('table-dining')&&Math.max(w,d)<=Math.min(w,d)*1.25?'darkOak':finishes[0]?.key==='oak'?'walnut':'fabricBeige'
   const selected=finishes.find(slot=>slot.key===(piece.materialKey??base))
+  const original=finishes.find(slot=>slot.key===(draft.original.materialKey??base))
   const ref=useRef<HTMLElement>(null)
   useEffect(()=>{
     const previous=document.activeElement
@@ -35,20 +37,24 @@ export function FinishBench({draft, change, close}:{
     <div className="finish-caption">
       <small>{w} × {d} cm</small>
       <h2>{item?.name}</h2>
-      <output>{selected?.label}</output>
+      <output>{draft.comparing?original?.label:selected?.label}</output>
+      <div className="finish-compare" role="group" aria-label="Material vergleichen">
+        <button aria-pressed={draft.comparing} onClick={()=>change({...draft,comparing:true})}>Original</button>
+        <button aria-pressed={!draft.comparing} onClick={()=>change({...draft,comparing:false})}>Probe</button>
+      </div>
     </div>
     <div className="finish-tray">
       <div className="finish-samples" role="group" aria-label="Ausführung">
         {finishes.map(slot=><button key={slot.key} title={slot.label} aria-label={slot.label}
-          aria-pressed={slot===selected} onClick={()=>change({turn,piece:{...piece,materialKey:slot.key}})}>
+          aria-pressed={slot===selected} onClick={()=>change({...draft,comparing:false,piece:{...piece,materialKey:slot.key}})}>
           <i style={{backgroundColor:slot.swatch}} data-grain={slot.key.startsWith('fabric')?'fabric':slot.key.startsWith('leather')?'leather':'wood'}/>
         </button>)}
       </div>
       <div className="finish-actions">
-        <button aria-label="Ansicht links drehen" onClick={()=>change({piece,turn:turn-1})}><RotateCcw size={18}/></button>
-        <button aria-label="Ansicht rechts drehen" onClick={()=>change({piece,turn:turn+1})}><RotateCw size={18}/></button>
+        <button aria-label="Ansicht links drehen" onClick={()=>change({...draft,turn:turn-1})}><RotateCcw size={18}/></button>
+        <button aria-label="Ansicht rechts drehen" onClick={()=>change({...draft,turn:turn+1})}><RotateCw size={18}/></button>
         <button aria-label="Vorschau verwerfen" onClick={()=>close(false)}><X size={19}/></button>
-        <button onClick={()=>close(true)}><Check size={18}/>Übernehmen</button>
+        <button disabled={draft.comparing} onClick={()=>close(true)}><Check size={18}/>Übernehmen</button>
       </div>
     </div>
   </section>

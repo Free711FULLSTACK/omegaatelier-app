@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { RoundedBox } from '@react-three/drei'
 import { Vector2, type Material } from 'three'
 import { getTier } from '@/lib/quality'
-import { textileGeometry, seatCord, type Textile } from './detailGeometry'
+import { backShell, backLining, textileGeometry, seatCord, type Textile } from './detailGeometry'
 
 type Vec=[number,number,number]
 type Piece={width:number; depth:number; fabric:Material; frame:Material; linen:Material}
@@ -95,4 +95,50 @@ export function PlaceSettings({length,depth,china,metal}:{length:number;depth:nu
       </group>)}
     </group>)}
   </group>)}</>
+}
+
+export function DiningChair({width:w,depth:d,fabric,frame,brass}:{width:number;depth:number;fabric:Material;frame:Material;brass:Material}){
+  return <group>
+    <group position={[0,.757,-d*.418]}>
+      <mesh geometry={backShell} scale={[w,.245,d]} material={frame} castShadow receiveShadow/>
+      <mesh geometry={backLining} scale={[w*.893,.202,d*.89]} position-z={d*.065} material={fabric} castShadow receiveShadow/>
+    </group>
+    <RoundedBox args={[w*.947,.043,d*.78]} radius={.018} smoothness={3} position-y={.414} material={frame} castShadow/>
+    <Pad size={[w*.98,.077,d*.825]} position={[0,.463,d*.012]} material={fabric}/>
+    {sides.map(x=><group key={x}>
+      <mesh position={[x*w*.347,.558,-d*.322]} rotation-x={-.27} material={frame} castShadow>
+        <cylinderGeometry args={[.016,.025,.365,24]}/>
+      </mesh>
+      <mesh position={[x*w*.35,.373,0]} rotation-x={Math.PI/2} material={frame} castShadow>
+        <cylinderGeometry args={[.019,.019,d*.682,20]}/>
+      </mesh>
+      {sides.map(z=><group key={z} position={[x*w*.389,.204,z*d*.371]} rotation={[-z*d*.26,0,x*w*.216]}>
+        <mesh material={frame} castShadow><cylinderGeometry args={[.023,.012,.417,24]}/></mesh>
+        <mesh position-y={-.186} material={brass}><cylinderGeometry args={[.0138,.0128,.032,24]}/></mesh>
+      </group>)}
+    </group>)}
+  </group>
+}
+
+export function TrestleTable({length:l,depth:d,wood,joint,trim}:{
+  length:number;depth:number;wood:Material;joint:Material;trim:Material
+}){
+  const inset=l*.322
+  return <group>
+    <RoundedBox args={[l,.042,d]} radius={.019} smoothness={5} position-y={.737} material={wood} castShadow receiveShadow/>
+    <RoundedBox args={[l*.964,.018,d*.936]} radius={.008} position-y={.708} material={wood} castShadow/>
+    <RoundedBox args={[l*.698,.082,.048]} radius={.008} position-y={.288} material={wood} castShadow/>
+    {sides.map(side=><group key={side} position-x={side*inset}>
+      <RoundedBox args={[.069,.058,d*.764]} radius={.009} position-y={.675} material={joint} castShadow/>
+      <RoundedBox args={[.06,.107,d*.6]} radius={.009} position-y={.288} material={wood} castShadow/>
+      {sides.map(z=><group key={z}>
+        <group rotation-x={-z*Math.atan(d*.32)} position={[0,.34,z*d*.282]}>
+          <RoundedBox args={[.076,.69*Math.hypot(1,d*.32),d*.106]} radius={.014} smoothness={3} material={wood} castShadow/>
+        </group>
+        <mesh position={[side*.04,.29,z*d*.29]} rotation-z={Math.PI/2} material={trim}>
+          <cylinderGeometry args={[.013,.013,.006,24]}/>
+        </mesh>
+      </group>)}
+    </group>)}
+  </group>
 }

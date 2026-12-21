@@ -103,3 +103,40 @@
   .at-editor .at-dialog .at-swatches button:hover i {scale:1.06}
 }
 .draw-context strong {display:block;padding:9px 13px 12px;border-bottom:1px solid #fff2;color:var(--apricot);font:600 15px var(--ui-face)}
+.finish-compare {display:flex;pointer-events:auto;background:#ffffff75;border:1px solid #0001;border-radius:11px;width:max-content;padding:3px;margin-top:12px}
+.at-editor .finish-compare button {display:block;font:560 14px var(--ui-face);padding:10px 16px;border-radius:8px;color:var(--carbon)}
+.at-editor .finish-compare button[aria-pressed=true] {background:var(--carbon);color:var(--chalk)}
+.finish-bench .finish-tray {background:var(--carbon);border-radius:16px}
+.finish-actions button:disabled {opacity:.48;cursor:default}
+.at-editor.view-3d.desk .at-tools.bottom.right button.at-add {background:var(--apricot);border-radius:11px}
+.at-editor .day-clock {position:absolute;display:flex;gap:8px;align-items:center;justify-content:center;left:calc(var(--rail) + 18px);top:144px;z-index:11;color:white;background:var(--carbon);font:500 13px var(--oa-measure);padding:0 12px;border-radius:12px;height:43px}
+.day-clock svg {color:var(--apricot)}
+.at-editor .at-scrim:has(.day-study) {backdrop-filter:none;background:#0001;align-items:end;justify-content:center;padding-bottom:max(18px,env(safe-area-inset-bottom))}
+.at-editor .day-study output {display:block;font:500 18px var(--oa-measure);margin-top:8px}
+.day-study svg {display:block;margin:auto;width:min(95%,320px);overflow:visible}
+.at-editor .day-study input {display:block;width:min(95%,320px);height:34px;margin:auto;padding:0;accent-color:var(--rust)}
+.day-study>div {display:flex;justify-content:space-between}
+.at-editor .day-study button {height:40px;flex:1;font-size:13px;border-radius:8px}
+.at-editor .day-study button:hover {background:#8882}
+@media(max-width:1023px) {
+  .at-editor .day-clock {left:92px;top:calc(var(--head) + 67px)}
+  .at-editor .index-toggle {max-width:76px}
+}
+@media(max-width:620px) {
+  .at-editor.view-3d.indexed .at-camera {left:auto;right:9px;transform:none;top:calc(var(--head) + 66px)}
+  .at-editor .day-clock {left:85px;gap:4px;padding-inline:8px;font-size:11px}
+  .at-editor .day-clock svg {width:23px}
+  .at-editor.view-3d .at-camera span {max-width:calc(100vw - 280px)}
+}
+@media(max-height:500px) {
+  .at-editor .finish-compare button {padding:6px 12px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .at-editor .finish-compare button {transition:background .28s,color .24s}
+  .at-editor .day-clock {animation:raise-sheet .48s var(--unfold)}
+  .day-clock circle {transition:cx .7s var(--unfold),cy .7s var(--unfold)}
+}
+@media(min-width:1024px) {
+  .at-editor .at-scrim:has(.day-study) {justify-content:start;padding-left:14px}
+  .at-editor .at-dialog:has(.day-study) {max-width:322px}
+}

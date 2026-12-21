@@ -4,7 +4,7 @@ import type { FinishDraft } from '@/atelier/FinishBench'
 import { FloorPicker } from './FloorPicker'
 import { StudioBase } from './StudioBase'
 import { studioPose, studioFill } from './studioPose'
-import { TailoredSofa, TailoredBed, PlaceSettings } from './DetailFurniture'
+import { DiningChair, TrestleTable, TailoredSofa, TailoredBed, PlaceSettings } from './DetailFurniture'
 import { Aquarium } from './Aquarium'
 /**
  * 3D View — v14 visual overhaul.
@@ -367,8 +367,8 @@ function buildMaterials(): MatCache {
       normalMap: makeTex(T.woodWalnutN, [2, 1], false),
       ...rough(T.woodWalnutR, [2, 1]),
       normalScale: new THREE.Vector2(0.4, 0.4),
-      color: '#8a7565',
-      roughness: 0.5,
+      color: '#e9cfae',
+      roughness: 0.62,
       metalness: 0.05,
       clearcoat: 0.3,
       clearcoatRoughness: 0.35,
@@ -2464,7 +2464,8 @@ function StarBase({ r, lift }: { r: number; lift: number }) {
 /** Flügel-Korpus und -Deckel je Größe (ExtrudeGeometry nicht bei jedem Render neu bauen). */
 const _grandGeo = new Map<string, [THREE.ExtrudeGeometry, THREE.ExtrudeGeometry]>()
 
-export function FurnitureMesh({ furnitureId, w, h, item }: {
+export function FurnitureMesh({ furnitureId, w, h, item, studio=false }: {
+  studio?: boolean
   furnitureId: string; w: number; h: number; item: PlacedFurniture;
 }) {
   const wM = M(w)
@@ -3089,30 +3090,18 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
     )
   }
 
-  // DINING TABLE — with a black pendant lamp hanging over the centre (the
-  // reference dining zone's defining fixture).
-  // DINING TABLE — round dark pedestal table (the reference dining zone):
-  // near-black stained top on a tapered centre column with a flat disc base.
   if (/^table-dining/i.test(id) && Math.max(wM, hM) / Math.min(wM, hM) > 1.25) {
-    // Lange Grundfläche (z. B. 180 × 90): rechteckige Platte auf zwei Wangen,
-    // zwei Pendelleuchten über der Längsachse (Claude, Runde 7). Vorher wurde
-    // daraus ein runder 90-cm-Tisch, an dem die sechs Stühle ins Leere zeigten.
     const alongX = wM >= hM, Lm = Math.max(wM, hM), Dm = Math.min(wM, hM)
-    const legOff = Lm / 2 - Math.min(0.34, Lm * 0.18)
     return (
       <group>
-        <RoundedBox position={[0, 0.735, 0]} castShadow receiveShadow material={woodFor(item, 'walnut')} args={[wM, 0.045, hM]} radius={0.014} smoothness={2} />
-        {[-1, 1].map((sg) => (
-          <mesh key={`leg${sg}`} position={alongX ? [sg * legOff, 0.36, 0] : [0, 0.36, sg * legOff]} castShadow material={MAT.softBlack()}>
-            <boxGeometry args={alongX ? [0.06, 0.71, Dm * 0.8] : [Dm * 0.8, 0.71, 0.06]} />
-          </mesh>
-        ))}
         <group rotation-y={alongX ? 0 : Math.PI/2}>
+          <TrestleTable length={Lm} depth={Dm} wood={woodFor(item)} joint={MAT.softBlack()} trim={MAT.brass()}/>
           <PlaceSettings length={Lm} depth={Dm} china={MAT.glazedCeramic()} metal={MAT.steel()}/>
         </group>
         <mesh position={[0, 0.78, 0]} castShadow material={MAT.glazedCeramic()}>
           <cylinderGeometry args={[0.13, 0.085, 0.05, 24]} />
         </mesh>
+        {!studio&&<>
         {[-1, 1].map((sg) => (
           <group key={`pend${sg}`} position={alongX ? [sg * Lm * 0.22, 0, 0] : [0, 0, sg * Lm * 0.22]}>
             <mesh position={[0, 2.15, 0]} material={MAT.softBlack()}>
@@ -3130,6 +3119,7 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
         {readTier() !== 'off' && !lampsOff && (
           <pointLight position={[0, 1.55, 0]} color="#ffd9ae" intensity={2.4} distance={3.2} decay={2.2} castShadow={false} />
         )}
+        </>}
       </group>
     )
   }
@@ -3151,6 +3141,7 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
         <mesh position={[0, 0.775, 0]} castShadow material={MAT.glazedCeramic()}>
           <cylinderGeometry args={[0.11, 0.075, 0.045, 24]} />
         </mesh>
+        {!studio&&<>
         {/* Pendant: cord + matte black dome + warm glowing diffuser */}
         <mesh position={[0, 2.15, 0]} material={MAT.softBlack()}>
           <cylinderGeometry args={[0.004, 0.004, 0.7, 8]} />
@@ -3165,6 +3156,7 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
         {readTier() !== 'off' && !lampsOff && (
           <pointLight position={[0, 1.55, 0]} color="#ffd9ae" intensity={2.1} distance={2.8} decay={2.2} castShadow={false} />
         )}
+        </>}
       </group>
     )
   }
@@ -3423,8 +3415,11 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
     )
   }
 
-  // Chair — rounded upholstered seat pad on a wood frame, tilted slat back,
-  // slim tapered round legs (modern dining chair, not five boxes).
+  if(id==='chair-dining'){
+    return <group rotation-y={studio?0:Math.PI}>
+      <DiningChair width={wM} depth={hM} frame={MAT.woodWalnut()} fabric={upholsteryFor(item)} brass={MAT.brass()}/>
+    </group>
+  }
   if (/^chair|^stuhl/i.test(id)) {
     const upholstered = /^essstuhl-[1-4]$/.test(item.furnitureId)
     const seat = upholstered ? upholsteryFor(item) : woodFor(item, 'oak')
@@ -7707,7 +7702,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
   const tabletop = !!atelier && !planPhoto && !siteMode && !walkMode && !atelier.house
   const beforeCapture = useRef<(() => void) | null>(null)
   const finish=tabletop?atelier?.finish:null
-  const piece=finish?.piece
+  const piece=finish?.comparing?finish.original:finish?.piece
   const [pieceW,pieceD]=piece?.size??FURN_MAP[piece?.furnitureId??'']?.size??[60,60]
   // Stadtmodelle sind 4–7 MB: beim ersten Öffnen Fortschritt zeigen statt einer leeren Kulisse.
   // Selektor in 10-%-Schritten: ThreeDView rendert nur bei Stufenwechsel neu, nicht bei jedem Byte.
@@ -8289,7 +8284,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
             {tabletop && atelier?.draftPiece && atelier.onPlace && <FloorPicker onPoint={atelier.onPlace}/>}
             {piece&&finish?<FinishStage width={M(pieceW)} depth={M(pieceD)} turn={finish.turn}>
               <LocalEnvironment phase={env.phase} preset={envPreset} scale={1}/>
-              <FurnitureMesh furnitureId={piece.furnitureId} w={pieceW} h={pieceD} item={piece}/>
+              <FurnitureMesh studio furnitureId={piece.furnitureId} w={pieceW} h={pieceD} item={piece}/>
             </FinishStage>:<Scene draftPiece={tabletop?atelier?.draftPiece:undefined} tabletop={tabletop} request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />}
             {/* Mobile keeps the cheap pass (SMAA + grading, no MSAA target):
                 the black canvas turned out to be the reduced-motion tier, not

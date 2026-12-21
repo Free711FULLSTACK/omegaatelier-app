@@ -82,3 +82,22 @@ export function seatCord(width:number,depth:number,thickness:number){
   }
   return new TubeGeometry(new CatmullRomCurve3(path,true),144,.0037,7,true)
 }
+
+// A continuous bent-ply shell. Keep UVs on the undeformed blank so the
+// grain follows the bend. All widths share one immutable pair of meshes.
+function bendBack(inlay:boolean) {
+  const panel=new BoxGeometry(2,2,2,56,14,4)
+  const p=panel.attributes.position
+  for(let i=0;i<p.count;i++){
+    const a=p.getX(i), b=p.getY(i), c=p.getZ(i)
+    const r=(a**8+b**8+c**8)**(-1/8)
+    const angle=a*r*1.12
+    const radius=1+(inlay?.085:.047)*c*r
+    p.setXYZ(i,Math.sin(angle)*radius*.53,b*r*.5-.19*(1-Math.cos(angle)),
+      (1-radius*Math.cos(angle))*.52-.065*b*r)
+  }
+  panel.computeVertexNormals()
+  return panel
+}
+export const backShell=bendBack(false)
+export const backLining=bendBack(true)

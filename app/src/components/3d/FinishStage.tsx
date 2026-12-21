@@ -9,8 +9,8 @@ export function FinishStage({width,depth,turn,children}:{width:number;depth:numb
   const {camera,size,invalidate}=useThree()
   const spin=useRef<Group>(null)
   const reduced=useMemo(prefersReducedMotion,[])
-  const span=Math.max(1.3,Math.hypot(width,depth))
-  const distance=Math.max(span*1.34,span*1.65*size.height/size.width)
+  const span=Math.max(1.56,Math.hypot(width,depth))
+  const distance=Math.max(span*1.52,span*1.68*size.height/size.width)
   const target=useMemo<[number,number,number]>(()=>[0,.45,0],[])
   useLayoutEffect(()=>{
     camera.position.set(distance*.41,.45+distance*.38,distance*.829)
