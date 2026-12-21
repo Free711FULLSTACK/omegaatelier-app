@@ -100,13 +100,13 @@ export function Designs({drafts,open,create,all}:{drafts:PlanDocument[];open:Ope
   return <><h1>Meine Entwürfe</h1>{!!ownerId && <MyHome owner={ownerId} drafts={drafts} open={open}/>}{localAdmin && <div className="at-panel"><small>Nutzungsplan ADMIN</small><h2>Meine Wohnung</h2><div className="at-row"><button className="at-pill" disabled={opening} onClick={()=>void openApartment()}>Wohnung in 2D öffnen</button><a className="at-pill alt" href="/saugroboter?live&plan=wohnung&ansicht=moebel&perspektive=2d&stil=materialien">Roboter im Grundriss</a></div></div>}{!localAdmin&&!user&&drafts.length>0&&<div className="at-note">Deine Entwürfe liegen auf diesem Gerät. <Link to="/login" onClick={()=>sessionStorage.setItem(pendingBackup,JSON.stringify(drafts.map(d=>d.id)))}>Nach Anmeldung alle Entwürfe sichern ↗</Link></div>}
     <div className="at-sectiontitle"><h2>{all?'Alle Entwürfe':'Zuletzt bearbeitet'}</h2><Link to={all?'/app/entwuerfe':'/app/entwuerfe/alle'}>{all?'Zur Übersicht':'Alle anzeigen ('+drafts.length+')'} ↗</Link></div>
     {all&&<input className="at-input" placeholder="Entwürfe durchsuchen" aria-label="Entwürfe durchsuchen" value={query} onChange={e=>setQuery(e.target.value)}/>}
-    <div className="at-grid"><button className="at-new" onClick={create}><Plus/><strong>Neues Design</strong></button>{(all?filtered:filtered.slice(0,3)).map(d=><div key={d.id} className="at-draft-wrap"><DraftCard doc={d} action={()=>open(d)}/><DraftActions doc={d}/></div>)}</div>
+    {all&&query&&!filtered.length&&<p role="status">Für „{query}“ gibt es keinen Entwurf.</p>}<div className="at-grid"><button className="at-new" onClick={create}><Plus/><strong>Neues Design</strong></button>{(all?filtered:filtered.slice(0,3)).map(d=><div key={d.id} className="at-draft-wrap"><DraftCard doc={d} action={()=>open(d)}/><DraftActions doc={d}/></div>)}</div>
     <div className="at-row"><label className="at-upload compact"><FileUp size={18}/> Projektdatei öffnen<input type="file" accept=".json" onChange={async e=>{
       const file=e.target.files?.[0];e.target.value='';if(!file)return
       const d=parsePlanJSON(await file.text());if(d){if(drafts.some(x=>x.id===d.id))d.id=crypto.randomUUID();open(d)}else setErr('Diese Datei enthält keinen lesbaren Omega-Grundriss.')
     }}/></label><Link className="at-pill alt" to="/app/projektverwaltung"><FolderOpen size={16}/> Cloud & Vorlagen</Link></div>{err&&<p role="alert">{err}</p>}<Gallery compact/></>
 }
-export function Examples({open}:{open:OpenPlan}){
+export function Examples({open,home=false}:{open:OpenPlan; home?:boolean}){
   const [filter,setFilter]=useState('Alle')
   const [people,setPeople]=useState(false)
   const cards=useMemo(()=>['house-bungalow','studio','apartment-2','loft','house-family'].map(id=>TEMPLATES.find(t=>t.id===id)!),[])
@@ -116,15 +116,15 @@ export function Examples({open}:{open:OpenPlan}){
   const chips = useSelectionMotion<HTMLDivElement>(filter)
   return <>
     <div className="at-sectiontitle">
-      <h2>Entwürfe entdecken</h2>
+      <h2>{home?'Mit Vorlage starten':'Entwürfe entdecken'}</h2>
       <div hidden={people} className="at-chips ui-selection" role="group" aria-label="Art des Entwurfs" ref={chips}>
         {['Alle','Wohnen','Haus'].map(l=>
           <button key={l} aria-pressed={l===filter} onClick={()=>setFilter(l)}>{l}</button>)}
       </div>
-      <div className="at-tabs ui-selection" ref={tabs} role="group" aria-label="Entdecken">
+      {home?<Link className="at-all" to="/konfigurator">Alle Vorlagen <ArrowUpRight size={16}/></Link>:<div className="at-tabs ui-selection" ref={tabs} role="group" aria-label="Entdecken">
         {['Designs','Personen'].map((l,i)=>
           <button key={l} aria-pressed={people===!!i} onClick={()=>setPeople(!!i)}>{l}</button>)}
-      </div>
+      </div>}
     </div>
     {people ? <p className="at-empty">Hier sind noch keine öffentlichen Profile verfügbar.</p> : <>
       <div className="at-grid at-templates" key={filter}>
@@ -140,7 +140,10 @@ export function Examples({open}:{open:OpenPlan}){
     {selected&&<AtelierDialog title={selected.name} close={()=>setSelected(null)}>
       <div className="at-thumb large"><PlanStudy floor={previews[cards.indexOf(selected)].floors[0]}/></div>
       <p>{selected.subtitle}</p>
-      <button className="at-pill" onClick={()=>open(selected.build())}>Als eigenen Entwurf öffnen <ArrowUpRight size={16}/></button>
+      <div className="at-row">
+        <button className="at-pill" onClick={()=>open(selected.build(),'2d')}>In 2D bearbeiten <ArrowUpRight size={16}/></button>
+        <button className="at-pill alt" onClick={()=>open(selected.build(),'3d')}>In 3D ansehen</button>
+      </div>
     </AtelierDialog>}
   </>
 }

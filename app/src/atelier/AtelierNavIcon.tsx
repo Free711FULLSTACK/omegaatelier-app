@@ -5,6 +5,7 @@ const drawings = {
   ki: 'M3 17l5-7 4 5 3-3 6 7H3z M16 4v5m-2.5-2.5h5',
   'smart-home': 'M3 19V9l9-6 9 6v10H3z M7 12q5-4 10 0 M9.5 14.5q2.5-2 5 0 M12 17v.1',
   erkunden: 'M12 2l9 9-9 11L3 11z M9 15l2-6 4-2-2 6z',
+  galerie: 'M3 4H21V20H3Z M3 16L8 10L13 15L16 12L21 17 M15 8a1 1 0 1 0 2 0a1 1 0 1 0-2 0',
   nachrichten: 'M3 4h18v13H9l-6 4z M7 9h10m-10 4h6',
   profil: 'M4 21v-3a8 8 0 0 1 16 0v3 M12 3a3 3 0 1 0 0 6 3 3 0 0 0 0-6',
   ideen: 'M5 3h14v18l-7-5-7 5z M9 7h6',

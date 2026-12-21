@@ -50,7 +50,7 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
     const measure = () => {
       cancelAnimationFrame(frame)
       frame = requestAnimationFrame(() => {
-        let next = editor ? 236 : 14
+        let next = editor && !document.querySelector('.at-editor') ? 236 : 14
         const y1 = innerHeight - 14 - 42, y2 = innerHeight - 14
         for (const zoom of document.querySelectorAll<HTMLElement>('.at-bzoom')) {
           const rect = zoom.getBoundingClientRect()
@@ -62,7 +62,7 @@ export function OmegaSideBubble({ onPlanIntent, onExecuteCleaningChain, onApplyF
         const nextRight = Math.min(next, Math.max(0, innerWidth - 54))
         let nextBottom = 14
         if (innerWidth < 1024) {
-          for (const toolbar of document.querySelectorAll<HTMLElement>('.at-mobile, .at-tools.bottom, nav.fixed.bottom-0')) {
+          for (const toolbar of document.querySelectorAll<HTMLElement>('.at-mobile, .draw-dock, .at-tools.bottom, nav.fixed.bottom-0')) {
             const rect = toolbar.getBoundingClientRect()
             if (rect.width && rect.height && rect.right > innerWidth - nextRight - 42 &&
                 rect.left < innerWidth - nextRight && rect.bottom > y1 && rect.top < y2) {
