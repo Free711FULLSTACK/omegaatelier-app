@@ -59,8 +59,8 @@
     linear-gradient(180deg,#12100cd6,transparent 36%,transparent 66%,#12100ce6);
 }
 .oa-cover-copy { margin-block:auto; position:relative; pointer-events:none; padding-block:42px; }
-.oa-cover-copy :is(p,h1,a) { width:fit-content; max-width:100%; pointer-events:auto; }
-.oa-cover-copy > :not(h1) { animation:oa-headline .78s cubic-bezier(.22,.61,.36,1) backwards; }
+.oa-cover-copy :is(p,h2,a) { width:fit-content; max-width:100%; pointer-events:auto; }
+.oa-cover-copy > :not(h2) { animation:oa-headline .78s cubic-bezier(.22,.61,.36,1) backwards; }
 .oa-cover-copy > :nth-child(n+3) { animation-delay:.29s }
 .oa-cover-copy > :nth-child(n+4) { animation-delay:.38s }
 .oa-cover .oa-cover-access { margin-top:17px; color:#dfdacf; font:400 12px/1.5 Inter,sans-serif; }
