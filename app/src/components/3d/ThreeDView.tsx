@@ -1,3 +1,4 @@
+import { StudioResolution } from './StudioResolution'
 import { FinishStage } from './FinishStage'
 import type { FinishDraft } from '@/atelier/FinishBench'
 import { FloorPicker } from './FloorPicker'
@@ -7635,10 +7636,11 @@ interface AtelierScene {
   /** Bau-Studio-Wahl aus dem Atelier (Fassade/Dach); ohne Angabe gilt die gespeicherte. */
   style?: HouseStyle
 }
-function AtelierCapture({ target, onReady }: { target: AtelierScene['capture']; onReady: AtelierScene['onReady'] }) {
+function AtelierCapture({ target, onReady, beforeCapture }: { beforeCapture: React.MutableRefObject<(() => void) | null>; target: AtelierScene['capture']; onReady: AtelierScene['onReady'] }) {
   const {gl,scene,camera} = useThree()
   useEffect(()=>{
     target.current=()=>{
+      beforeCapture.current?.()
       gl.setRenderTarget(null)
       gl.render(scene,camera)
       return gl.domElement.toDataURL('image/jpeg',.9)
@@ -7647,7 +7649,7 @@ function AtelierCapture({ target, onReady }: { target: AtelierScene['capture']; 
       if (!gl.getContext().isContextLost()) onReady(true)
     })
     return () => { cancelAnimationFrame(ready); target.current = null; onReady(false) }
-  },[target,gl,scene,camera,onReady])
+  },[target,gl,scene,camera,onReady,beforeCapture])
   return null
 }
 interface ThreeDViewProps {
@@ -7703,6 +7705,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
   const siteMode = !!atelier?.site && !walkMode
   const city: CityId | null = atelier?.city ?? null
   const tabletop = !!atelier && !planPhoto && !siteMode && !walkMode && !atelier.house
+  const beforeCapture = useRef<(() => void) | null>(null)
   const finish=tabletop?atelier?.finish:null
   const piece=finish?.piece
   const [pieceW,pieceD]=piece?.size??FURN_MAP[piece?.furnitureId??'']?.size??[60,60]
@@ -8280,7 +8283,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
             <CompassTracker needle={compassNeedleRef} />
             {siteMode && overview && <SiteFootprint overview={overview} path={footprint} />}
             <CaptureHelper captureRef={captureRef} />
-            {atelier && <AtelierCapture target={atelier.capture} onReady={atelier.onReady}/>}
+            {atelier && <AtelierCapture beforeCapture={beforeCapture} target={atelier.capture} onReady={atelier.onReady}/>}
             {!walkMode && !finish && <CinematicDirector tabletop={tabletop} req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
             <ToneMapController photo={photoLook} exposure={finish?1:env.lighting.exposure * (siteMode ? 1.18 : 1)} />
             {tabletop && atelier?.draftPiece && atelier.onPlace && <FloorPicker onPoint={atelier.onPlace}/>}
@@ -8294,12 +8297,13 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
                 and contrast here. Only the heavy branch below — MSAA 4x, N8AO,
                 DOF, bloom — stays desktop-only. */}
             <RenderFXBoundary>
-              {(planPhoto || (tabletop && isHQ() && dpr<=1)) && readTier() !== 'off' && !isMobileDevice() ? (
+              {(planPhoto || (tabletop && isHQ() && (!ultra || dpr<=1))) && readTier() !== 'off' && !isMobileDevice() ? (
                 /* Fotoplan (Runde 9): gerenderter Grundriss — Verdeckung für Kontaktschatten unter
                    Möbeln und in Wandecken, klare Kurve, KEINE Vignette, keine Tiefenunschärfe, keine
                    Farbsäume: das Bild liegt unter einer Zeichnung und muss bis in die Ecken stimmen. */
-                <EffectComposer multisampling={isHQ() ? 4 : 2}>
-                  <N8AO aoRadius={tabletop?.86:.55} distanceFalloff={tabletop?.92:.55} intensity={tabletop?3:2.8} quality="medium" halfRes={!isHQ()} color="#1a140e" />
+                <EffectComposer multisampling={tabletop && !ultra ? 0 : isHQ() ? 4 : 2}>
+                  <StudioResolution active={tabletop && !ultra} beforeCapture={beforeCapture} />
+                  <N8AO aoRadius={tabletop?.86:.55} distanceFalloff={tabletop?.92:.55} intensity={tabletop?3:2.8} quality="medium" halfRes={tabletop ? !ultra : !isHQ()} color="#1a140e" />
                   <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
                   <HueSaturation saturation={0.1} />
                   <BrightnessContrast brightness={0} contrast={0.1} />

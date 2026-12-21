@@ -6,14 +6,58 @@ import { chromium } from 'playwright-core'
 const base=new URL(process.argv[2]||'http://127.0.0.1:5236')
 assert.ok(base.protocol==='http:'&&['127.0.0.1','localhost'].includes(base.hostname)&&!['8787','42920'].includes(base.port))
 const output=process.argv[3]
-for(const [width,height] of [[1440,900],[390,844],[320,680]]){
+const orbit=process.argv.includes('--orbit')
+const sizes=orbit ? [[1440,900,1],[1440,900,2],[390,844,1]] : [[1440,900,1],[390,844,1],[320,680,1]]
+
+// Run separately from functional checks to avoid load from other Chrome instances.
+// Compare rAF intervals, not a hardware-independent frame-rate assertion.
+async function measureOrbit(page,name,scale) {
+  const view=page.locator('.view-3d canvas').first()
+  await page.waitForTimeout(1400)
+  const before=await view.evaluate(c=>c.width)
+  const rect=await view.boundingBox()
+  const x=rect.x+rect.width*.22, y=rect.y+rect.height*.405
+  await page.mouse.move(x,y)
+  await page.mouse.down()
+  await page.mouse.move(x+18,y,{steps:10})
+  await page.evaluate(()=>{
+    let last
+    const gaps=[]
+    const sample=time=>{
+      if(last)gaps.push(time-last)
+      last=time
+      frame=requestAnimationFrame(sample)
+    }
+    let frame=requestAnimationFrame(sample)
+    window.finishOrbitSample=()=>{
+      cancelAnimationFrame(frame)
+      return gaps
+    }
+  })
+  await page.mouse.move(x+rect.width*.48,y+16,{steps:160})
+  const {gaps,during,error}=await view.evaluate(c=>({
+    gaps:window.finishOrbitSample(),during:c.width,error:c.getContext('webgl2').getError()
+  }))
+  await page.mouse.up()
+  assert.equal(error,0)
+  assert.ok(gaps.length>0)
+  gaps.sort((a,b)=>a-b)
+  const percentile=p=>gaps[Math.floor(p*gaps.length)].toFixed(1)
+  await page.waitForTimeout(2200)
+  const after=await view.evaluate(c=>c.width)
+  console.log(name,rect.width+'px ×'+scale,'· buffer',before,during,after,
+    '· rAF ms median',percentile(.5),'p95',percentile(.95),'· n',gaps.length)
+  assert.ok(after>=rect.width && after>=during, 'restore the idle drawing buffer')
+  if(output)await page.screenshot({path:join(output,name+'-'+rect.width+'-x'+scale+'.jpg'),quality:92})
+}
+
+for(const [width,height,deviceScaleFactor] of sizes){
   const reduced=width===320
   const browser=await chromium.launch({channel:process.env.OA_CHROME||'chrome'})
   try{
-    const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height},locale:'de-DE',
+    const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height},deviceScaleFactor,locale:'de-DE',
       hasTouch:width<900,reducedMotion:reduced?'reduce':'no-preference'})
     const errors=[]
-    page.setDefaultTimeout(12000)
     page.on('pageerror',e=>errors.push(e.message))
     page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|INVALID_OPERATION|WebGL.*error/i.test(m.text()))errors.push(m.text())})
     await page.context().routeWebSocket('**/*',()=>{})
@@ -47,6 +91,14 @@ for(const [width,height] of [[1440,900],[390,844],[320,680]]){
       await page.locator('.view-3d canvas').first().waitFor()
       await photo.waitFor()
       await page.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.textContent==='Foto'&&!b.disabled))
+      if(orbit){
+        await measureOrbit(page,'floor',deviceScaleFactor)
+        await camera.click()
+        await page.locator('.finish-link').filter({hasText:'Sofa'}).first().click()
+        await measureOrbit(page,'bench',deviceScaleFactor)
+        assert.deepEqual(errors,[])
+        continue
+      }
       await shot('model')
       await camera.click()
       await shot('shots')
