@@ -253,3 +253,85 @@
   .at-editor.view-twin .at-scenes button { font-size:clamp(11px,3vw,13px); padding:0 clamp(4px,1.9vw,12px); min-width:0 }
   .at-editor.view-twin .at-scenes button svg { width:16px }
 }
+
+/* Plan instruments share one physical scale and one focus plane. */
+.at-editor { --studio-accent:var(--oa-verdigris); --studio-shadow:var(--oa-shadow) }
+.at-editor.desk .draw-palette { --selection-color:var(--oa-verdigris); --selection-edge:inset 0 1px #fff }
+.at-editor.desk .draw-palette button[aria-pressed=true] { background:none; box-shadow:none; color:var(--oa-ink) }
+.at-editor .draw-palette button[aria-pressed=true] svg { stroke-width:1.9 }
+.at-editor .draw-palette kbd,.draw-context kbd,.at-editor .draw-scale,.draw-selection .draw-size span {
+  font:500 11px/1.35 var(--oa-measure); font-variant-numeric:tabular-nums;
+}
+.at-editor .draw-scale { position:absolute; left:24px; bottom:calc(var(--dock) + 10px); z-index:5; pointer-events:none; color:#304541; text-align:center }
+.draw-scale i { display:block; border:solid currentColor; border-width:0 1px 2px; height:6px; margin-bottom:5px }
+.at-editor:has(.draw-dock [aria-pressed=true].draw-photo) .draw-scale { color:#e4fffa; text-shadow:0 1px 2px #121e21 }
+.draw-empty { position:absolute; top:calc(50% + 4px); left:50%; transform:translate(-50%,-50%); text-align:center; width:min(340px,90%); color:var(--oa-ink) }
+.draw-empty svg { width:48%; margin:auto; color:var(--oa-copper) }
+.at-editor .draw-empty h2 { color:inherit; font-size:clamp(24px,3vw,34px); margin:16px 0 8px }
+.draw-empty p { font:500 15px/1.48 var(--ui-face); margin:0 auto 20px; text-wrap:balance }
+.draw-empty>div { display:flex; gap:8px; justify-content:center }
+.at-editor .draw-empty button { color:white; background:var(--oa-copper); min-height:46px; padding:0 15px; border-radius:var(--oa-key); font-weight:580; font-size:14px }
+.at-editor .draw-empty button+button { color:var(--oa-ink); background:var(--oa-paper); border:1px solid #19363036 }
+.at-editor .draw-empty button:hover { box-shadow:var(--ui-lift); filter:brightness(1.09) }
+.at-editor .draw-selection .draw-size { border:1px solid var(--studio-hairline) }
+.at-editor .draw-selection button[aria-pressed=true] { color:var(--oa-verdigris); background:#92e4d324 }
+.at-editor .draw-dimensions button { width:100%; margin-top:10px }
+.at-editor .draw-dimensions input { font:500 16px var(--ui-face) }
+.at-editor .at-dialog { font-family:var(--ui-face); --app-cta:var(--oa-copper) }
+.draw-context { position:fixed; margin:0; inset:auto; border:1px solid #ffffff25; background:var(--oa-graphite); color:white; width:min(224px,94vw); max-height:calc(100dvh - 16px); overflow:auto; padding:6px; border-radius:var(--oa-tray); box-shadow:var(--oa-shadow) }
+.draw-context::backdrop { background:#11202516 }
+.draw-context button { display:flex; width:100%; justify-content:space-between; align-items:center; min-height:41px; padding:0 13px; border-radius:var(--oa-key); font:530 14px var(--ui-face); color:inherit }
+.draw-context button:last-child { color:#ffbcae }
+.draw-context button:is(:hover,:focus-visible) { background:#ffffff19 }
+.draw-context kbd { color:inherit; opacity:.72 }
+.at-editor .studio-loading { background:var(--oa-graphite); color:#e4fbf7 }
+.studio-loading span::before { content:""; display:block; height:2px; margin-bottom:12px; background:var(--oa-verdigris); transform-origin:left }
+.at-editor.view-2d:has(.draw-empty) .draw-scale { display:none }
+.at-editor.view-2d .at-lib .at-lib-empty button { text-decoration:underline; color:var(--oa-verdigris); min-height:42px }
+.at-editor .at-message { width:max-content; color:var(--oa-ink) }
+.at-editor.view-3d .oa-site-controls { color:#e6f4f2 }
+.at-editor.view-3d :is(.oa-site-controls-source,.oa-site-controls-tools) { background:var(--studio-pane); border-color:var(--studio-hairline); border-radius:var(--oa-tray) }
+.at-editor .oa-site-controls :is(.oa-site-controls-source svg,.oa-site-controls-needle,button[aria-pressed=true]) { color:var(--oa-verdigris) }
+.at-editor.view-3d .at-tools.bottom button[aria-pressed=true] { color:var(--oa-ink); background:var(--oa-verdigris) }
+@media(max-width:1023px) {
+  .at-editor .draw-scale { left:18px; top:calc(var(--head) + 21px); bottom:auto }
+  .at-editor.view-3d .oa-site-controls { top:calc(var(--head) + 67px) }
+  .at-editor.view-2d .at-lib { display:flex; flex-direction:column }
+  .at-editor.view-2d .at-lib .at-lib-list { flex:1; min-height:0; overflow:auto }
+}
+@media(max-width:620px) {
+  .at-editor .draw-selection:not(.at-placement) { flex-wrap:wrap; justify-content:center; padding:7px; width:max-content }
+  .at-editor .draw-selection:not(.at-placement):has(.draw-size) strong { flex-basis:75%; padding-left:8px; font-size:14px }
+  .at-editor .draw-selection .draw-size span { display:none }
+  .at-editor .draw-selection:not(.at-placement) button { min-width:40px; min-height:42px }
+  .at-editor .draw-empty { top:calc(50% + 28px) }
+  .at-editor .at-dialog .draw-palette { --selection-color:#245e55; --selection-edge:none }
+  .at-editor .at-dialog .draw-palette button[aria-pressed=true] { color:white; background:none }
+}
+@media(max-height:540px) {
+  .draw-empty svg,.draw-empty p { display:none }
+  .at-editor .draw-empty { top:calc(50% + 27px) }
+  .at-editor .draw-empty h2 { font-size:21px; margin:0 0 8px }
+  .at-editor.view-2d .at-lib { overflow:auto; max-height:calc(100dvh - var(--head) - 25px); bottom:12px }
+  .at-editor.view-2d .at-lib .at-lib-list { flex:none; overflow:visible }
+  .at-editor.view-3d .oa-site-controls { top:calc(var(--head) + 9px); max-width:42vw }
+}
+@media(prefers-reduced-motion:no-preference){
+  .draw-empty,.draw-context[open] { animation:ui-appear var(--oa-swap) var(--ui-ease) backwards }
+  .draw-empty svg path:nth-child(3) { stroke-dasharray:1; animation:draw-first var(--oa-flight) var(--ui-ease) backwards }
+  .studio-loading span::before { animation:draw-progress 1.15s var(--ui-ease) infinite alternate }
+  .draw-scale i { transition:color var(--oa-swap) }
+  .at-editor .at-save .ok { animation:ui-icon .4s var(--ui-ease) }
+  .at-editor .at-lib .at-lib-tile { animation:ui-appear .32s var(--ui-ease) backwards }
+  .at-editor .at-lib .at-lib-tile:nth-child(3n+2) { animation-delay:40ms }
+  .at-editor .at-lib .at-lib-tile:nth-child(3n) { animation-delay:80ms }
+}
+@keyframes draw-first { from { stroke-dashoffset:1 } }
+@keyframes draw-progress { from { transform:scaleX(.12) } to { transform:scaleX(1) } }
+/* Leave the middle of a landscape phone clear for both corners. */
+@media(max-height:540px) and (min-width:621px) {
+  .at-editor .draw-hint { top:calc(var(--head) + 10px); bottom:auto; max-width:calc(100% - 320px) }
+  .at-editor.view-2d:has(.draw-hint) .draw-scale { display:none }
+}
+.at-editor .draw-hint { pointer-events:none }
+.at-editor .draw-hint button { pointer-events:auto }

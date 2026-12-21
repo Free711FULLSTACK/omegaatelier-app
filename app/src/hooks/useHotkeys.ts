@@ -12,8 +12,10 @@ export function useGlobalHotkeys(save: () => void) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null
+      // The focused dialog or placement tray owns the keyboard.
+      if (e.defaultPrevented || document.querySelector('[aria-modal=true],dialog[open],.at-placement')) return
       // Ignore while typing in inputs/textareas
-      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
+      if (target && (target.tagName === 'SELECT' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return
       }
       const meta = e.metaKey || e.ctrlKey
@@ -39,6 +41,9 @@ export function useGlobalHotkeys(save: () => void) {
         save()
         return
       }
+
+      // The atelier handles drawing and zoom relative to its own viewport.
+      if (document.querySelector('.at-editor:not(.at-advanced)')) return
 
       // Delete
       if (e.key === 'Delete' || e.key === 'Backspace') {

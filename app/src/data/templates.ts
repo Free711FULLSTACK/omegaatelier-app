@@ -20,7 +20,7 @@ function blankFloor(name: string, index = 0): Floor {
     id: uuid(),
     name,
     index,
-    walls: rectWalls(DEFAULT_FLOOR_EXTENT.width, DEFAULT_FLOOR_EXTENT.height),
+    walls: [],
     rooms: [],
     devices: [],
     furniture: [],

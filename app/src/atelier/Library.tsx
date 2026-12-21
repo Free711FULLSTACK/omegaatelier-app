@@ -179,7 +179,7 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
             </div>
           </Section>
         )}
-        {!furn.length && !rooms.length && !devs.length && tab === 'bib' && <p className="at-lib-empty">Keine Treffer.</p>}
+        {!furn.length && !rooms.length && !devs.length && tab === 'bib' && <div className="at-lib-empty" role="status">Keine passenden Objekte.<br/><button onClick={()=>{setTerm('');setChip('Alle')}}>Alle anzeigen</button></div>}
       </div>
     </aside>
   )

@@ -1,0 +1,120 @@
+/** A local guest edits a real drawing. Chrome has no network access beyond the static app. */
+import assert from 'node:assert/strict'
+import { join } from 'node:path'
+import { chromium } from 'playwright-core'
+
+const base=new URL(process.argv[2]||'http://127.0.0.1:5236')
+assert.ok(base.protocol==='http:'&&['127.0.0.1','localhost'].includes(base.hostname)&&!['8787','42920'].includes(base.port))
+const output=process.argv[3]
+for(const [width,height] of [[1440,900],[390,844],[320,680],[844,390]]){
+  const reduced=width===320
+  const browser=await chromium.launch({channel:process.env.OA_CHROME||'chrome'})
+  try{
+    const page=await browser.newPage({serviceWorkers:'block',viewport:{width,height},locale:'de-DE',
+      hasTouch:width<900,reducedMotion:reduced?'reduce':'no-preference'})
+    const errors=[]
+    page.setDefaultTimeout(12000)
+    page.on('pageerror',e=>errors.push(e.message))
+    page.on('console',m=>{if(m.type()==='error'||/GL_INVALID|INVALID_OPERATION|WebGL.*error/i.test(m.text()))errors.push(m.text())})
+    await page.context().routeWebSocket('**/*',()=>{})
+    await page.context().route('**/*',r=>{
+      const req=r.request(),url=new URL(req.url())
+      if(url.origin===base.origin&&req.method()==='GET'){
+        if(url.pathname==='/__local/session')return r.fulfill({json:{enabled:false}})
+        if(!/^\/(api|__local)\//.test(url.pathname))return r.continue()
+      }
+      errors.push('Unexpected request outside static assets')
+      return r.abort()
+    })
+    const role=(role,name)=>page.getByRole(role,{name,exact:true})
+    const click=name=>role('button',name).click()
+    const canvas=page.locator('canvas[data-editor-canvas]')
+    async function shot(name){
+      await page.evaluate(()=>document.fonts.ready)
+      await page.waitForTimeout(reduced?80:520)
+      const problems=await page.locator('.at-head,.draw-selection,.draw-dock,.at-measure,.at-dialog,.at-main,.at-rooms,.at-views,.at-camera,.at-placement').evaluateAll(nodes=>nodes.filter(el=>{
+        const r=el.getBoundingClientRect()
+        return r.width&&(r.x< -1||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+1)
+      }).map(el=>el.className))
+      assert.deepEqual(problems,[],name+' · '+width)
+      if(output)await page.screenshot({path:join(output,name+'-'+width+'.jpg'),quality:92})
+    }
+    try{
+      await page.goto(base.origin+'/app/erstellen/raum')
+      const search=page.getByLabel('Raum suchen')
+      await search.fill('xxyyzz')
+      await role('button','Alle anzeigen').click()
+      await search.fill('Wohnzimmer')
+      await page.locator('.at-rooms a').press('Enter')
+      await click('L-Form')
+      const w=page.getByLabel('Breite in Metern')
+      await w.fill('0,05')
+      assert.equal(await role('button','Im Editor öffnen').isEnabled(),false)
+      await w.fill('5,25')
+      await page.getByLabel('Tiefe in Metern').fill('4')
+      assert.match(await page.locator('.at-blueprint output').innerText(),/16,75/)
+      await shot('measure')
+      await click('Im Editor öffnen')
+      await canvas.waitFor()
+      await page.reload()
+      await canvas.waitFor()
+      await shot('room')
+      await click('Bibliothek')
+      await page.getByLabel('Bibliothek durchsuchen').fill('xxyyzz')
+      await click('Alle anzeigen')
+      await page.keyboard.press('Escape')
+      assert.ok(await role('button','Bibliothek').evaluate(el=>el===document.activeElement))
+      await click('Bibliothek')
+      await click('Sofa 3-Sitzer einsetzen')
+      const box=await canvas.boundingBox()
+      const x=Math.round(box.x+box.width*.5),y=Math.round(box.y+box.height*.52)
+      await page.mouse.click(x,y)
+      await role('button','Möbel duplizieren').waitFor()
+      await shot('piece')
+      await page.locator('.draw-size').click()
+      await page.getByLabel('Breite in cm').fill('205')
+      await page.getByLabel('Drehung in Grad').fill('90')
+      await click('Übernehmen')
+      await page.locator('.draw-size[aria-label*="205"]').waitFor()
+      await click('Position sperren')
+      assert.equal(await role('button','Auswahl drehen').isEnabled(),false)
+      await click('Position sperren')
+      await click('Möbel duplizieren')
+      await click('Rückgängig')
+      await page.mouse.click(x,y,{button:'right'})
+      await role('dialog','Objekt bearbeiten').waitFor()
+      await shot('context')
+      await page.keyboard.press('Escape')
+      await canvas.focus()
+      await page.keyboard.press('Shift+F10')
+      await role('dialog','Objekt bearbeiten').waitFor()
+      await page.keyboard.press('Escape')
+      await page.keyboard.press('w')
+      await role('button','Werkzeug beenden').waitFor()
+      await page.keyboard.press('Escape')
+      await click('Ebenen')
+      await role('switch','Wandmaße').click()
+      await click('Fertig')
+      await shot('dimensions')
+      await page.goto(base.origin+'/start')
+      await page.getByRole('button',{name:/Neuer Plan/}).click()
+      await role('button','Ecken setzen').waitFor()
+      await shot('empty')
+      await click('20 m² einfügen')
+      await page.locator('.at-inspector').waitFor()
+      await shot('inspector')
+      await click('Raumeigenschaften schließen')
+      await click('Rückgängig')
+      await click('Ecken setzen')
+      await page.mouse.click(x-65,y-35)
+      await page.mouse.click(x+65,y+35)
+      await page.locator('.at-inspector').waitFor()
+      assert.deepEqual(errors,[])
+      console.log('PASS',width,'· room, comma, validation, reload, focus, furniture, precision, context, undo, two-corner drawing')
+    }catch(error){
+      if(output)await page.screenshot({path:join(output,'failure-'+width+'.jpg')}).catch(()=>{})
+      console.error(errors)
+      throw error
+    }
+  }finally{await browser.close()}
+}

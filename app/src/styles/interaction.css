@@ -110,3 +110,34 @@
   .ui-settings .surface { transition:background-color .26s, border-color .2s }
   .ui-choices button { transition:color .2s }
 }
+
+/* Ink, paper and oxidised copper. Keep measurements aligned across tools. */
+:root {
+  --oa-paper:#f6f6f1; --oa-ink:#172925; --oa-graphite:#142125;
+  --oa-copper:#176458; --oa-verdigris:#b6eddd; --oa-brass:#e7c89c;
+  --oa-display:"Bodoni Moda",Georgia,serif;
+  --oa-measure:"JetBrains Mono",ui-monospace,monospace;
+  --oa-gap-1:4px; --oa-gap-2:8px; --oa-gap-3:12px; --oa-gap-4:16px; --oa-gap-6:24px;
+  --oa-key:12px; --oa-tray:19px; --oa-sheet:26px;
+  --oa-shadow:inset 0 1px 0 #ffffff17,0 12px 30px #040c1026,0 2px 6px #03090922;
+  --oa-press:90ms; --oa-swap:240ms; --oa-enter:480ms; --oa-flight:820ms;
+}
+:is(.at-editor,.oa-app,.omega-start,.oa-site) :is(button,a,input,select,summary):focus-visible {
+  outline:2px solid var(--oa-copper); outline-offset:3px; box-shadow:0 0 0 3px #fff;
+}
+:is(.at-editor .at-head,.at-editor .at-stage,.at-editor .draw-dock,.at-editor .draw-palette,.oa-site .rh,.at-home,.start-demo,.at-editor .at-views,.at-editor .at-tools,.at-editor .at-lib,.at-editor .at-camera,.at-editor .draw-selection) :is(button,a,input,select):focus-visible {
+  outline:2px solid var(--oa-verdigris); outline-offset:-3px; box-shadow:inset 0 0 0 4px #14322f;
+}
+@media (prefers-reduced-motion:no-preference) {
+  :is(.at-editor,.oa-app,.omega-start,.oa-site) :is(button,a):active:not(:disabled) {
+    transition-duration:var(--oa-press); scale:.97;
+  }
+  :is(.at-home nav,.start-actions,.rh-actions,.at-measure) :is(a,button) svg:last-child {
+    transition:translate var(--oa-swap) var(--ui-ease);
+  }
+  :is(.at-home nav,.start-actions,.rh-actions,.at-measure) :is(a,button):is(:hover,:focus-visible) .lucide-arrow-right { translate:4px 0 }
+}
+@media (prefers-reduced-motion:reduce) {
+  :is(.at-editor,.oa-app,.omega-start,.oa-site) :is(button,a):active { scale:none }
+  :is(.at-editor,.oa-app,.omega-start,.oa-site) { scroll-behavior:auto }
+}

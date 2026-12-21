@@ -87,6 +87,7 @@ export interface OmegaFloorCanvasProps {
   unit?: 'm' | 'cm'
   /** Fotoplan: Smart-Home-Geräte als Punkte zeigen (Ebenen-Menü). Standard aus — wie im Zielbild. */
   photoDevices?: boolean
+  onLibraryDrop?: (kind:string)=>void
   /** Erstes Einpassen: verdeckte Ränder (Werkzeugleiste, Raum-Leiste …) und Rand für Maßketten. */
   fitInsets?: Partial<Record<'top' | 'right' | 'bottom' | 'left', number>>
   fitPadding?: number
@@ -101,8 +102,8 @@ function parseCm(input: string): number | null {
   return Number.isFinite(v) && v >= 5 && v <= 10000 ? v : null
 }
 
-export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dimensions = false, photo = false, underlay, unit = 'm', photoDevices = false, fitInsets, fitPadding = 60 }: OmegaFloorCanvasProps = {}) {
-  const devicesShown = (fl: { layers: { devices: boolean } }) => fl.layers.devices && (!photo || photoDevices)
+export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dimensions = false, photo = false, underlay, unit = 'm', photoDevices = false, onLibraryDrop, fitInsets, fitPadding = 60 }: OmegaFloorCanvasProps = {}) {
+  const devicesShown = (fl: { layers: { devices: boolean } }) => fl.layers.devices && ((!atelier && !photo) || photoDevices)
   // Längen in der gewählten Einheit (Atelier). Mit `suffix=false` nur die Zahl (Teilmaße in Ketten).
   const lenText = (cm: number, suffix = true) => unit === 'cm'
     ? `${Math.round(cm)}${suffix ? ' cm' : ''}`
@@ -163,6 +164,14 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
   const [isPanning, setIsPanning] = useState(false)
   const spaceDown = useRef(false)
   const chain = useRef<Point[]>([])
+  useEffect(()=>{
+    // A half-finished shape belongs to exactly one tool on one floor.
+    chain.current=[]
+    setWallStart(null)
+    setTerraceStart(null)
+    setMeasureStart(null)
+    setMeasureEnd(null)
+  },[tool,floor?.id])
   const underlayImage = useRef<HTMLImageElement | null>(null)
   useEffect(() => {
     underlayImage.current = null
@@ -281,7 +290,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
     }
     if (selection.type === 'furniture') {
       const f = floor.furniture.find((x) => x.id === selection.ids[0])
-      if (f) {
+      if (f && !f.locked) {
         return { pos: f.position, rot: f.rotation ?? 0 }
       }
     }
@@ -313,7 +322,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
     if (!floor) return null
     if (selection.type !== 'furniture' || selection.ids.length !== 1) return null
     const f = floor.furniture.find((x) => x.id === selection.ids[0])
-    if (!f) return null
+    if (!f || f.locked) return null
     const entry = FURN_MAP[f.furnitureId]
     let [w, h] = f.size ?? entry?.size ?? [60, 60]
     // While resizing, draw handles at the LIVE size + offset
@@ -356,17 +365,20 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         const d = floor.devices[i]
         if (dist(world, d.position) < 22) return { type: 'device', id: d.id }
       }
-      for (let i = floor.furniture.length - 1; i >= 0; i--) {
+      if (floor.layers.furniture) for (let i = floor.furniture.length - 1; i >= 0; i--) {
         const f = floor.furniture[i]
         if (f.hidden) continue
         const entry = FURN_MAP[f.furnitureId]
         const [w, h] = f.size ?? entry?.size ?? [60, 60]
         const dx = world.x - f.position.x
         const dy = world.y - f.position.y
-        if (Math.abs(dx) <= w / 2 && Math.abs(dy) <= h / 2) return { type: 'furniture', id: f.id }
+        const a = (f.rotation ?? 0)*Math.PI/180
+        if (Math.abs(dx*Math.cos(a)+dy*Math.sin(a)) <= w / 2 &&
+            Math.abs(dy*Math.cos(a)-dx*Math.sin(a)) <= h / 2) return { type: 'furniture', id: f.id }
       }
-      for (let i = floor.labels.length - 1; i >= 0; i--) {
+      if (floor.layers.labels) for (let i = floor.labels.length - 1; i >= 0; i--) {
         const l = floor.labels[i]
+        if (atelier && floor.rooms.some(r=>r.name===l.text && pointInPolygon(l.position,r.polygon))) continue
         if (dist(world, l.position) < 50) return { type: 'label', id: l.id }
       }
       // Rooms — lowest priority (so devices/furniture on top win). Point-in-polygon.
@@ -378,7 +390,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       }
       return null
     },
-    [floor, photo, photoDevices], // eslint-disable-line react-hooks/exhaustive-deps
+    [floor, photo, photoDevices, atelier], // eslint-disable-line react-hooks/exhaustive-deps
   )
 
   // ───── requestAnimationFrame Render loop ─────
@@ -430,7 +442,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         paper.addColorStop(0,'#2c3c42')
         paper.addColorStop(1,'#101a20')
         ctx.fillStyle=paper
-      }else ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#edf1ef" : bg
+      }else ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#f2f3ef" : bg
       ctx.fillRect(0, 0, w, h)
 
       // Paper — soft drop-shadow + linen tint
@@ -463,9 +475,10 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       } else if (atelier) {
         const {zoom,offsetX,offsetY}=viewportRef.current
         if(doc.settings.showGrid) {
-          for(const [cm,color] of [[Math.min(doc.settings.gridSize,100),'#e6e7e1'],[100,'#d7dad1']] as const){
+          for(const [cm,color] of [[doc.settings.gridSize,'#e3e7e3'],[100,'#d5dcd7']] as const){
+            if (cm===100 && color==='#e3e7e3') continue
             const step=cm*zoom
-            if(step<6) continue
+            if(step<12) continue
             ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath()
             for(let x=offsetX%step;x<w;x+=step){ctx.moveTo(x,0);ctx.lineTo(x,h)}
             for(let y=offsetY%step;y<h;y+=step){ctx.moveTo(0,y);ctx.lineTo(w,y)}
@@ -550,7 +563,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
             lookup: (id) => DEVICE_MAP[id]?.category,
             mode: activeMode,
           })
-          drawRoomFloor(ctx, screenPts, material, lighting)
+          drawRoomFloor(ctx, screenPts, material, lighting, atelier ? viewportRef.current.zoom : undefined)
         }
       }
 
@@ -753,7 +766,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       // so switching an OMEGA mode re-lights the whole plan. Drawn under the
       // walls/furniture (which then occlude it) and under the pins/labels; at
       // night the pools burn a little brighter so lamps punch through the dark.
-      if (floor.layers.devices && !photo) {
+      if (devicesShown(floor) && !photo) {
         const sources = deriveLightSources({
           devices: floor.devices,
           lookup: (id) => DEVICE_MAP[id]?.category,
@@ -769,7 +782,8 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         const scratch = getPoolScratch()
         const sctx = scratch.getContext('2d')
         ctx.save()
-        ctx.globalCompositeOperation = 'lighter'
+        ctx.globalCompositeOperation = atelier ? 'source-over' : 'lighter'
+        if(atelier)ctx.globalAlpha=.35
         for (const s of sources) {
           if (!s.on || s.intensity <= 0) continue
           const c = worldToScreen(s.position)
@@ -908,7 +922,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
             const text = f.label || entry?.name || ''
             ctx.font = '500 10px Inter, sans-serif'
             const fitsAlong = Math.max(sw, sh) - 10
-            if (text && viewportRef.current.zoom > 0.3 && Math.min(sw, sh) > 18 && ctx.measureText(text).width <= fitsAlong) {
+            if (text && (sel || hov || viewportRef.current.zoom > 1.1) && Math.min(sw, sh) > 18 && ctx.measureText(text).width <= fitsAlong) {
               // Lesrichtung: entlang der längeren Kante, nie kopfüber.
               let a = liveRot + (sh > sw ? Math.PI / 2 : 0)
               a = Math.atan2(Math.sin(a), Math.cos(a))
@@ -1057,6 +1071,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       // Labels (room labels) — pretty plate
       if (floor.layers.labels && !photo) {
         for (const l of floor.labels) {
+          if (atelier && floor.rooms.some(r=>r.name===l.text && pointInPolygon(l.position,r.polygon))) continue
           const p = worldToScreen(l.position)
           drawRoomLabel(ctx, p.x, p.y, l.text, l.size ?? 16, theme)
         }
@@ -1219,7 +1234,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         ctx.restore()
       }
 
-      if (photo) {
+      if (photo || atelier) {
         const labs = floor.layers.labels ? floor.labels : []
         const z0chip = viewportRef.current.zoom
         ctx.save()
@@ -1227,10 +1242,18 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         ctx.textBaseline = 'middle'
         // The active room has first choice of space. Keep labels inside their own rooms.
         const placed: {x:number; y:number; w:number; h:number}[] = []
+        // Reserve the selection and its handles before placing room tags.
+        if (selection.type === 'furniture') for (const piece of floor.furniture) {
+          if (!selection.ids.includes(piece.id)) continue
+          const [w,h] = piece.size ?? FURN_MAP[piece.furnitureId]?.size ?? [60,60]
+          const a = (piece.rotation ?? 0)*Math.PI/180
+          const c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a))
+          placed.push({...worldToScreen(piece.position), w:(w*c+h*s)*z0chip+28, h:(h*c+w*s)*z0chip+58})
+        }
         const active = selection.type === 'room' ? selection.ids[0] : undefined
         const ordered = active ? [...floor.rooms].sort((a,b) => Number(b.id === active) - Number(a.id === active)) : floor.rooms
         for (const room of ordered) {
-          if ((room.zoneType ?? 'indoor') === 'outdoor' || room.polygon.length < 3) continue
+          if (room.polygon.length < 3) continue
           const pts = room.polygon.map((p) => worldToScreen(p))
           if (selection.type === 'room' && selection.ids.includes(room.id)) {
             ctx.beginPath()
@@ -1243,81 +1266,42 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
             ctx.stroke()
           }
           if (!floor.layers.labels) continue
-          const own = labs.find((l) => pointInPolygon(l.position, room.polygon))
+          const own = labs.find((l) => l.text===room.name && pointInPolygon(l.position, room.polygon))
           const p = own ? worldToScreen(own.position) : { x: pts.reduce((a, q) => a + q.x, 0) / pts.length, y: pts.reduce((a, q) => a + q.y, 0) / pts.length }
           const name = room.name
           const area = AREA_FMT.format(roomAreaM2(room.polygon)) + ' m²'
           const big = z0chip >= 0.55
-          const compact = z0chip < .33 && room.id !== active
-          const f1 = compact ? 11 : big ? 14 : 12, f2 = big ? 13 : 11
+          const compact = (z0chip < .39 || (!photo && !dimensions)) && room.id !== active
+          const f1 = compact ? (big ? 13 : 11) : big ? 14 : 12, f2 = big ? 13 : 11
           ctx.font = `500 ${f1}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           const w1 = ctx.measureText(name).width
           ctx.font = `400 ${f2}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           const w2 = ctx.measureText(area).width
           const bw = compact ? w1 + 11 : Math.max(w1, w2) + (big ? 26 : 20)
           const bh = compact ? 22 : big ? 44 : 36
-          const y = [0, -bh*.6, bh*.6, -bh-3, bh+3].map(dy => p.y+dy).find(y =>
-            (y === p.y || pointInPolygon({x:p.x,y},pts)) &&
+          const y = [0, -bh*.6, bh*.6, -bh-3, bh+3, -bh*2, bh*2, -bh*3, bh*3, -bh*4, bh*4].map(dy => p.y+dy).find(y =>
+            pointInPolygon({x:p.x,y},pts) &&
             !placed.some(l => Math.abs(l.x-p.x) < (l.w+bw)/2+3 && Math.abs(l.y-y) < (l.h+bh)/2+3))
           if (y === undefined) continue
           p.y = y
           placed.push({x:p.x, y, w:bw, h:bh})
           ctx.save()
           ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2
-          ctx.fillStyle = 'rgba(16,28,33,0.84)'
+          ctx.fillStyle = room.id===active ? '#185c54' : photo ? 'rgba(16,28,33,0.84)' : '#fffef9f5'
           roundRect(ctx, p.x - bw / 2, p.y - bh / 2, bw, bh, 7)
           ctx.fill()
           ctx.restore()
-          ctx.fillStyle = '#f6f2ea'
+          ctx.fillStyle = photo || room.id===active ? '#f6f2ea' : '#203633'
           ctx.font = `500 ${f1}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           ctx.fillText(name, p.x, p.y - (compact ? 0 : big ? 9 : 7))
           if (compact) continue
-          ctx.fillStyle = '#e6dfd3'
+          ctx.fillStyle = photo || room.id===active ? '#e6dfd3' : '#405755'
           ctx.font = `400 ${f2}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           ctx.fillText(area, p.x, p.y + (big ? 10 : 9))
         }
         ctx.restore()
       }
 
-      // Atelier: Raumnamen und (im Maße-Modus) Flächen — als oberste Ebene, damit
-      // Möbel sie nicht verdecken (Claude, 22.11.2026). Hat ein Raum schon ein
-      // eigenes Raum-Label (Ebene „Beschriftungen“), gilt das: kein zweites
-      // Namensschild darüber — vorher stand dort z. B. „Hau[HWR]schaft“.
-      if (atelier && !photo && floor.layers.labels) {
-        const labs = floor.layers.labels ? floor.labels : []
-        for (const room of floor.rooms) {
-          if ((room.zoneType ?? 'indoor') === 'outdoor' || room.polygon.length < 3) continue
-          const own = labs.find((l) => pointInPolygon(l.position, room.polygon))
-          let ax: number, ay: number, size: number
-          if (own) {
-            const p = worldToScreen(own.position)
-            ax = p.x; ay = p.y; size = own.size ?? 16
-          } else {
-            const pts = room.polygon.map((p) => worldToScreen(p))
-            ax = pts.reduce((a, p) => a + p.x, 0) / pts.length
-            ay = pts.reduce((a, p) => a + p.y, 0) / pts.length
-            size = 12
-            drawRoomLabel(ctx, ax, ay, room.name, size, theme)
-          }
-          if (dimensions) {
-            const t = AREA_FMT.format(roomAreaM2(room.polygon)) + ' m²'
-            const y = ay + size / 2 + Math.max(4, size * 0.3) + 8
-            ctx.save()
-            ctx.font = '500 11px "Inter", -apple-system, system-ui, sans-serif'
-            ctx.textAlign = 'center'
-            ctx.textBaseline = 'middle'
-            ctx.lineJoin = 'round'
-            ctx.lineWidth = 3
-            ctx.strokeStyle = theme.surface
-            ctx.strokeText(t, ax, y)
-            ctx.fillStyle = theme.muted
-            ctx.fillText(t, ax, y)
-            ctx.restore()
-          }
-        }
-      }
-
-      // Alignment guides — while dragging a single device or furniture
       if (isDragging && (selection.type === 'device' || selection.type === 'furniture') && selection.ids.length === 1) {
         const SNAP_THRESHOLD = 4 // cm (in world space)
         // Compute the dragged item's CURRENT center (committed position + live drag offset)
@@ -1627,6 +1611,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
   }
 
   const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.button===2) return
     e.currentTarget.setPointerCapture(e.pointerId)
     const { x, y } = getLocalXY(e)
     const world = screenToWorld(x, y)
@@ -1699,7 +1684,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         }
         setSelection({ type: hit.type, ids })
         // Rooms are selected for editing but not dragged (polygon move is not supported here)
-        if (hit.type !== 'room') setIsDragging(true)
+        if (hit.type !== 'room' && !(hit.type==='furniture' && floor?.furniture.find(f=>f.id===hit.id)?.locked)) setIsDragging(true)
       } else {
         setSelection({ type: null, ids: [] })
       }
@@ -1795,13 +1780,15 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       const finalPos = wallSnapped.x !== world.x || wallSnapped.y !== world.y
         ? wallSnapped
         : snapWorld(world)
-      addDevice(hoverDevice, finalPos)
+      const id=addDevice(hoverDevice, finalPos)
+      if(atelier){setSelection({type:'device',ids:[id]});setTool('select')}
       cinematicReact(e.clientX, e.clientY, 'place')
       return
     }
     if (tool === 'furniture' && hoverFurn) {
       const entry = FURN_MAP[hoverFurn]
-      addFurniture(hoverFurn, snapWorld(world), entry?.size)
+      const id=addFurniture(hoverFurn, snapWorld(world), entry?.size)
+      if(atelier){setSelection({type:'furniture',ids:[id]});setTool('select')}
       cinematicReact(e.clientX, e.clientY, 'place')
       return
     }
@@ -1982,10 +1969,14 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
     const down = (e: KeyboardEvent) => {
       // Skip if typing in an input
       const tag = (e.target as HTMLElement)?.tagName
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return
+      if (e.defaultPrevented || document.querySelector('[aria-modal=true],dialog[open]')) return
+      if (tag === 'SELECT' || tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement)?.isContentEditable) return
 
-      if (e.code === 'Space') spaceDown.current = true
+      if (e.code === 'Space' && tag !== 'BUTTON') spaceDown.current = true
       if (e.key === 'Escape') {
+        if (tool==='select') setSelection({type:null,ids:[]})
+        setTerraceStart(null)
+        chain.current=[]
         setWallStart(null)
         setMeasureStart(null)
         setMeasureEnd(null)
@@ -2019,7 +2010,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
     }
-  }, [setTool, selection.type, rotateSelection, deleteSelection, moveSelection])
+  }, [tool, setSelection, setTool, selection.type, rotateSelection, deleteSelection, moveSelection])
 
   // ───── Initial zoom-to-fit ─────
   // Re-fits whenever the active floor or canvas size changes.
@@ -2239,6 +2230,13 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       <canvas
         ref={canvasRef}
         data-editor-canvas="true"
+        tabIndex={0} aria-label="Grundriss bearbeiten. Mit den Pfeiltasten verschieben, mit R drehen, mit Escape abwählen."
+        onKeyDown={e=>{
+          if((e.key==='ContextMenu'||(e.key==='F10'&&e.shiftKey))&&selection.ids.length===1&&(selection.type==='device'||selection.type==='furniture')){
+            e.preventDefault()
+            setCtxMenu({type:selection.type,id:selection.ids[0],x:innerWidth/2-106,y:innerHeight/2-101})
+          }
+        }}
         className={`absolute inset-0 ${cursor}`}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -2267,6 +2265,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
             const did = addDevice(id, wallSnapped.x !== world.x || wallSnapped.y !== world.y ? wallSnapped : snapWorld(world))
             setSelection({ type: 'device', ids: [did] })
           }
+          onLibraryDrop?.(kind)
           setTool('select')
           cinematicReact(e.clientX, e.clientY, 'place')
         }}
@@ -2304,59 +2303,10 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
           />
         </form>
       )}
-      {/* Right-click context menu */}
-      {ctxMenu && (
-        <>
-          <div
-            className="fixed inset-0 z-[55]"
-            onClick={() => setCtxMenu(null)}
-            onContextMenu={(e) => { e.preventDefault(); setCtxMenu(null) }}
-          />
-          <div
-            className="fixed z-[56] min-w-[180px] rounded-lg border border-[color:var(--border)] bg-[color:var(--surface)] backdrop-blur-md py-1.5 overflow-hidden"
-            style={{
-              left: ctxMenu.x,
-              top: ctxMenu.y,
-              boxShadow: '0 1px 0 rgba(255,255,255,0.5) inset, 0 8px 24px rgba(20,16,8,0.18), 0 16px 40px rgba(20,16,8,0.12)',
-              animation: 'ctxIn 0.16s cubic-bezier(0.16, 1, 0.3, 1)',
-            }}
-          >
-            {(ctxMenu.type === 'device' || ctxMenu.type === 'furniture') && (
-              <>
-                <button
-                  onClick={() => { rotateSelection(15); setCtxMenu(null) }}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-sm hover:bg-[color:var(--surface-2)] transition-colors text-left"
-                >
-                  <span>Drehen +15°</span>
-                  <kbd className="text-[10px] font-mono text-[color:var(--muted)]">R</kbd>
-                </button>
-                <button
-                  onClick={() => { rotateSelection(-15); setCtxMenu(null) }}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-sm hover:bg-[color:var(--surface-2)] transition-colors text-left"
-                >
-                  <span>Drehen −15°</span>
-                  <kbd className="text-[10px] font-mono text-[color:var(--muted)]">⇧R</kbd>
-                </button>
-                <button
-                  onClick={() => { rotateSelection(90); setCtxMenu(null) }}
-                  className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-sm hover:bg-[color:var(--surface-2)] transition-colors text-left"
-                >
-                  <span>Drehen +90°</span>
-                </button>
-                <div className="my-1 mx-2 h-px bg-[color:var(--border)]" />
-              </>
-            )}
-            <button
-              onClick={() => { deleteSelection(); setCtxMenu(null) }}
-              className="flex w-full items-center justify-between gap-3 px-3 py-1.5 text-sm hover:bg-[rgba(208,100,100,0.10)] text-[color:var(--color-omega-danger,#d06464)] transition-colors text-left"
-            >
-              <span>Löschen</span>
-              <kbd className="text-[10px] font-mono opacity-60">⌫</kbd>
-            </button>
-          </div>
-          <style>{`@keyframes ctxIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }`}</style>
-        </>
-      )}
+      {ctxMenu&&<ObjectMenu x={ctxMenu.x} y={ctxMenu.y}
+        wall={ctxMenu.type==='wall'} locked={!!floor?.furniture.find(f=>f.id===ctxMenu.id)?.locked}
+        close={()=>{setCtxMenu(null);canvasRef.current?.focus({preventScroll:true})}}
+        rotate={rotateSelection} remove={deleteSelection}/>}
       {/* Live cursors overlay (DOM, so we can label and color them cleanly) */}
       {liveCursors.length > 0 && (
         <div className="pointer-events-none absolute inset-0">
@@ -2408,4 +2358,29 @@ function toolLabel(t: Tool): string {
     case 'room':      return 'Raum'
     default:          return t
   }
+}
+
+
+function ObjectMenu({x,y,wall,locked,close,rotate,remove}:{
+  x:number;y:number;wall:boolean;locked:boolean;close:()=>void;rotate:(deg:number)=>void;remove:()=>void
+}){
+  const menu=useRef<HTMLDialogElement>(null)
+  useEffect(()=>{
+    const el=menu.current!
+    el.showModal()
+    const fit=()=>{
+      el.style.left=Math.max(8,Math.min(x,innerWidth-el.offsetWidth-8))+'px'
+      el.style.top=Math.max(8,Math.min(y,innerHeight-el.offsetHeight-8))+'px'
+    }
+    fit()
+    window.addEventListener('resize',fit)
+    return ()=>{window.removeEventListener('resize',fit);el.close()}
+  },[x,y])
+  return <dialog className="draw-context" ref={menu} aria-label="Objekt bearbeiten"
+    onCancel={close} onClick={e=>{if(e.target===menu.current)close()}} onContextMenu={e=>{e.preventDefault();close()}}>
+    {!wall&&([15,-15,90] as const).map((a,i)=><button disabled={locked} key={a} onClick={()=>{rotate(a);close()}}>
+      Drehen {a>0?'+':''}{a}°<kbd>{['R','⇧R',''][i]}</kbd>
+    </button>)}
+    <button onClick={()=>{remove();close()}}>Löschen<kbd>⌫</kbd></button>
+  </dialog>
 }

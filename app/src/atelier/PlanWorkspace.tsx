@@ -15,6 +15,7 @@ import { roomTypes } from '@/data/roomTypes'
 import { CITIES, CITY_IDS, isCityId, type CityId } from '@/components/3d/cities'
 import { de } from '@/i18n/de'
 import {WallProposals} from './WallProposals'
+import { FirstRoom, PieceControls } from './PlanInstruments'
 import { PlanTools, drawingTools } from './PlanTools'
 import { RoomInspector, swatch, type MaterialTab } from './RoomInspector'
 import { Library, ROOM_PRESETS } from './Library'
@@ -102,9 +103,13 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const [photoReady,setPhotoReady]=useState(false)
   const [underlayReady,setUnderlayReady]=useState(false)
   // Fotoplan (Claude, Runde 7): im 2D-Editor liegt die Draufsicht der Echtzeit-Engine unter der
-  // Zeichenfläche — synchron zu Zoom/Verschiebung, jede Änderung sofort sichtbar. Standard: an mit
-  // Maus, aus auf Touch-Geräten (GPU/Akku); die Wahl wird gemerkt.
-  const [fotoplan,setFotoplan]=useState(()=>{const v=localStorage.getItem('omega.fotoplan');return v?v==='1':!matchMedia('(pointer: coarse)').matches})
+  // Zeichenfläche — synchron zu Zoom/Verschiebung, jede Änderung sofort sichtbar. Beim Zeichnen startet die leichte
+  // Vektoransicht. Ein ausdrücklich aktivierter Fotoplan bleibt für bebaute Pläne erhalten.
+  const empty=!floor.walls.length&&!floor.rooms.length&&!floor.furniture.length&&!floor.devices.length&&!floor.labels.length&&!doc.underlay
+  const [fotoplan,setFotoplan]=useState(()=>{
+    const saved=localStorage.getItem('omega.fotoplan')
+    return !empty&&!doc.underlay&&(saved==='1'||(saved===null&&floor.furniture.length>0&&matchMedia('(pointer:fine)').matches))
+  })
   const fotoCapture=useRef<(()=>string)|null>(null)
   // Desktop-Rahmen nach Zielbild (Claude, Runde 8 · E4–E6): Kopfzeile, Werkzeugleiste, Bibliothek, Statusleiste.
   const desk=useMedia('(min-width: 1024px)')
@@ -185,7 +190,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     const el=stage.current;if(!el)return
     cancelAnimationFrame(zoomFrame.current)
     const cx=el.clientWidth/2,cy=el.clientHeight/2,wx=(cx-vp.offsetX)/vp.zoom,wy=(cy-vp.offsetY)/vp.zoom
-    const goal=Math.min(6,Math.max(0.08,vp.zoom*f))
+    const goal=Math.min(6,Math.max(Math.min(.03,vp.zoom),vp.zoom*f))
     const start=performance.now()
     const frame=(now:number)=>{
       const t=Math.max(0,Math.min(1,(now-start)/210))
@@ -213,17 +218,24 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     const down=(e:KeyboardEvent)=>{
       const t=e.target as HTMLElement
       if(e.metaKey||e.ctrlKey||e.altKey||t?.tagName==='INPUT'||t?.tagName==='TEXTAREA'||t?.tagName==='SELECT'||t?.isContentEditable)return
-      if(root.current?.querySelector('[aria-modal=true]'))return
+      if(e.defaultPrevented||document.querySelector('[aria-modal=true],dialog[open]'))return
       const k=e.key.toLowerCase()
       if(k==='g'){s.updateDoc(d=>{d.settings.showGrid=!d.settings.showGrid},{history:false});return}
       if(k==='r'&&(s.selection.type==='furniture'||s.selection.type==='device'))return
       const hit=drawingTools.find(r=>r[2].toLowerCase()===k)
-      if(hit){e.preventDefault();s.setTool(hit[0])}
+      if(hit){
+        e.preventDefault()
+        setLib(false)
+        if(hit[0]!=='select')s.setSelection({type:null,ids:[]})
+        s.setTool(hit[0])
+      }
+      if(k==='0'){e.preventDefault();fit()}
+      if(k==='+'||k==='-'||k==='='){e.preventDefault();zoomBy(k==='-'?1/1.2:1.2)}
     }
     window.addEventListener('keydown',down)
     return()=>window.removeEventListener('keydown',down)
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  },[view,robo,panel,s.selection.type])
+  },[view,robo,panel,s.selection.type,vp,desk])
   // Tageszeit direkt in der 3D-Leiste (Claude, Runde 4): Morgen → Tag → Abend → Nacht.
   // Nachts leuchten in der Stadtkulisse die Fenster (CityModel, Fenstermaske).
   const LIGHTS=[[8,'Morgen',Sunrise],[15,'Tag',Sun],[19,'Abend',Sunset],[23,'Nacht',Moon]] as const
@@ -329,7 +341,8 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       setPlacement({existing:false,piece:placeInPlan(item,centre,floor.extent,step)})
       setGuide(4);setPanel(null);return
     }
-    if(device&&fotoplan)setPhotoDevices(true)
+    if(device)setPhotoDevices(true)
+    if(!device&&!floor.layers.furniture)s.toggleLayer('furniture')
     if(device&&!floor.layers.devices)s.updateDoc(d=>{const f=d.floors.find(v=>v.id===floor.id);if(f)f.layers.devices=true},{history:false})
     if(device){s.setHoverDevice(id);s.setTool('device')}else{s.setHoverFurniture(id);s.setTool('furniture')}
     setView('2d');setPanel(null)
@@ -340,6 +353,12 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const tabletop=view==='3d' && !house && cam==='house'
   const focusLabel=floor.rooms.find(r=>r.id===focus.room)?.name??(focus.top?'Draufsicht':'Alle Räume')
   const showLib=view==='2d'&&lib
+  const wasOpen=useRef(false)
+  useEffect(()=>{
+    if(showLib)root.current?.querySelector<HTMLElement>('.at-lib [aria-selected=true]')?.focus({preventScroll:true})
+    else if(wasOpen.current)root.current?.querySelector<HTMLElement>('.draw-add')?.focus({preventScroll:true})
+    wasOpen.current=showLib
+  },[showLib])
   const chosen=s.selection.ids[0]
   const object=s.selection.type==='furniture'?floor.furniture.find(f=>f.id===chosen):s.selection.type==='device'?floor.devices.find(d=>d.id===chosen):null
   const objectName=object&&('furnitureId' in object?FURNITURE.find(f=>f.id===object.furnitureId)?.name:DEVICES.find(d=>d.id===object.deviceId)?.name)
@@ -354,8 +373,8 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   return <div ref={root} className={'at-editor view-'+view+(tabletop?' at-tabletop':'')+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')}>
     <div className="at-stage" ref={stage}>
       <div className="at-lens" aria-hidden key={view+cam}/>
-      <Suspense fallback={<div className="at-loading">Raumansicht wird aufgebaut …</div>}>
-      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
+      <Suspense fallback={<div role="status" className="at-loading studio-loading"><span>Raumansicht wird aufgebaut …</span></div>}>
+      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} onLibraryDrop={kind=>{setLib(false);if(kind==='device'){setPhotoDevices(true);if(!floor.layers.devices)s.toggleLayer('devices')}else if(kind==='furniture'&&!floor.layers.furniture)s.toggleLayer('furniture')}} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
     </Suspense></div>
     <header className="at-head v2">
       <div className="at-head-l">
@@ -380,8 +399,13 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       photo={fotoplan} togglePhoto={()=>setFotoplan(v=>{localStorage.setItem('omega.fotoplan',v?'0':'1');return !v})}
       devices={photoDevices} toggleDevices={()=>setPhotoDevices(v=>!v)}
       dims={dims} toggleDims={()=>setDims(v=>!v)} full={full} toggleFull={toggleFull}
-      library={showLib} toggleLibrary={toggleLibrary} material={()=>setPanel('floor')}
+      library={showLib} toggleLibrary={toggleLibrary} material={()=>{setRoomId(s.selection.type==='room'?s.selection.ids[0]:object?.roomId??'');setPanel(selectedWall?'wall':'floor')}}
       unit={unit} setUnit={setUnit} zoom={zoomBy} fit={fit} time={planLight[1]} Light={PlanLightIcon} nextLight={nextPlanLight}/>}
+    {empty&&view==='2d'&&s.tool==='select'&&!showLib&&!panel&&<FirstRoom choose={chooseTool} add={()=>{
+      const x=Math.round(floor.extent.width/2)-250,y=Math.round(floor.extent.height/2)-200
+      const id=s.addRectRoom({x,y},{x:x+500,y:y+400},'Zimmer')
+      if(id)s.setSelection({type:'room',ids:[id]})
+    }}/>}
     {showLib&&<Library unit={unit} onClose={()=>setLib(false)} onPick={pick} onTool={chooseTool} onRoom={p=>{setLib(false);insertRoom(p)}}/>}
     {placement&&tabletop&&!panel&&<aside className="draw-selection at-placement" aria-label="Möbel platzieren">
       <div><strong>{FURNITURE.find(f=>f.id===placement.piece.furnitureId)?.name} · {placement.piece.rotation}°{placementRoom?' · '+placementRoom.name:''}</strong>
@@ -392,10 +416,11 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     </aside>}
     {object&&(view==='2d'||tabletop)&&!placement&&!panel&&!showLib&&<aside className="draw-selection" aria-label="Auswahl bearbeiten">
       <strong>{s.selection.ids.length>1?s.selection.ids.length+' Objekte':objectName||'Objekt'}</strong>
-      <span>{object.rotation??0}°</span>
+      <span>{Math.round(object.rotation??0)}°</span>
+      {'furnitureId' in object&&s.selection.ids.length===1&&<PieceControls key={object.id} piece={object} floor={floor}/>}
       {tabletop&&'furnitureId' in object&&!object.locked&&s.selection.ids.length===1&&<button title="Verschieben" aria-label="Möbel verschieben"
         onClick={()=>setPlacement({existing:true,piece:{...object,size:object.size??FURNITURE.find(f=>f.id===object.furnitureId)?.size}})}><Move size={17}/></button>}
-      <button title="Um 90° drehen" aria-label="Auswahl drehen" onClick={()=>s.rotateSelection(90)}><RotateCw size={17}/></button>
+      <button disabled={'locked' in object&&object.locked} title="Um 90° drehen"  aria-label="Auswahl drehen" onClick={()=>s.rotateSelection(90)}><RotateCw size={17}/></button>
       <button title="Entfernen" aria-label="Auswahl entfernen" onClick={()=>s.deleteSelection()}><Trash2 size={17}/></button>
       <button title="Abwählen" aria-label="Auswahl aufheben" onClick={deselect}><X size={17}/></button>
     </aside>}
@@ -439,7 +464,12 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       {!siteActive&&<button className="at-add" onClick={()=>{setTerm('');setPanel('catalog')}}><Plus size={19}/>Hinzufügen</button>}
     </div>}
     {view==='2d'&&<WallProposals/>}
-    {view==='2d'&&!showLib&&s.tool==='select'&&s.selection.type==='room'&&s.selection.ids.length===1&&!panel&&<RoomInspector floor={floor} roomId={s.selection.ids[0]} onOpen3D={()=>{nextRoom.current=s.selection.ids[0];setRoomId(s.selection.ids[0]);goArea('design')}} onMaterial={(t:MaterialTab)=>{setRoomId(s.selection.ids[0]);setPanel(t)}} onClose={()=>s.setSelection({type:null,ids:[]})} onRename={name=>s.updateDoc(d=>{const r=d.floors.find(f=>f.id===floor.id)?.rooms.find(r=>r.id===s.selection.ids[0]);if(r)r.name=name})}/>}
+    {view==='2d'&&!showLib&&s.tool==='select'&&s.selection.type==='room'&&s.selection.ids.length===1&&!panel&&<RoomInspector floor={floor} roomId={s.selection.ids[0]} onOpen3D={()=>{nextRoom.current=s.selection.ids[0];setRoomId(s.selection.ids[0]);goArea('design')}} onMaterial={(t:MaterialTab)=>{setRoomId(s.selection.ids[0]);setPanel(t)}} onClose={()=>s.setSelection({type:null,ids:[]})} onRename={name=>s.updateDoc(d=>{const r=d.floors.find(f=>f.id===floor.id)?.rooms.find(r=>r.id===s.selection.ids[0]);if(r){
+      const label=floor.labels.find(l=>l.text===r.name&&pointInPolygon(l.position,r.polygon))
+      const stored=d.floors.find(f=>f.id===floor.id)?.labels.find(l=>l.id===label?.id)
+      if(stored)stored.text=name
+      r.name=name
+    }})}/>}
     {msg&&<div className="at-message" role="status">{msg}</div>}
     {panel&&<AtelierDialog title={names[panel]} wide={panel==='catalog'} close={()=>setPanel(null)}>
       {panel==='rooms'&&<div className="at-shot-list">

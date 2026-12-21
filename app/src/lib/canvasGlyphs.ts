@@ -395,6 +395,7 @@ export function drawRoomFloor(
   pts: { x: number; y: number }[],
   material: Material,
   lighting?: RoomLighting,
+  planZoom?: number,
 ) {
   if (pts.length < 3) return
   const xs = pts.map((p) => p.x)
@@ -415,7 +416,11 @@ export function drawRoomFloor(
   // Subtle base tint in the material colour, cooled toward the plan paper
   // so the blueprint keeps its technical, premium-dark read.
   const planColor = coolHex(material.color, 0.58)
-  ctx.fillStyle = hexA(planColor, 0.12)
+  if(planZoom){
+    ctx.fillStyle='#fffcf6'
+    ctx.fill()
+  }
+  ctx.fillStyle = planZoom ? hexA(material.color,.45) : hexA(planColor, 0.12)
   ctx.fill()
 
   ctx.save()
@@ -424,20 +429,21 @@ export function drawRoomFloor(
   ctx.strokeStyle = hexA(shadeHex(planColor, 0.35), 0.22)
 
   if (material.pattern === 'planks') {
-    const plank = 24
+    const plank = planZoom ? Math.max(7,22*planZoom) : 24
     for (let y = minY; y <= maxY; y += plank) {
       ctx.beginPath(); ctx.moveTo(minX, y); ctx.lineTo(maxX, y); ctx.stroke()
     }
     let row = 0
     for (let y = minY; y < maxY; y += plank) {
-      const off = (row % 2) * 80
-      for (let x = minX + off; x <= maxX; x += 160) {
+      const length=planZoom ? plank*6 : 160
+      const off = (row % 2) * length/2
+      for (let x = minX + off; x <= maxX; x += length) {
         ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + plank); ctx.stroke()
       }
       row++
     }
   } else if (material.pattern === 'tiles') {
-    const tile = 30
+    const tile = planZoom ? Math.max(10,55*planZoom) : 30
     for (let x = minX; x <= maxX; x += tile) { ctx.beginPath(); ctx.moveTo(x, minY); ctx.lineTo(x, maxY); ctx.stroke() }
     for (let y = minY; y <= maxY; y += tile) { ctx.beginPath(); ctx.moveTo(minX, y); ctx.lineTo(maxX, y); ctx.stroke() }
   } else if (material.pattern === 'weave') {

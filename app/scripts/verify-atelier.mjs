@@ -5,6 +5,9 @@ const server=await createServer({server:{middlewareMode:true},appType:'custom'})
 try{
   const {openPlan,roomTypes,shapes,makeRoom}=await server.ssrLoadModule('/src/data/roomTypes.ts')
   const {coercePlan}=await server.ssrLoadModule('/src/lib/planSchema.ts')
+  const {createBlankPlan}=await server.ssrLoadModule('/src/data/templates.ts')
+  assert.equal(createBlankPlan().floors[0].walls.length,0)
+  assert.equal(makeRoom(openPlan).floors[0].walls.length,0)
   const presets=[openPlan,...roomTypes]
   for(const type of presets)for(const shape of shapes){
     const doc=makeRoom(type,shape.vertices),f=doc.floors[0]

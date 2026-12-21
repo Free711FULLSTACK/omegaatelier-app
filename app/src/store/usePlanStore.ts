@@ -29,7 +29,7 @@ import type {
   Point,
 } from '@/types'
 import { supabase, supabaseReady } from '@/lib/supabase'
-import { uuid, debounce } from '@/lib/utils'
+import { uuid, debounce, pointInPolygon } from '@/lib/utils'
 import { createBlankPlan } from '@/data/templates'
 import { DEVICES } from '@/data/devices'
 import { DEFAULT_FLOOR_MATERIAL_ID, DEFAULT_WALL_MATERIAL_ID } from '@/data/materials'
@@ -317,7 +317,7 @@ export const usePlanStore = create<PlanState>()(
       get().updateDoc((d) => {
         const f = activeFloor(d)
         if (!f) return
-        const placed: PlacedDevice = { id, deviceId: catalogId, position, rotation: 0 }
+        const placed: PlacedDevice = { id, deviceId: catalogId, position, roomId: f.rooms.find(r=>pointInPolygon(position,r.polygon))?.id, rotation: 0 }
         f.devices.push(placed)
       })
       return id
@@ -328,7 +328,7 @@ export const usePlanStore = create<PlanState>()(
       get().updateDoc((d) => {
         const f = activeFloor(d)
         if (!f) return
-        const placed: PlacedFurniture = { id, furnitureId: catalogId, position, rotation: 0, size }
+        const placed: PlacedFurniture = { id, furnitureId: catalogId, position, roomId: f.rooms.find(r=>pointInPolygon(position,r.polygon))?.id, rotation: 0, size }
         f.furniture.push(placed)
       })
       return id
@@ -422,8 +422,9 @@ export const usePlanStore = create<PlanState>()(
           : null
         if (!bucket) return
         for (const item of bucket) {
-          if (selection.ids.includes(item.id)) {
+          if (selection.ids.includes(item.id) && !('locked' in item && item.locked)) {
             item.position = { x: item.position.x + dx, y: item.position.y + dy }
+            if ('furnitureId' in item || 'deviceId' in item) item.roomId=f.rooms.find(r=>pointInPolygon(item.position,r.polygon))?.id
           }
         }
       })
@@ -456,8 +457,8 @@ export const usePlanStore = create<PlanState>()(
           : null
         if (!bucket) return
         for (const item of bucket) {
-          if (selection.ids.includes(item.id)) {
-            item.rotation = ((item.rotation ?? 0) + deg) % 360
+          if (selection.ids.includes(item.id) && !('locked' in item && item.locked)) {
+            item.rotation = ((item.rotation ?? 0) + deg + 360) % 360
           }
         }
       })
@@ -468,7 +469,7 @@ export const usePlanStore = create<PlanState>()(
         const f = activeFloor(d)
         if (!f) return
         const item = f.furniture.find((x) => x.id === id)
-        if (!item) return
+        if (!item || item.locked) return
         // Clamp to a sane min size (10 cm) and max (1000 cm)
         const cw = Math.max(10, Math.min(1000, w))
         const ch = Math.max(10, Math.min(1000, h))
