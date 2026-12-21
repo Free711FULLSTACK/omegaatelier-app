@@ -1,3 +1,5 @@
+import { ProjectEntry } from '@/atelier/ProjectEntry'
+import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Box, Clock3, Play, Plus, ScanLine, X } from 'lucide-react'
@@ -41,6 +43,8 @@ export function StartScreen() {
   const go = useNavigate()
   const saved = useMemo(() => loadLocalPlan(), [])
   const demo = useMemo(createDemoPlan, [])
+  const [study,setStudy]=useState('Abend')
+  const modes=useSelectionMotion<HTMLDivElement>(study)
   const [error, setError] = useState('')
   function start(plan: PlanDocument, view?: '2d' | '3d') {
     try {
@@ -62,18 +66,26 @@ export function StartScreen() {
     </header>
     <main>
       <div className="start-intro">
-        <h1>Was möchtest du planen?</h1>
+        <h1>Was planst du?</h1>
         {saved && <button className="start-resume" onClick={() => start(saved)}>
           <Clock3 size={19} aria-hidden/><span>Fortsetzen<strong>{saved.title}</strong></span><ArrowUpRight size={18} aria-hidden/>
         </button>}
       </div>
+      <ProjectEntry/>
       {error && <p role="alert">{error}</p>}
       <section className="start-demo" aria-labelledby="start-example">
-        <div className="start-print"><PlanStudy floor={floor}/></div>
+        <div className="start-print" data-mode={study}>
+          <img alt="" src="/atelier/demo-day.webp" className="print-day"/>
+          <img alt="" src="/atelier/demo-evening.webp" className="print-evening"/>
+          <PlanStudy floor={floor}/>
+          <div className="study-modes ui-selection" role="group" ref={modes} aria-label="Vorschau der Demo-Wohnung">
+            {['Plan','Tag','Abend'].map(label=><button key={label} aria-pressed={study===label} onClick={()=>setStudy(label)}>{label}</button>)}
+          </div>
+        </div>
         <div className="start-copy">
           <p>{floor.rooms.length} Bereiche · {floor.furniture.length} Möbel · {floor.devices.length} Geräte</p>
           <h2 id="start-example">Demo-Wohnung</h2>
-          <p>Verschiebe Möbel, probiere Lichtstimmungen aus und sieh dir die Wohnung in 3D an.</p>
+          <p>Richte die Wohnung ein und spaziere vom Wohnzimmer auf die Terrasse.</p>
           <div className="start-actions">
             <button onClick={() => start(demo,'2d')}>Grundriss öffnen<ArrowRight size={17} aria-hidden/></button>
             <button onClick={() => start(demo,'3d')}><Box size={17} aria-hidden/>Sofort in 3D</button>

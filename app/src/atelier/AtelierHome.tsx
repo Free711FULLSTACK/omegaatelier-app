@@ -24,7 +24,7 @@ export function AtelierHome({latest,open,owner,create,billing,credits}: Props) {
   const toggle = useUIStore(s=>s.toggleTheme)
   const floor = latest?.floors.find(f=>f.id===latest.activeFloorId) ?? latest?.floors[0]
   const hasPlan = !!floor && (floor.walls.length>0 || floor.rooms.length>0)
-  const study=useMemo(()=>hasPlan?floor:createDemoPlan().floors[0],[floor,hasPlan])
+  const study=useMemo(()=>floor??createDemoPlan().floors[0],[floor])
   const [flat,flatten]=useState(false)
   const themeLabel = dark ? 'Helle Darstellung' : 'Dunkle Darstellung'
   return <>
@@ -36,22 +36,25 @@ export function AtelierHome({latest,open,owner,create,billing,credits}: Props) {
       </button>
       <button className="at-credit" onClick={billing}><Sparkles size={16} aria-hidden/>{credits===null?'Pro & Credits':credits+' Credits'}</button>
     </div>
-    <section className="at-home" data-plan={hasPlan} aria-labelledby="at-home-title">
+    <section className="at-home" data-plan={hasPlan} data-demo={!latest} aria-labelledby="at-home-title">
       <button className="at-proof" aria-pressed={flat} aria-label="Draufsicht" onClick={()=>flatten(!flat)}>
+        {!latest&&<img className="home-model" src="/atelier/demo-day.webp" alt=""/>}
+        {latest&&!hasPlan&&<span className="home-blank">Noch keine Wände</span>}
         <PlanStudy floor={study}/>
         <span><Box size={14} aria-hidden/>{flat?'Schrägansicht':'Draufsicht'}</span>
       </button>
       <div>
         <p>{latest ? <><Clock3 size={15} aria-hidden/>Zuletzt bearbeitet · {relative(latest.updatedAt)}</> : <><Box size={16} aria-hidden/>Raumplanung</>}</p>
-        <h2 id="at-home-title">{latest ? latest.title || 'Ohne Titel' : 'Dein erster Raum'}</h2>
+        <h2 id="at-home-title">{latest ? latest.title || 'Ohne Titel' : <>Dein erster <em>Entwurf</em></>}</h2>
         <p>{latest && floor ? [floor.name, floor.rooms.length===1?'1 Raum':floor.rooms.length+' Räume',floor.furniture.length+' Möbel'].join(' · ')
-          : 'Wähle die Form, gib deine Maße ein und richte den Raum in 3D ein.'}</p>
+          : 'Zeichne nach Maß oder beginne mit einer eingerichteten Vorlage.'}</p>
         <nav aria-label="Plan starten">
           {latest ? <>
             <button onClick={()=>open(latest)}>Entwurf fortsetzen <ArrowRight size={16} aria-hidden/></button>
             <button onClick={create}><Plus size={16} aria-hidden/>Neuer Entwurf</button>
           </> : <>
-            <Link to="/app/erstellen/raum">Raum planen <ArrowRight size={16} aria-hidden/></Link>
+            <Link to="/app/erstellen/raum">Zimmer <ArrowRight size={16} aria-hidden/></Link>
+            <Link to="/app/erstellen/etage">Etage <ArrowRight size={16} aria-hidden/></Link>
             <Link to="/start"><Play size={14} aria-hidden/>Demo ansehen</Link>
           </>}
         </nav>

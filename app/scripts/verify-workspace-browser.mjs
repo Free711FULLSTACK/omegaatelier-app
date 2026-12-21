@@ -183,6 +183,22 @@ async function run(browser, width, height, reducedMotion) {
     await page.locator('.start-print svg').waitFor()
     await checkWidth('.omega-start,.start-actions,.start-choices')
     await shot('start')
+    for (const mode of ['Plan','Tag','Abend']) {
+      const choice=role('group','Vorschau der Demo-Wohnung').getByRole('button',{name:mode,exact:true})
+      await choice.press('Enter')
+      assert.equal(await choice.getAttribute('aria-pressed'),'true')
+      assert.equal(await page.locator('.start-print').getAttribute('data-mode'),mode)
+    }
+    await page.getByRole('link',{name:/Ganze Etage/}).click()
+    await role('heading','Ganze Etage').waitFor()
+    await checkWidth('.at-main,.floor-options,.at-templates')
+    await shot('floor')
+    await role('link','Maße eingeben').click()
+    await page.getByLabel('Breite in Metern').waitFor()
+    await page.goto(origin.origin + '/start')
+    await page.getByRole('link',{name:/Ein Zimmer/}).press('Enter')
+    await page.getByLabel('Raum suchen').waitFor()
+    await page.goto(origin.origin + '/start')
     const watch = page.getByRole('button',{name:/Demo-Video/})
     if (await watch.count()) {
       await watch.click()

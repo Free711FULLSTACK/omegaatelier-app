@@ -1,3 +1,4 @@
+import { createBlankPlan } from '@/data/templates'
 import { ChoiceGroup } from '@/ui/ChoiceGroup'
 import { PrivateSwitchBot } from '@/components/twin/PrivateSwitchBot'
 import { AtelierHome } from './AtelierHome'
@@ -102,6 +103,16 @@ export default function AtelierShell(){
   if(!page)body=<AtelierHome latest={latest} open={open} owner={owner} create={create}
     credits={account.credits} billing={()=>setDialog('billing')}/>
   else if(page==='entwuerfe'||page==='entwuerfe/alle')body=<Designs drafts={drafts} open={open} create={create} all={page.endsWith('/alle')}/>
+  else if(page==='erstellen/etage')body=<section className="floor-entry">
+    <Link className="at-back" to="/app">← Mein Atelier</Link>
+    <h1>Ganze Etage</h1>
+    <div className="floor-options">
+      <Link to="/app/erstellen/grundriss?raum=offen">Maße eingeben <ArrowUpRight size={18}/></Link>
+      <Link to="/app/erstellen/grundriss?import=1">Plan hochladen <ArrowUpRight size={18}/></Link>
+      <button onClick={()=>open(createBlankPlan(),'2d')}>Leer beginnen <PlusCircle size={18}/></button>
+    </div>
+    <Examples open={open} home/>
+  </section>
   else if(page==='erstellen/raum')body=<RoomChoice drafts={drafts}/>
   else if(page==='erstellen/grundriss')body=<FloorStart key={loc.search} open={open}/>
   else if(page==='galerie')body=<Gallery/>
