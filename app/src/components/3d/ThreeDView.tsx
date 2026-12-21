@@ -763,12 +763,14 @@ function roomFloorMaterial(m: Material): THREE.Material {
   }
   return r
 }
-function roomFloorGeometry(shape: THREE.Shape, materialId: string): THREE.ShapeGeometry {
-  const g = new THREE.ShapeGeometry(shape)
+function roomFloorGeometry(shape: THREE.Shape, materialId: string, deck=false) {
+  const g = deck ? new THREE.ExtrudeGeometry(shape, {depth:M(6),bevelEnabled:false}) : new THREE.ShapeGeometry(shape)
   const k = ROOM_FLOOR_UV[materialId] ?? 1
   if (k !== 1) {
     const uv = g.attributes.uv as THREE.BufferAttribute
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k)
+    // ExtrudeGeometry's first group holds the caps. Keep the rim's own scale.
+    const count = deck ? g.groups[0].count : uv.count
+    for (let i = 0; i < count; i++) uv.setXY(i, uv.getX(i) * k, uv.getY(i) * k)
     uv.needsUpdate = true
   }
   return g
@@ -7314,30 +7316,12 @@ function FloorScene({ doc, floor, draftPiece, tabletop=false, env, floorVariant,
         shape.closePath()
 
         if (isOutdoor) {
-          // Raised deck: extrude the shape a few cm to give it physical presence
-          return (
-            <group key={`room-${r.id}`}>
-              {/* Deck slab — extruded wood */}
-              <mesh
-                position={[0, 0.0, 0]}
-                rotation={[-Math.PI / 2, 0, 0]}
-                receiveShadow
-                castShadow
-                material={MAT.woodWalnut() as THREE.Material}
-              >
-                <extrudeGeometry args={[shape, { depth: M(6), bevelEnabled: false }]} />
-              </mesh>
-              {/* Top surface board (oak) sitting flush on the deck for plank detail */}
-              <mesh
-                position={[0, M(6) + 0.001, 0]}
-                rotation={[-Math.PI / 2, 0, 0]}
-                receiveShadow
-                material={MAT.woodOak() as THREE.Material}
-              >
-                <shapeGeometry args={[shape]} />
-              </mesh>
-            </group>
-          )
+          // One cap instead of two surfaces 1 mm apart. The old pair flickered
+          // when zoomed out. Keep the oak default and allow a room finish here too.
+          const top = r.floorMaterialId || r.floorVariant ? resolveFloorMaterial(r) : null
+          return <mesh key={`room-${r.id}`} rotation={[-Math.PI / 2, 0, 0]} receiveShadow castShadow
+            material={[top ? matFromCatalog(top) : MAT.woodOak(), MAT.woodWalnut()]}
+            geometry={roomFloorGeometry(shape,top?.id ?? '',true)} />
         }
 
         const fm = resolveFloorMaterial(r)
