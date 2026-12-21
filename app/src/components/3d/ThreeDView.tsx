@@ -5119,26 +5119,15 @@ function FloorPlane({ width, height, variant }: {
   width: number; height: number; variant: FloorVariant;
 }) {
   const wM = M(width), hM = M(height)
-  // Eigene Kopie mit kräftigem polygonOffset (Claude, Runde 7): Die Raum-Böden
-  // liegen nur 4 mm darüber. Bei near = 0,1 reicht die Tiefenauflösung dafür
-  // nicht; die Gesamtfläche gewann den Tiefentest und Raum-Materialien
-  // (Fliesen, Fischgrät …) blieben in Schrägansichten unsichtbar.
+  // The room floors sit 4 mm above the base. Use depth units only.
+  // A slope factor depends on pixel size and pushed the uncovered floor
+  // through the studio plinth on phones and at reduced render resolution.
   const mat = useMemo(() => {
     const m = MAT.floorByType(variant).clone()
-    m.polygonOffset = true; m.polygonOffsetFactor = 6; m.polygonOffsetUnits = 24
+    m.polygonOffset = true; m.polygonOffsetFactor = 0; m.polygonOffsetUnits = 2
     return m
   }, [variant])
   useEffect(() => () => mat.dispose(), [mat])
-  // Die Sockel-Oberseite liegt bündig unter dem Boden. Böden schieben sich per
-  // polygonOffset nach hinten — schräg betrachtet um bis zu ~30 cm Tiefe —, so
-  // gewann die dunkle Sockelplatte gegen jeden Boden (Schrägansichten wirkten
-  // deshalb anthrazit). Mit stärkerem Offset liegt der Sockel sicher dahinter.
-  const plinthMat = useMemo(() => {
-    const m = MAT.shellDark().clone()
-    m.polygonOffset = true; m.polygonOffsetFactor = 10; m.polygonOffsetUnits = 40
-    return m
-  }, [])
-  useEffect(() => () => plinthMat.dispose(), [plinthMat])
   // The plank/tile seams now come from the material's own colour + normal map
   // (real grain, not a faked light-grey grid overlay), so the floor reads as a
   // continuous archviz surface instead of a tiled checkerboard.
@@ -5150,8 +5139,8 @@ function FloorPlane({ width, height, variant }: {
       </mesh>
       {/* Dark base plinth — the dollhouse sits on an anthracite slab, matching
           the shell caps/cladding (reference display-case look). */}
-      <mesh position={[0, -0.065, 0]} material={plinthMat}>
-        <boxGeometry args={[wM + 0.24, 0.13, hM + 0.24]} />
+      <mesh position={[0, -0.072, 0]} material={MAT.shellDark()}>
+        <boxGeometry args={[wM + 0.24, 0.116, hM + 0.24]} />
       </mesh>
     </group>
   )
