@@ -1,3 +1,4 @@
+import { SectionModel } from './SectionModel'
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, ArrowUpRight, Pencil, Upload, Check, ArrowRight, Search, X, RotateCcw } from 'lucide-react'
@@ -21,7 +22,7 @@ export function RoomChoice({drafts}:{drafts:PlanDocument[]}) {
     <div className="at-rooms">{results.map(r=>{
       const count=drafts.filter(d=>d.roomType===r.id).length
       return <Link key={r.id} className={'at-room '+(r===openPlan?'hero':'')} to={'/app/erstellen/grundriss?raum='+r.id}>
-        {r===openPlan ? <img src="/atelier/floor-plan.webp" alt=""/> : <img src={'/atelier/rooms/'+r.id+'.webp'} alt="" loading="lazy"/>}
+        <div className="room-sample"><SectionModel kind={r===openPlan?'floor':r.id}/></div>
         <span><strong>{r.label}</strong><small>{count ? count+' '+(count===1?'Entwurf':'Entwürfe') : (r.width/100).toLocaleString('de')+' × '+(r.depth/100).toLocaleString('de')+' m'}</small></span><ArrowUpRight size={20}/>
       </Link>
     })}</div></>

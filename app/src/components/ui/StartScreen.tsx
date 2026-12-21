@@ -67,7 +67,7 @@ export function StartScreen() {
     </header>
     <main>
       <div className="start-intro">
-        <h1>Was planst du?</h1>
+        <h1>Was planst <em>du?</em></h1>
         {saved && <button className="start-resume" onClick={() => start(saved)}>
           <Clock3 size={19} aria-hidden/><span>Fortsetzen<strong>{saved.title}</strong></span><ArrowUpRight size={18} aria-hidden/>
         </button>}

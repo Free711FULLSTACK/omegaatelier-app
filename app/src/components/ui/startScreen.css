@@ -174,3 +174,40 @@
   .omega-start .start-print { min-height:175px }
   .omega-start .start-actions { margin-top:11px }
 }
+
+.omega-start {--ink:var(--carbon);--paper:var(--stock);--oa-verdigris:var(--apricot)}
+.dark .omega-start {--paper:var(--carbon);--ink:var(--chalk);--tile:var(--slate)}
+.omega-start h1 em {font:italic 510 1em var(--oa-display);letter-spacing:-.05em;color:var(--rust)}
+.dark .omega-start h1 em {color:var(--apricot)}
+.omega-start .start-demo {border-radius:16px;background:#282524;box-shadow:none}
+.omega-start .start-actions button {border-radius:var(--instrument)}
+.omega-start .study-modes {background:#19191be8;--selection-color:#49423e;border-radius:12px}
+.omega-start .study-modes button {border-radius:8px}
+.omega-start .start-copy p:first-child {color:var(--apricot);letter-spacing:0}
+.omega-start .start-choices svg:first-child {background:none;color:var(--ink);border:1px solid var(--edge)}
+.omega-start .start-choices a svg:first-child {background:none;color:var(--ink)}
+.omega-start .start-choices>* {border-radius:var(--instrument)}
+@media(min-width:950px){
+  .omega-start>:is(main,header,footer) {width:min(1280px,91%)}
+  .omega-start main {display:grid;grid-template-columns:1fr .95fr;gap:0 6%;align-items:center;padding-top:clamp(38px,7vh,88px)}
+  .omega-start .start-intro {margin:0 0 30px;flex-wrap:wrap}
+  .omega-start h1 {font-size:clamp(50px,5.6vw,89px);line-height:1.02;max-width:9ch}
+  .omega-start .start-resume {flex:1}
+  .omega-start .start-demo {grid-area:1/2/5/3;align-self:stretch;display:flex;flex-direction:column;align-items:stretch}
+  .omega-start .start-print {flex:1;min-height:clamp(295px,28vw,432px);background:#282524}
+  .omega-start .start-print>img {mask-image:linear-gradient(0deg,transparent,#000 14%);object-position:center}
+  .omega-start .start-copy {padding:8px 7% 7%}
+  .omega-start .start-copy h2 {margin:12px 0;font-size:clamp(32px,3.8vw,60px)}
+  .omega-start .start-copy h2+p {max-width:48ch}
+  .omega-start .start-choices {grid-template-columns:1fr;margin:0}
+  .omega-start .start-choices>* {padding:12px}
+  .omega-start main>:not(.start-demo) {grid-column:1}
+}
+@media(max-width:710px) {
+  .omega-start .start-intro {margin-block:18px}
+  .omega-start .start-demo {margin-top:14px}
+  .omega-start .start-print {background:#282524}
+  .omega-start .start-copy h2 {font-size:clamp(26px,7.8vw,34px)}
+  .omega-start .start-copy p:first-child {font-size:10px}
+  .omega-start .start-actions {margin-top:14px}
+}
