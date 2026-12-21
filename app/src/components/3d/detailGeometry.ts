@@ -1,4 +1,4 @@
-import { BoxGeometry, Vector3 } from 'three'
+import { BoxGeometry, Vector3, TubeGeometry, CatmullRomCurve3 } from 'three'
 
 export type Textile = 'seat' | 'pillow' | 'duvet' | 'throw'
 const bell = (x:number) => Math.exp(-x*x)
@@ -56,4 +56,29 @@ export function sculptTextile(kind:Textile, resolution:number) {
     for(const i of seam)normal.setXYZ(i,sum.x,sum.y,sum.z)
   }
   return geometry
+}
+
+// At most four textiles per quality tier. The geometry is immutable after
+// construction. Instances and the static batcher both read the same source.
+const collection=new Map<string,BoxGeometry>()
+export function textileGeometry(kind:Textile, level:12|32|48){
+  const key=kind+level
+  let geometry=collection.get(key)
+  if(!geometry){
+    geometry=sculptTextile(kind,level)
+    collection.set(key,geometry)
+  }
+  return geometry
+}
+
+/** Raised cord stitched into the seat gusset, on the same superellipse as the pad. */
+export function seatCord(width:number,depth:number,thickness:number){
+  const path:Vector3[]=[]
+  for(let i=0;i<80;i++){
+    const a=2*Math.PI*i/80
+    const x=Math.cos(a),z=Math.sin(a)
+    const r=(Math.abs(x)**7+Math.abs(z)**7)**(-1/7)
+    path.push(new Vector3(x*r*width*.504,thickness*.132,z*r*depth*.504))
+  }
+  return new TubeGeometry(new CatmullRomCurve3(path,true),144,.0037,7,true)
 }

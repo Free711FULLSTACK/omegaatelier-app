@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { RoundedBox } from '@react-three/drei'
 import { Vector2, type Material } from 'three'
 import { getTier } from '@/lib/quality'
-import { sculptTextile, type Textile } from './detailGeometry'
+import { textileGeometry, seatCord, type Textile } from './detailGeometry'
 
 type Vec=[number,number,number]
 type Piece={width:number; depth:number; fabric:Material; frame:Material; linen:Material}
@@ -10,10 +10,15 @@ function Pad({position,size,rotation,material,kind='seat',color}:{
   position:Vec;size:Vec;rotation?:Vec;material?:Material;kind?:Textile;color?:string
 }){
   const level=getTier()
-  const geometry=useMemo(()=>sculptTextile(kind,level==='ultra'?48:level==='high'?32:12),[kind,level])
-  return <mesh position={position} rotation={rotation} scale={size} geometry={geometry} material={material} castShadow receiveShadow>
+  const geometry=textileGeometry(kind,level==='ultra'?48:level==='high'?32:12)
+  const [w,h,d]=size
+  const cord=useMemo(()=>kind==='seat'&&(level==='high'||level==='ultra')?seatCord(w,d,h):null,[kind,level,w,h,d])
+  return <group position={position} rotation={rotation}>
+    <mesh scale={size} geometry={geometry} material={material} castShadow receiveShadow>
     {!material&&<meshStandardMaterial color={color} roughness={.95}/>}
-  </mesh>
+    </mesh>
+    {cord&&<mesh geometry={cord} material={material} receiveShadow/>}
+  </group>
 }
 
 const sides=[-1,1]
@@ -45,7 +50,7 @@ export function TailoredSofa({width,depth,corner,fabric,frame,linen}:Piece & {co
     </group>}
     {sides.map(side=><RoundedBox key={side} position={[side*(w-arm)/2,.393,back+seat*.51]} args={[arm,.424,seat*.97]} radius={arm*.41} smoothness={5} material={fabric} castShadow receiveShadow/>)}
     {Array.from({length:count},(_,i)=>{
-      const length=(i===0&&corner?d:seat)-.135
+      const length=Math.max(.04,(i===0&&corner?d:seat)-.135)
       return <group key={i} position-x={(i-(count-1)/2)*span}>
         <Pad size={[span-.008,.193,length]} position={[0,.371,back+.149+length/2]} material={fabric}/>
         <Pad size={[span+.018,.25,.535]} position={[0,.63,back+.24]} rotation={[1.39,0,0]} material={fabric}/>
@@ -63,7 +68,7 @@ export function TailoredBed({width:w,depth:d,fabric,frame,linen,bedding}:Piece&{
   return <group>
     <Feet width={w} depth={d} material={frame}/>
     <RoundedBox args={[w,.174,d]} radius={.042} position-y={.183} material={frame} castShadow receiveShadow/>
-    <RoundedBox args={[w-.036,.175,d-.12]} position={[0,.329,.055]} radius={.052} material={bedding} castShadow/>
+    <RoundedBox args={[w-.036,.175,Math.max(.05,d-.12)]} position={[0,.329,.055]} radius={.052} material={bedding} castShadow/>
     {Array.from({length:channels},(_,i)=><RoundedBox key={i} args={[w/channels-.002,.853,.123]} radius={.051}
       material={fabric} position={[(i+.5)*w/channels-w/2,.55,-d/2+.037]} castShadow receiveShadow/>)}
     {Array.from({length:count},(_,i)=><group key={i} position-x={((i+.5)/count-.5)*w}>

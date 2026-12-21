@@ -24,7 +24,7 @@ try{
   assert.ok(Math.abs(rotated.x-40)<.001 && rotated.y===200)
   assert.deepEqual(placeInPlan(piece,{x:239,y:133},bounds,25).position,{x:250,y:125})
   assert.deepEqual(piece.position,{x:10,y:15})
-  const {sculptTextile}=await server.ssrLoadModule('/src/components/3d/detailGeometry.ts')
+  const {sculptTextile,textileGeometry,seatCord}=await server.ssrLoadModule('/src/components/3d/detailGeometry.ts')
   const {studioPose,studioFill}=await server.ssrLoadModule('/src/components/3d/studioPose.ts')
   const {PerspectiveCamera,Vector3}=await import('three')
   for(const kind of ['seat','pillow','duvet','throw']){
@@ -42,6 +42,10 @@ try{
     }
     assert.ok(faces>10000)
   }
+  assert.equal(textileGeometry('seat',32),textileGeometry('seat',32))
+  const cord=seatCord(.88,.9,.195)
+  assert.ok(cord.getAttribute('normal').array.every(Number.isFinite))
+  cord.dispose()
   let shots=0
   for(const [w,h] of [[320,540],[390,740],[844,314],[688,1222],[1024,710],[1440,840]]){
     const fill=studioFill(h,w)
