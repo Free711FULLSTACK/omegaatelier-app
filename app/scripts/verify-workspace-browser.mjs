@@ -48,7 +48,7 @@ async function run(browser, width, height, reducedMotion) {
   }
   try {
     await page.goto(origin.origin)
-    await page.locator('.rh h1').waitFor()
+    await page.locator('.oa-cover h1').waitFor()
     await page.locator('.villa canvas, .villa-fallback').waitFor()
     await page.evaluate(async () => { await document.fonts.ready; await document.querySelector('.oa-cover-art img').decode() })
     await checkWidth('body,.rh,.villa,.oa-cover-copy,.oa-header-inner,.oa-entry,.lp-plans')

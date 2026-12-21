@@ -57,7 +57,7 @@ async function run(browser, width, height, reduced = false, blocked = false) {
       for (const w of [721,768,981,1024,1100]) {
         await page.setViewportSize({width:w,height:1366})
         const lamp = await page.locator('.oa-study-light').boundingBox()
-        const title = await page.locator('.oa-cover h2').boundingBox()
+        const title = await page.locator('.oa-cover h1').boundingBox()
         assert.ok(lamp.x > title.x+title.width, 'lamp clear of title on tall screens at '+w)
       }
       assert.deepEqual(errors,[])
@@ -139,6 +139,12 @@ async function run(browser, width, height, reduced = false, blocked = false) {
     await page.waitForTimeout(750)
     await button('Rundgang anhalten').click()
     await button('Abendlicht abspielen').waitFor({state:'attached'})
+    const scrub=page.getByRole('slider',{name:'Position im Rundgang'})
+    await scrub.press('Home')
+    await page.waitForFunction(()=>document.querySelector('.ps-film video').currentTime<.1)
+    await scrub.press('ArrowRight')
+    await page.waitForFunction(()=>document.querySelector('.walk-track input').value==='1')
+    assert.equal(await film.evaluate(v=>v.paused),true)
     const marker = await page.locator('.ps-me').getAttribute('transform')
     await button('Küche').click()
     await page.waitForFunction(()=>{const v=document.querySelector('.ps-film video'); return !v.seeking && v.currentTime>9})

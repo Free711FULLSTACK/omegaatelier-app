@@ -395,7 +395,8 @@ function Rundgang({ reduced, narrow, departure, floor }: {
   const mini = useRef<SVGSVGElement>(null)
   const dot = useRef<SVGGElement>(null)
   const done = useRef<SVGPolylineElement>(null)
-  const progress = useRef<HTMLSpanElement>(null)
+  const progress = useRef<HTMLInputElement>(null)
+  const elapsed = useRef<HTMLSpanElement>(null)
   const [playing, setPlaying] = useState(false)
   const [painted, setPainted] = useState(false)
   const {events,failed,retry}=useFilmRecovery()
@@ -453,7 +454,13 @@ function Rundgang({ reduced, narrow, departure, floor }: {
     const sync = (time: number) => {
       const frame = Math.min(WALK.n - 1, Math.max(0, Math.floor(time * WALK.fps + .001)))
       const k = Math.min(WALK.pts.length - 1, Math.floor(frame / WALK.step))
-      if (progress.current) progress.current.style.transform = `scaleX(${frame / (WALK.n - 1)})`
+      if (progress.current) {
+        const input=progress.current
+        input.value=String(frame)
+        const stamp=clock(frame)
+        if(elapsed.current&&elapsed.current.textContent!==stamp)elapsed.current.textContent=stamp
+        input.setAttribute('aria-valuetext',stamp+' von '+clock(WALK.n))
+      }
       const next = WALK.chapters.reduce((c, item, i) => frame >= item.frame ? i : c, 0)
       if (next !== active) { active = next; setChapter(next) }
       if (last === k) return
@@ -519,7 +526,12 @@ function Rundgang({ reduced, narrow, departure, floor }: {
             {playing ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
           </button>
           <p className="ps-film-cap" key={chapter}>{WALK.chapters[chapter].label}</p>
-          <div className="ps-timeline" aria-hidden="true"><span ref={progress} /></div>
+          <div className="walk-track">
+            <span ref={elapsed} aria-hidden>{clock(0)}</span>
+            <input ref={progress} type="range" min={0} max={WALK.n-1} defaultValue={0} aria-label="Position im Rundgang"
+              onInput={e=>{video.current?.pause();seek(e.currentTarget.valueAsNumber)}}/>
+            <span aria-hidden>{clock(WALK.n)}</span>
+          </div>
         </>}
         <svg ref={mini} className="ps-mini" viewBox={`${PAD} ${PAD} ${MAP.w} ${MAP.h}`} role="img" aria-label="Standpunkt im Grundriss">
           <image href={floor} x={PAD} y={PAD} width={MAP.w} height={MAP.h} preserveAspectRatio="none" />

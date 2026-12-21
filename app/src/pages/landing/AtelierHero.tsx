@@ -1,3 +1,4 @@
+import { Elevation } from './Elevation'
 import { useFilmRecovery } from './useFilmRecovery'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -55,6 +56,7 @@ function HouseStudy({ poster, screen, active }: Pick<ReturnType<typeof useHouseS
   return <div className="oa-study" aria-hidden={!active}>
     <img ref={poster} src={views[0].image} width="1500" height="844" alt={views[0].alt} {...{fetchpriority: 'high'}} />
     <canvas className="oa-projection" ref={screen} width="1500" height="844" aria-hidden="true"/>
+    <Elevation/>
     <a tabIndex={active ? undefined : -1} className="oa-study-link oa-study-material" href="#fassade" aria-label="Fassaden vergleichen">
       <Plus size={16}/><span>Fassade</span>
     </a>
@@ -90,17 +92,20 @@ export function AtelierHero() {
         {index === 2 && <Tour />}
       </div>
       <div className="oa-cover-copy oa-wrap">
-        <p className="oa-cover-kicker">Architekturstudie</p>
-        <h2 id="house-title">
-          <span><span>Vom Entwurf</span></span>{' '}
-          <span><em>zum Haus.</em></span>
-        </h2>
-        <p className="oa-cover-lead">{index===0&&house.transport?'Zieh den Zeitregler von 18 bis 21 Uhr und sieh zu, wie im Haus die Lichter angehen.':index===2?'Erkunde den eingerichteten Bungalow aus der Vogelperspektive.':'Vom ersten Strich bis zur fertigen Fassade. Wechsle zwischen Skizze, Haus und Film.'}</p>
+        <p className="oa-cover-kicker">Raumplanung in 3D</p>
+        <h1 id="house-title">
+          <span><span>Dein Raum.</span></span>{' '}
+          <span><em>Dein Licht.</em></span>
+        </h1>
+        <p key={index} className="oa-cover-lead">{index===0?'Zeichne deinen Grundriss, richte ihn ein und erlebe, wie sich das Licht im Raum verändert.':index===2?'Fliege über den Bungalow und gehe danach auf Augenhöhe durch die Zimmer.':'Vom ersten Strich bis zur Fassade. Erkunde das Haus am Feld aus drei Perspektiven.'}</p>
         <div className="oa-cover-actions">
-          <Link to="/app">Atelier öffnen <ArrowRight size={17} /></Link>
-          <a href="#unternehmen">Für Unternehmen <ArrowDownRight size={16} /></a>
+          <Link to="/start">Kostenlos planen <ArrowRight size={18}/></Link>
+          <a href={index===2?'#vorfuehrung':'#modell'}>{index===2?'Zum Bungalow':'Modell erkunden'} <ArrowDownRight size={17}/></a>
+          <div className="cover-links">
+            <Link to="/app">Mein Atelier</Link>
+            <a href="#unternehmen">Für Unternehmen</a>
+          </div>
         </div>
-        <p className="oa-cover-access">Direkt im Browser · Ohne Anmeldung starten</p>
       </div>
       <div className="oa-cover-controls oa-wrap" role="group" aria-label="Projektansichten"
         onKeyDown={event => {

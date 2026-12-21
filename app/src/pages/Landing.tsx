@@ -8,6 +8,7 @@ import { RoomHero } from './landing/RoomHero'
 import { AtelierHero } from './landing/AtelierHero'
 import { PlanShowcase } from './landing/PlanShowcase'
 import '@/styles/landing.css'
+import './landing/edition.css'
 import {ShortcutArt} from '@/components/shortcuts/ShortcutArt'
 import '@/components/shortcuts/shortcut-art.css'
 
@@ -187,6 +188,7 @@ export function LandingPage() {
       <div className="lp" ref={root}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
 
+        <AtelierHero />
         <RoomHero />
 
         {/* ── Vorführung: Grundriss im Bild, Tageszeit, Smart Home, Rundgang (Runde 7) ── */}
@@ -208,7 +210,6 @@ export function LandingPage() {
           </div>
         </section>
 
-        <AtelierHero />
 
         <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
           <div className="lp-shortcuts-copy lp-rv"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Dein Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Öffne dein Atelier mit Siri oder lege deine Projekte auf die Aktionstaste deines iPhones.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Mit Anleitung und signierten Kurzbefehlen für dein iPhone.</span></div>

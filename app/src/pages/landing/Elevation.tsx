@@ -1,0 +1,14 @@
+/** Registration lines traced against the first frame of Haus am Feld. */
+export function Elevation(){
+  return <svg className="house-drawing" viewBox="0 0 1000 562.67" fill="none" stroke="currentColor" aria-hidden>
+    <g strokeWidth=".65" opacity=".8">
+      <path d="M37 166L656 146M620 124V306M842 240V489M39 285L868 277M62 145V481M6 459L879 472M475 131V310M690 253V483"/>
+      <path d="M654 165V266M649 165H659M649 266H659M708 311V435M703 311H713M703 435H713" strokeDasharray="3 2"/>
+    </g>
+    <path pathLength="1" strokeWidth="1.5" d="M20 473V459L68 453V292L64 286L842 278L881 322V435L832 485ZM20 459L832 472L881 435M832 472V485M73 286V173L65 166L621 147L681 211L678 215V280M621 147V281M678 215L621 155L73 173M69 292L841 285L881 324M841 285V460L68 453"/>
+    <path pathLength="1" d="M106 284V177L477 161V282ZM190 173V283M300 170V282M421 165V282M180 294V450L690 456V287ZM254 292V449M378 291V453M505 291V454M624 290V454M476 161L621 156M406 439H461L485 324H434Z"/>
+    <g strokeWidth=".7">
+      {Array.from({length:31},(_,i)=><path key={i} d={'M'+(478+i*4.65)+' '+(161-i*.16)+'V281M'+(692+i*4.76)+' 287V'+(456+i*.12)}/>)}
+    </g>
+  </svg>
+}

@@ -1,6 +1,6 @@
 import { StudyMark } from './StudyMark'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Check, CirclePlay } from 'lucide-react'
+import { ArrowRight, ArrowUpRight, CirclePlay } from 'lucide-react'
 import { VillaStudy } from './VillaStudy'
 import './room-hero.css'
 
@@ -13,16 +13,15 @@ const paths = [
 
 export function RoomHero() {
   return <div className="rh">
-    <section className="rh-main oa-wrap" aria-labelledby="lp-title">
+    <section id="modell" className="rh-main oa-wrap" aria-labelledby="lp-title">
       <div className="rh-copy">
-        <p className="rh-kicker"><i aria-hidden/> Raumplanung &amp; Smart Home</p>
-        <h1 id="lp-title"><span>Dein Zuhause.</span> <em>In 3D geplant.</em></h1>
-        <p className="rh-lead">Zeichne deinen Grundriss, richte die Räume ein und gehe schon vor dem Bau durchs Haus.</p>
+        <p className="rh-kicker"><i aria-hidden/> Modellstudie · Villa am Wasser</p>
+        <h2 id="lp-title"><span>Zwei Etagen.</span> <em>Ein Schnitt.</em></h2>
+        <p className="rh-lead">Drehe die Villa und trenne die Geschosse. Sieh ins Wohnzimmer oder prüfe, wie Eiche, Kalkstein und Graphit in der Abendsonne wirken.</p>
         <div className="rh-actions">
-          <Link to="/start">Kostenlos planen <ArrowRight size={18} aria-hidden/></Link>
+          <Link to="/start">Eigenen Plan zeichnen <ArrowRight size={18} aria-hidden/></Link>
           <a href="#architektur"><CirclePlay size={19} aria-hidden/>Haus am Feld</a>
         </div>
-        <p className="rh-meta"><Check size={15} aria-hidden/>Ohne Anmeldung <Check size={15} aria-hidden/>Direkt im Browser</p>
       </div>
       <VillaStudy/>
     </section>
