@@ -16,3 +16,34 @@
 .oa-site--signature .oa-footer{background:#141619}.oa-site--signature .oa-footer-invitation h2{font-family:var(--lp-serif,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif);font-weight:600;letter-spacing:-.045em}.oa-site--signature .oa-footer-invitation em{font-style:normal;color:#a7aab0}
 @media(max-width:860px){.oa-site--signature .oa-header-inner{min-height:72px}.oa-site--signature .lp-shortcuts{margin:12px;border-radius:22px}}
 @media(max-width:520px){.oa-site--signature .lp-shortcuts .lp-wrap{width:calc(100% - 40px)}}
+
+.oa-site--signature .lp {
+  --lp-sans:"Instrument Sans",Inter,system-ui,sans-serif; --lp-serif:var(--lp-sans);
+  --lp-bronze:#8a633e; --lp-gold:#e3c198; --lp-ink:#1e201f; --lp-line:#dedad5;
+  background:#faf9f7; font-family:var(--lp-sans);
+}
+.oa-site--signature .lp .ps {
+  --ps-panel:#1a1b1b; --ps-field:#232425; --ps-text:#fffaf1; --ps-mute:#c9c4bd; --ps-dim:#b0ada7;
+  --ps-gold:#e3be91; --ps-gold2:#f4e3c8; --ps-line:#ffffff19;
+  background:radial-gradient(ellipse at 50% 85%,#514b4088,transparent 65%),#121313;
+  padding-top:clamp(38px,5vw,75px); scroll-margin-top:0;
+}
+.oa-site--signature .lp .ps-app { border-color:#eee2cc38; box-shadow:0 28px 75px #03031780,inset 0 1px #fff2 }
+.oa-site--signature .ps-bar { background:#222321 }
+.oa-site--signature .ps-tabs [aria-selected=true],.oa-site--signature .ps-rooms [aria-pressed=true],
+.oa-site--signature .ps-seg [aria-checked=true] { background:#edc28a26; border-color:#e5bc8275; box-shadow:none }
+.oa-site--signature .lp .ps-head h2 em { color:var(--ps-gold); font-style:normal }
+.oa-site--signature .lp h2:not(#house-title) { font-weight:630; letter-spacing:-.055em; line-height:1.09 }
+.oa-site--signature .lp h2:not(#house-title) em { font-style:normal; font-weight:inherit }
+.oa-site--signature .lp-section--tint { background:#efeee9 }
+.oa-site--signature .lp .lp-biz,.oa-site--signature .oa-footer { background:#161616 }
+.oa-site--signature .lp .lp-shortcuts { background:radial-gradient(ellipse at 82% 50%,#79655549,transparent 58%),#151515 }
+.oa-site--signature .lp :is(.lp-biz,.lp-shortcuts) h2 em { color:#cfb895 }
+.oa-site--signature .lp .lp-how-steps h3 { font-weight:620 }
+.oa-site--signature .lp .lp-how-steps p,.oa-site--signature .lp-section .lp-eyebrow { color:#58564f }
+.oa-site--signature .lp .lp-plans article { background:white; border-color:#e6e2db; box-shadow:0 10px 24px #29167108 }
+.oa-site--signature .lp .lp-plans article.is-featured { background:linear-gradient(150deg,#41403a,#141515); color:white }
+.oa-site--signature .lp .lp-btn,.oa-site--signature .oa-button { border-radius:15px; font-weight:560 }
+@media(prefers-reduced-motion:reduce) {
+  .oa-site--signature .oa-header-inner,.oa-site .oa-cover *,.oa-cover-kicker:before { animation:none!important; transition:none!important }
+}

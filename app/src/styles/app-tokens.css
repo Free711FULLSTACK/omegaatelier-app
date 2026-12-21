@@ -5,7 +5,7 @@
 .at-sidebar{flex:0 0 235px;background:var(--app-side);border-right:1px solid var(--app-line);padding:30px 17px;overflow:auto}
 .at-brand{display:flex;align-items:center;gap:12px;margin:0 9px 36px}.at-brand b{font:42px/1 Georgia,serif;color:#b8a074}.at-brand b{display:grid;place-items:center;width:49px;height:53px;border-radius:4px;background:#24372c}
 .at-brand span{font:25px/.88 Georgia,serif;letter-spacing:-.05em}.at-brand i{display:block;font:10px/1 sans-serif;letter-spacing:.3em;text-transform:uppercase;margin-top:8px}
-.at-sidebar nav,.at-links{display:grid;gap:3px}.at-sidebar nav>a,.at-sidebar nav>button,.at-links>a,.at-links>button{display:flex;align-items:center;gap:13px;border-radius:8px;padding:10px 13px;min-height:43px;text-align:left;font-size:14px;color:#434c42;background:transparent}.at-sidebar nav>a:nth-child(8){margin-top:14px;border-top:1px solid var(--app-line);border-radius:0;padding-top:18px}
+.at-sidebar nav,.at-links{display:grid;gap:3px}.at-sidebar nav>a,.at-sidebar nav>button,.at-links>a,.at-links>button{display:flex;align-items:center;gap:13px;border-radius:8px;padding:10px 13px;min-height:43px;text-align:left;font-size:14px;color:#434c42;background:transparent}
 .at-sidebar nav [aria-current=page]{background:#dfe4d9;color:#203a2b;font-weight:650}.at-sidebar nav a:hover,.at-sidebar nav button:hover,.at-links>*:hover{background:#e7e8dd}
 .at-main{flex:1;min-width:0;height:100%;overflow:auto;padding:clamp(24px,3.8vw,64px) clamp(24px,4.4vw,82px) 65px}
 .at-main>*{max-width:1340px;margin-left:auto;margin-right:auto}

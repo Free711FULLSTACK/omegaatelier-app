@@ -1,3 +1,4 @@
+import { ChoiceGroup } from '@/ui/ChoiceGroup'
 import { useState } from 'react'
 import { Link, Navigate, useSearchParams } from 'react-router-dom'
 import { useAuthStore } from '@/store/useAuthStore'
@@ -40,6 +41,7 @@ export function LoginPage() {
   return (
     <MarketingLayout title="Anmelden">
     <div className="oa-auth-shell oa-wrap">
+      <div className="oa-auth-art" aria-hidden="true"/>
       <div className="oa-auth-content">
         <div className="mb-6 text-center">
           <h1>Willkommen im Atelier.</h1>
@@ -76,20 +78,14 @@ export function LoginPage() {
             </div>
           ) : available ? (
           <>
-          {!localEnabled && !privateTwin && <div className="mb-4 flex rounded-md bg-[color:var(--surface-2)] p-1 text-sm">
-            <button
-              onClick={() => setMode('signin')}
-              className={`flex-1 rounded px-3 py-1.5 transition ${mode === 'signin' ? 'bg-[color:var(--accent)] text-white' : 'text-[color:var(--muted)]'}`}
-            >Anmelden</button>
-            <button
-              onClick={() => setMode('signup')}
-              className={`flex-1 rounded px-3 py-1.5 transition ${mode === 'signup' ? 'bg-[color:var(--accent)] text-white' : 'text-[color:var(--muted)]'}`}
-            >Registrieren</button>
-          </div>}
+          {!localEnabled && !privateTwin && <ChoiceGroup label="Kontozugang" value={mode}>
+            <button type="button" aria-pressed={mode === 'signin'} onClick={() => setMode('signin')}>Anmelden</button>
+            <button type="button" aria-pressed={mode === 'signup'} onClick={() => setMode('signup')}>Registrieren</button>
+          </ChoiceGroup>}
 
           <form onSubmit={submit} className="space-y-3">
             {mode === 'signup' && (
-              <label className="block">
+              <label className="block oa-new-name">
                 <span className="text-xs text-[color:var(--muted)]">Name</span>
                 <input className="input mt-1" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
               </label>

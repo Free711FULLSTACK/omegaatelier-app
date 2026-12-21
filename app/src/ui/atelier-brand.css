@@ -1,0 +1,15 @@
+.omega-wordmark {
+  display:inline-flex; align-items:center; gap:11px; flex:none; width:fit-content;
+  font:650 20px/1.1 "Instrument Sans",Inter,sans-serif; letter-spacing:-.055em; white-space:nowrap;
+}
+.omega-wordmark strong { font-weight:inherit }
+.omega-wordmark i { font-weight:400; font-style:normal; opacity:.87 }
+.omega-wordmark>span {
+  display:grid; place-items:center; width:40px; height:40px; border-radius:12px;
+  color:#171916; font:32px/1 Georgia,serif; background:linear-gradient(145deg,#fff3da,#c8a378);
+  box-shadow:inset 0 1px 2px #ffffffe0,inset 0 -2px 2px #7f5a324a,0 4px 12px #100f0a29;
+}
+@media(max-width:540px){
+  .omega-wordmark { font-size:17px; gap:8px }
+  .omega-wordmark>span { width:34px; height:34px; font-size:27px; border-radius:10px }
+}

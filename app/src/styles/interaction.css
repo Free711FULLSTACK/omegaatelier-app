@@ -1,6 +1,14 @@
+@font-face {
+  font-family:'Instrument Sans'; font-weight:400 700; font-style:normal; font-display:swap;
+  src:url('/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family:'Bodoni Moda'; font-weight:400 900; font-style:italic; font-display:swap;
+  src:url('/fonts/bodoni-moda-latin-wght-italic.woff2') format('woff2');
+}
 /* Shared by the app shell, the editor and the independent robot studio. */
 :root {
-  --ui-face:-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",sans-serif;
+  --ui-face:"Instrument Sans",-apple-system,BlinkMacSystemFont,"Inter","Helvetica Neue",sans-serif;
   --ui-ease:cubic-bezier(.2,.76,.18,1);
   --ui-lift:0 2px 3px #18312a06,0 8px 26px #18312a09;
   --ui-edge:inset 0 1px 0 #ffffffcf;
@@ -42,8 +50,10 @@
     transition-duration:75ms;
   }
   :is(.oa-app,.at-editor) .at-scrim { animation:ui-fade .2s ease-out }
-  :is(.oa-app,.at-editor) .at-dialog:not(.membership),.start-film-dialog[open],
-  .omega-side-bubble .omega-side-bubble__panel { animation:ui-sheet .4s var(--spring-panel); transform-origin:50% 85% }
+  :is(.oa-app,.at-editor) .at-dialog:not(.membership),.start-film-dialog[open] {
+    animation:ui-sheet .4s var(--spring-panel); transform-origin:50% 85%;
+  }
+  .omega-side-bubble .omega-side-bubble__panel { animation:ui-pop .36s var(--spring-panel); transform-origin:95% 100% }
   :is(.at-links,.at-create-grid,.at-room,.at-quick,.start-choices,.sh-links) .lucide-arrow-up-right {
     transition:translate .34s var(--spring-pop);
   }
@@ -66,3 +76,37 @@
 }
 @keyframes ui-print { from {opacity:.25; translate:2% 5%; scale:.9; rotate:4deg} }
 @keyframes ui-furnish { from {opacity:0;translate:0 -4%} }
+
+/* The native buttons stay in the tab order. Only the background slides. */
+.ui-choices {
+  --selection-color:var(--surface);
+  --selection-edge:inset 0 0 0 1px var(--border),0 2px 6px #080f1212;
+  display:flex; gap:2px; padding:4px; background:var(--surface-2); border-radius:18px;
+}
+.ui-choices.ui-selection button {
+  display:flex; align-items:center; justify-content:center; flex:1; min-width:0;
+  padding:7px; gap:6px; min-height:40px; border-radius:14px; cursor:pointer;
+  font:550 14px/1.3 var(--ui-face); color:var(--muted);
+}
+.ui-choices button:is([aria-pressed=true],:hover) { color:var(--fg) }
+.ui-choices button:focus-visible { outline:2px solid var(--accent-bright); outline-offset:0 }
+.at-dialog .ui-choices { margin-top:10px }
+.omega-scroll.omega-noise { font-family:var(--ui-face) }
+.omega-scroll.omega-noise>header { background:var(--ui-pane); box-shadow:var(--ui-lift) }
+.omega-scroll.omega-noise>header .btn,.ui-settings .btn { border-radius:22px }
+.omega-scroll.omega-noise>main>section.surface { border-radius:22px; box-shadow:var(--ui-lift) }
+.ui-settings main :is(h1,h2),.ui-settings>header .font-display { font:650 20px/1.25 var(--ui-face); letter-spacing:-.03em }
+.ui-settings main section>p { font-size:14px; line-height:1.55 }
+.ui-settings main { padding-bottom:calc(84px + env(safe-area-inset-bottom)) }
+@media (max-width:480px) {
+  .ui-settings .ui-choices button { font-size:13px; padding-inline:4px }
+  .ui-settings .ui-choices[aria-label="3D-Qualität"] button svg { display:none }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .omega-scroll.omega-noise>main>:is(section,.surface,div:first-child),
+  .omega-scroll.omega-noise>header { animation:ui-appear .38s var(--ui-ease) backwards }
+  .omega-scroll.omega-noise>main>section:nth-child(2) { animation-delay:50ms }
+  .omega-scroll.omega-noise>main>section:nth-child(3) { animation-delay:100ms }
+  .ui-settings .surface { transition:background-color .26s, border-color .2s }
+  .ui-choices button { transition:color .2s }
+}

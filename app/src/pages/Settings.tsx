@@ -1,3 +1,4 @@
+import { ChoiceGroup } from '@/ui/ChoiceGroup'
 import { AccountLink } from '@/components/auth/AccountLink'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -22,7 +23,7 @@ export function SettingsPage() {
   const updateDoc = usePlanStore((s) => s.updateDoc)
 
   return (
-    <div className="omega-noise omega-scroll h-screen overflow-y-auto">
+    <div className="ui-settings omega-noise omega-scroll h-screen overflow-y-auto">
       <header className="flex h-14 items-center gap-3 border-b border-[color:var(--border)] bg-[color:var(--bg)] px-4 safe-top">
         {/* Zurück dorthin, wo man herkam (Atelier „Mehr", Editor …) — vorher
             landete man immer in der alten Übersicht /plans. */}
@@ -42,23 +43,19 @@ export function SettingsPage() {
             <Palette size={15} className="icon-optical text-[color:var(--accent)]" />
             <h2 className="font-display text-lg">Darstellung</h2>
           </div>
-          <p className="text-xs text-[color:var(--muted)]">Thema der Oberfläche — der 3D-Renderer bleibt davon unberührt.</p>
-          <div className="flex gap-2 rounded-lg border border-[color:var(--border)] bg-[color:var(--surface-2)] p-1">
+          <p className="text-xs text-[color:var(--muted)]">Wähle die Farben für Menüs und Werkzeuge. Die Beleuchtung im Entwurf bleibt gleich.</p>
+          <ChoiceGroup label="Darstellung" value={theme}>
             {(['dark', 'light'] as const).map((t) => (
               <button
                 key={t}
                 onClick={() => { playSound('click'); setTheme(t) }}
-                className={`spring-press flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  theme === t
-                    ? 'bg-[color:var(--accent)] text-black shadow-sm'
-                    : 'text-[color:var(--muted)] hover:text-[color:var(--fg)]'
-                }`}
+                aria-pressed={theme === t}
               >
                 {t === 'dark' ? <Moon size={14} /> : <Sun size={14} />}
                 {t === 'dark' ? 'Dunkel' : 'Hell'}
               </button>
             ))}
-          </div>
+          </ChoiceGroup>
 
           {/* 3D-Qualität — bewusst manuell.
               Der Browser verrät den Grafikchip nicht; `hardwareConcurrency`
@@ -67,11 +64,10 @@ export function SettingsPage() {
               niedrig. Diese Entscheidung kann nur treffen, wer auf den
               Bildschirm sieht. */}
           <p className="pt-1 text-xs text-[color:var(--muted)]">
-            3D-Qualität. „Maximum" hebt Schattenauflösung, Verdeckungsrechnung,
-            Kantenglättung und Pixeldichte an — sichtbar schöner, spürbar
-            teurer. Greift beim nächsten Öffnen der 3D-Ansicht.
+            3D-Qualität beim nächsten Öffnen. Die Automatik passt die Darstellung an dein Gerät an.
+            Maximum zeigt feinere Schatten und Kanten und braucht mehr Rechenleistung.
           </p>
-          <div className="flex gap-2 rounded-lg border border-[color:var(--border)] bg-[color:var(--surface-2)] p-1">
+          <ChoiceGroup label="3D-Qualität" value={quality}>
             {([
               ['auto', 'Automatik'],
               ['high', 'Hoch'],
@@ -84,19 +80,15 @@ export function SettingsPage() {
                   setOverride(value === 'auto' ? null : value)
                   setQuality(value)
                 }}
-                className={`spring-press flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  quality === value
-                    ? 'bg-[color:var(--accent)] text-black shadow-sm'
-                    : 'text-[color:var(--muted)] hover:text-[color:var(--fg)]'
-                }`}
+                aria-pressed={quality === value}
               >
                 {value === 'ultra' && <Gauge size={14} />}
                 {label}
               </button>
             ))}
-          </div>
-          <p className="pt-1 text-xs text-[color:var(--muted)]">Dezente Interface-Töne — Einrasten, Modus-Wechsel, Szenen.</p>
-          <div className="flex gap-2 rounded-lg border border-[color:var(--border)] bg-[color:var(--surface-2)] p-1">
+          </ChoiceGroup>
+          <p className="pt-1 text-xs text-[color:var(--muted)]">Töne beim Einrasten und beim Szenenwechsel.</p>
+          <ChoiceGroup label="Töne" value={sound}>
             {([true, false] as const).map((on) => (
               <button
                 key={String(on)}
@@ -105,20 +97,16 @@ export function SettingsPage() {
                   setSound(on)
                   if (on) playSound('click') // instant proof it works
                 }}
-                className={`spring-press flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  sound === on
-                    ? 'bg-[color:var(--accent)] text-black shadow-sm'
-                    : 'text-[color:var(--muted)] hover:text-[color:var(--fg)]'
-                }`}
+                aria-pressed={sound === on}
               >
                 {on ? <Volume2 size={14} /> : <VolumeX size={14} />}
                 {on ? 'Töne an' : 'Stumm'}
               </button>
             ))}
-          </div>
+          </ChoiceGroup>
 
-          <p className="pt-1 text-xs text-[color:var(--muted)]">Cinematic Mode — beim Platzieren ein sanfter Puls, feine Partikel und ein leiser Ton. Hochwertig, nie aufdringlich.</p>
-          <div className="flex gap-2 rounded-lg border border-[color:var(--border)] bg-[color:var(--surface-2)] p-1">
+          <p className="pt-1 text-xs text-[color:var(--muted)]">Cinematic zeigt beim Platzieren einen kurzen Lichtimpuls mit feinen Partikeln.</p>
+          <ChoiceGroup label="Cinematic" value={cinematic}>
             {([true, false] as const).map((on) => (
               <button
                 key={String(on)}
@@ -127,17 +115,13 @@ export function SettingsPage() {
                   setCinematic(on)
                   if (on) { const r = document.body.getBoundingClientRect(); cinematicReact(r.width / 2, 180, 'place') } // instant proof
                 }}
-                className={`spring-press flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
-                  cinematic === on
-                    ? 'bg-[color:var(--accent)] text-black shadow-sm'
-                    : 'text-[color:var(--muted)] hover:text-[color:var(--fg)]'
-                }`}
+                aria-pressed={cinematic === on}
               >
                 <Sparkles size={14} />
                 {on ? 'Cinematic an' : 'Cinematic aus'}
               </button>
             ))}
-          </div>
+          </ChoiceGroup>
         </section>
 
         {!doc && (
