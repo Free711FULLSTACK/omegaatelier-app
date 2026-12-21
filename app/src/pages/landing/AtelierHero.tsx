@@ -95,7 +95,7 @@ export function AtelierHero() {
           <span><span>Vom Entwurf</span></span>{' '}
           <span><em>zum Haus.</em></span>
         </h2>
-        <p className="oa-cover-lead">Vergleiche Fassaden und schau dir an, wie sich das Haus bei Sonnenuntergang verändert.</p>
+        <p className="oa-cover-lead">{index===0&&house.transport?'Zieh den Zeitregler von 18 bis 21 Uhr und sieh zu, wie im Haus die Lichter angehen.':index===2?'Erkunde den eingerichteten Bungalow aus der Vogelperspektive.':'Vom ersten Strich bis zur fertigen Fassade. Wechsle zwischen Skizze, Haus und Film.'}</p>
         <div className="oa-cover-actions">
           <Link to="/app">Atelier öffnen <ArrowRight size={17} /></Link>
           <a href="#unternehmen">Für Unternehmen <ArrowDownRight size={16} /></a>

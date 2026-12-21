@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Eye, Pencil, Sofa } from 'lucide-react'
+import { ArrowRight, Check } from 'lucide-react'
 import { MarketingLayout } from '@/components/marketing/Marketing'
 import { TEMPLATES } from '@/data/templates'
 import { PLANS } from '@/lib/entitlements'
@@ -79,10 +79,10 @@ function useReveal(root: React.RefObject<HTMLElement>) {
   }, [root])
 }
 
-const STEPS: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <Pencil size={18} />, title: 'Grundriss zeichnen', text: 'Gib deine Maße ein, zeichne Wände oder starte mit einer Vorlage.' },
-  { icon: <Sofa size={18} />, title: 'Einrichten und gestalten', text: 'Platziere Möbel im Raum und probiere verschiedene Böden und Wandfarben aus.' },
-  { icon: <Eye size={18} />, title: 'Erleben und zeigen', text: 'Geh in 3D durch deinen Entwurf und speichere deine Lieblingsansicht als Bild.' },
+const STEPS: { title: string; text: string }[] = [
+  { title: 'Grundriss zeichnen', text: 'Gib deine Maße ein, zeichne Wände oder starte mit einer Vorlage.' },
+  { title: 'Einrichten und gestalten', text: 'Platziere Möbel im Raum und probiere verschiedene Böden und Wandfarben aus.' },
+  { title: 'Erleben und zeigen', text: 'Geh in 3D durch deinen Entwurf und speichere deine Lieblingsansicht als Bild.' },
 ]
 
 const FAQ: { q: string; a: string }[] = [
@@ -149,14 +149,19 @@ function ComparePlate() {
             <span className="lp-cmp-handle" aria-hidden="true"><i /></span>
             <input
               className="lp-cmp-range" type="range" min={0} max={100} step={1} value={split}
-              onChange={(e) => setSplit(Number(e.target.value))}
+              onChange={(e) => {setRevealing(false);setSplit(Number(e.target.value))}}
               aria-label="Vergleich Grundriss und 3D-Ansicht"
               aria-valuetext={`${split} % Grundriss`}
             />
           </>
         )}
       </div>
-      <figcaption><span>Grundriss · Bungalow 142 m²</span><span>{compare ? 'Regler ziehen · Plan ↔ 3D' : '→ 3D-Puppenhaus · 15:00'}</span></figcaption>
+      <figcaption><span>Bungalow · 142 m²</span>
+        {compare&&<div className="lp-views" role="group" aria-label="Ansicht vergleichen">
+          {['Plan','Vergleich','3D'].map((name,i)=><button key={name} aria-pressed={split===100-50*i}
+            onClick={()=>{setRevealing(!reduced);setSplit(100-50*i)}}>{name}</button>)}
+        </div>}
+      </figcaption>
     </figure>
   )
 }
@@ -176,7 +181,7 @@ export function LandingPage() {
     <MarketingLayout title="3D-Hausplanung und Smart Home im Browser" invitation={
       <div className="oa-footer-invitation">
         <div><p className="oa-kicker">Dein nächstes Projekt</p><h2>Vom Plan<br /><em>zum Raum.</em></h2></div>
-        <Link to="/app/erstellen/raum" className="oa-button oa-button--light">Kostenlos starten <span aria-hidden="true">↗</span></Link>
+        <Link to="/start" className="oa-button oa-button--light">Kostenlos starten <span aria-hidden="true">↗</span></Link>
       </div>
     }>
       <div className="lp" ref={root}>
@@ -192,10 +197,10 @@ export function LandingPage() {
           <div className="lp-wrap lp-how">
             <div className="lp-rv">
               <p className="lp-eyebrow"><i aria-hidden="true" />So funktioniert es</p>
-              <h2 id="lp-steps">Aus einer Linie<br /><em>wird ein Zuhause.</em></h2>
+              <h2 id="lp-steps">Vom Grundriss<br /><em>zur Einrichtung.</em></h2>
               <ol className="lp-how-steps">
                 {STEPS.map((s, k) => (
-                  <li key={s.title}><div className="lp-step-icon" aria-hidden="true">{s.icon}</div><div><span>Schritt {k + 1}</span><h3>{s.title}</h3><p>{s.text}</p></div></li>
+                  <li key={s.title}><div className="lp-step-icon" aria-hidden="true">0{k+1}</div><div><h3>{s.title}</h3><p>{s.text}</p></div></li>
                 ))}
               </ol>
             </div>
@@ -262,7 +267,7 @@ export function LandingPage() {
               <Link className="lp-textlink" to="/kontakt?thema=unternehmen">Demo anfragen →</Link>
             </article>
           </div>
-          <p className="lp-small">{paid.length ? 'Alle Leistungen der Pakete:' : ''} <Link className="lp-textlink" to="/preise">Preise im Detail ansehen →</Link></p>
+          <p className="lp-small">{paid.length ? 'Alle Leistungen vergleichen' : ''} <Link className="lp-textlink" to="/preise">Zur Preisübersicht →</Link></p>
         </section>
 
         {/* ── FAQ ── */}

@@ -146,6 +146,20 @@ async function run(browser, width, height, reduced = false, blocked = false) {
     assert.notEqual(await page.locator('.ps-me').getAttribute('transform'),marker)
     await jump('.ps-film')
     await shot('walk')
+    if (width===1440) {
+      // Simulate a decoder failure after a seek. The other format must keep
+      // the selected chapter and the user's explicit pause.
+      const previous = await film.evaluate(v=>{
+        const src=v.currentSrc
+        v.dispatchEvent(new Event('error'))
+        return src
+      })
+      await page.waitForFunction(src=>{
+        const v=document.querySelector('.ps-film video')
+        return v.currentSrc!==src && v.readyState>=2 && !v.seeking && v.currentTime>9
+      },previous)
+      assert.equal(await film.evaluate(v=>v.paused),true)
+    }
     await button('Rundgang abspielen').click()
     await button('Rundgang anhalten').waitFor()
     await jump('.villa')
@@ -159,7 +173,23 @@ async function run(browser, width, height, reduced = false, blocked = false) {
     await button('Geschosse schließen').waitFor()
     await page.waitForTimeout(reduced ? 120 : 1250)
     await shot('villa')
-    assert.deepEqual(await page.locator('.villa-bar,.ps-walk,.oa-cover-controls,.oa-entry,.rh-copy').evaluateAll(nodes =>
+    await button('Erdgeschoss zeigen').click()
+    await button('Geschosse trennen').waitFor()
+    assert.equal(await button('Erdgeschoss zeigen').getAttribute('aria-pressed'),'true')
+    await page.waitForTimeout(reduced ? 120 : 1250)
+    await shot('cutaway')
+    assert.equal(await page.locator('.villa canvas').evaluate(el=>el.getContext('webgl2').getError()),0)
+    await jump('.lp-plate')
+    const views=page.getByRole('group',{name:'Ansicht vergleichen'})
+    const split=page.getByRole('slider',{name:'Vergleich Grundriss und 3D-Ansicht'})
+    for (const [label,value] of [['3D','0'],['Plan','100'],['Vergleich','50']]) {
+      await views.getByRole('button',{name:label,exact:true}).click()
+      assert.equal(await split.inputValue(),value)
+    }
+    await split.press('ArrowRight')
+    assert.equal(await split.inputValue(),'51')
+    await shot('compare')
+    assert.deepEqual(await page.locator('.villa-bar,.villa-tools,.lp-views,.ps-walk,.oa-cover-controls,.oa-entry,.rh-copy').evaluateAll(nodes =>
       nodes.filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.className)),[])
     await jump('.oa-cover')
     await canvas.evaluate(el=>el.dispatchEvent(new Event('webglcontextlost',{cancelable:true})))
