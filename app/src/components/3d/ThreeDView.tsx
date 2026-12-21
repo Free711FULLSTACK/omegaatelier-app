@@ -1,3 +1,5 @@
+import { FinishStage } from './FinishStage'
+import type { FinishDraft } from '@/atelier/FinishBench'
 import { FloorPicker } from './FloorPicker'
 import { StudioBase } from './StudioBase'
 import { studioPose, studioFill } from './studioPose'
@@ -18,7 +20,7 @@ import { Aquarium } from './Aquarium'
  */
 
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense, Component, createContext, useContext } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, Suspense, Component, createContext, useContext } from 'react'
 import type { ReactNode, TouchEvent as ReactTouchEvent } from 'react'
 import { EffectComposer, Bloom, N8AO, SMAA, Vignette, ChromaticAberration, BrightnessContrast, HueSaturation, DepthOfField, ToneMapping } from '@react-three/postprocessing'
 import { ToneMappingMode } from 'postprocessing'
@@ -3134,11 +3136,11 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
     const rT = Math.min(wM, hM) / 2
     return (
       <group>
-        <mesh position={[0, 0.735, 0]} castShadow receiveShadow material={MAT.woodDark()}>
+        <mesh position={[0, 0.735, 0]} castShadow receiveShadow material={item.materialKey?woodFor(item):MAT.woodDark()}>
           <cylinderGeometry args={[rT, rT, 0.045, 48]} />
         </mesh>
         {/* Pedestal column + base disc */}
-        <mesh position={[0, 0.38, 0]} castShadow material={MAT.woodDark()}>
+        <mesh position={[0, 0.38, 0]} castShadow material={item.materialKey?woodFor(item):MAT.woodDark()}>
           <cylinderGeometry args={[0.07, 0.11, 0.68, 24]} />
         </mesh>
         <mesh position={[0, 0.02, 0]} castShadow receiveShadow material={MAT.softBlack()}>
@@ -4568,6 +4570,15 @@ function SelectionHalo({selected,radius}:{selected:boolean;radius:number}) {
   </mesh>
 }
 
+// Position, selection and hovering move the parent, not the geometry.
+// Keep the merged GPU buffers until the mesh itself changes.
+const BatchedPiece=memo(function BatchedPiece({f,w,h}:{f:PlacedFurniture;w:number;h:number}){
+  const lampsOff=useContext(LampsOffCtx)
+  return <Static freeze={false} minBatch={2} key={String(lampsOff)}>
+    <GltfModel id={f.furnitureId} fallback={<FurnitureMesh furnitureId={f.furnitureId} w={w} h={h} item={f}/>}/>
+  </Static>
+},(a,b)=>a.w===b.w&&a.h===b.h&&a.f.furnitureId===b.f.furnitureId&&a.f.materialKey===b.f.materialKey&&a.f.id===b.f.id&&a.f.topAccessory===b.f.topAccessory)
+
 function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolean }) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
@@ -4578,10 +4589,13 @@ function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolea
   const isSelected = preview || (selection.type === 'furniture' && selection.ids.includes(f.id))
 
   const reduceLift = useMemo(prefersReducedMotion,[])
-  useFrame((_, dt) => {
+  useFrame(({invalidate}, dt) => {
     if (!groupRef.current) return
     const target = hovered && !reduceLift ? 0.015 : 0
-    groupRef.current.position.y += (target - groupRef.current.position.y) * Math.min(1, dt * 8)
+    const delta=target-groupRef.current.position.y
+    if(Math.abs(delta)<.0002){groupRef.current.position.y=target;return}
+    groupRef.current.position.y += delta * Math.min(1, dt * 12)
+    invalidate()
   })
 
   return (
@@ -4603,14 +4617,7 @@ function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolea
         </mesh>
       </group>}
       <group ref={groupRef}>
-        {/* Merge this piece's own sub-meshes per material. Merging ACROSS
-            pieces would kill hover and selection; merging within one keeps the
-            piece a single interactive object while collapsing its ten-odd
-            boxes and planes into a couple of draws. Matrices stay live so the
-            hover lift still animates. */}
-        <Static freeze={false} minBatch={2}>
-          <GltfModel id={f.furnitureId} fallback={<FurnitureMesh furnitureId={f.furnitureId} w={w} h={h} item={f} />} />
-        </Static>
+        <BatchedPiece f={f} w={w} h={h}/>
         {(isSelected || hovered) && <SelectionHalo key={String(isSelected)} selected={isSelected} radius={Math.max(M(w), M(h))/2}/>}
       </group>
     </group>
@@ -7374,6 +7381,7 @@ function FloorScene({ doc, floor, draftPiece, tabletop=false, env, floorVariant,
           return Math.hypot(px - (a.x + vx * t), py - (a.y + vy * t))
         }
         const wallCatalogFor = (wall: Wall): Material => {
+          if(wall.materialId)return resolveSurfaceMaterialId(wall.materialId,'wall')
           const mx = (wall.a.x + wall.b.x) / 2, my = (wall.a.y + wall.b.y) / 2
           let best: string | undefined
           let bestD = wall.thickness / 2 + 12
@@ -7608,6 +7616,7 @@ function LoadingFallback() {
 }
 
 interface AtelierScene {
+  finish?: FinishDraft|null
   draftPiece?: PlacedFurniture
   onPlace?: (point:Point)=>void
   focus?: {room?:string; top?:boolean; nonce:number}
@@ -7694,6 +7703,9 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
   const siteMode = !!atelier?.site && !walkMode
   const city: CityId | null = atelier?.city ?? null
   const tabletop = !!atelier && !planPhoto && !siteMode && !walkMode && !atelier.house
+  const finish=tabletop?atelier?.finish:null
+  const piece=finish?.piece
+  const [pieceW,pieceD]=piece?.size??FURN_MAP[piece?.furnitureId??'']?.size??[60,60]
   // Stadtmodelle sind 4–7 MB: beim ersten Öffnen Fortschritt zeigen statt einer leeren Kulisse.
   // Selektor in 10-%-Schritten: ThreeDView rendert nur bei Stufenwechsel neu, nicht bei jedem Byte.
   const cityLoadPct = useProgress((s) => (s.active && /\/models\/city\//.test(s.item ?? '') ? Math.round(s.progress / 10) * 10 : -1))
@@ -8269,10 +8281,13 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
             {siteMode && overview && <SiteFootprint overview={overview} path={footprint} />}
             <CaptureHelper captureRef={captureRef} />
             {atelier && <AtelierCapture target={atelier.capture} onReady={atelier.onReady}/>}
-            {!walkMode && <CinematicDirector tabletop={tabletop} req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
-            <ToneMapController photo={photoLook} exposure={env.lighting.exposure * (siteMode ? 1.18 : 1)} />
+            {!walkMode && !finish && <CinematicDirector tabletop={tabletop} req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
+            <ToneMapController photo={photoLook} exposure={finish?1:env.lighting.exposure * (siteMode ? 1.18 : 1)} />
             {tabletop && atelier?.draftPiece && atelier.onPlace && <FloorPicker onPoint={atelier.onPlace}/>}
-            <Scene draftPiece={tabletop?atelier?.draftPiece:undefined} tabletop={tabletop} request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />
+            {piece&&finish?<FinishStage width={M(pieceW)} depth={M(pieceD)} turn={finish.turn}>
+              <LocalEnvironment phase={env.phase} preset={envPreset} scale={1}/>
+              <FurnitureMesh furnitureId={piece.furnitureId} w={pieceW} h={pieceD} item={piece}/>
+            </FinishStage>:<Scene draftPiece={tabletop?atelier?.draftPiece:undefined} tabletop={tabletop} request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />}
             {/* Mobile keeps the cheap pass (SMAA + grading, no MSAA target):
                 the black canvas turned out to be the reduced-motion tier, not
                 post-processing, so there is no reason to give up edge quality

@@ -1,3 +1,5 @@
+import { FinishBench, type FinishDraft } from './FinishBench'
+import { finishesFor } from '@/lib/materialSlots'
 import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { AccountLink } from '@/components/auth/AccountLink'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -152,8 +154,10 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   // im Plan an der Maßzahl, Logik in lib/wallLength.ts (setWallLength).
   function material(kind:'wall'|'floor'|'ceiling',id:string){
     s.updateDoc(d=>{const f=d.floors.find(f=>f.id===floor.id)!;const r=f.rooms.find(r=>r.id===targetRoom?.id)
-      if(r)r[kind==='wall'?'wallMaterialId':kind==='ceiling'?'ceilingMaterialId':'floorMaterialId']=id
-      if(kind==='wall'){for(const w of f.walls){if(selectedWall ? w.id===selectedWall.id : r?.polygon.some(p=>p.x===w.a.x&&p.y===w.a.y))w.materialId=id}}
+      if(kind==='wall'&&selectedWall){
+        const wall=f.walls.find(w=>w.id===selectedWall.id)
+        if(wall)wall.materialId=id
+      }else if(r)r[kind==='wall'?'wallMaterialId':kind==='ceiling'?'ceilingMaterialId':'floorMaterialId']=id
     });setPanel(null)
     if(view==='3d'&&guide===(kind==='floor'?0:1))setGuide(guide+1)
   }
@@ -286,10 +290,32 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const devGroups=catalog!=='Smart Home'?[]:group([...new Map(DEVICES.map(i=>[i.id,i] as const)).values()].filter(d=>hit(d.name,d.brand,CATEGORY_LABELS[d.category])),d=>CATEGORY_LABELS[d.category]??'Sonstiges')
   // Only commit on confirmation. Moving, rotating and cancelling the preview
   // never create intermediate history steps or cloud writes.
+  const [finish,setFinish]=useState<FinishDraft|null>(null)
+  function inspect(piece:PlacedFurniture){
+    setPanel(null)
+    setGuide(4)
+    setFinish({piece,turn:0})
+  }
+  function finishEditing(apply:boolean){
+    if(apply&&finish){
+      const {piece}=finish
+      const original=floor.furniture.find(f=>f.id===piece.id)
+      if(original&&original.materialKey!==piece.materialKey){
+        s.updateDoc(d=>{
+          const item=d.floors.find(f=>f.id===floor.id)?.furniture.find(f=>f.id===piece.id)
+          if(item)item.materialKey=piece.materialKey
+        })
+      }
+      s.setSelection({type:'furniture',ids:[piece.id]})
+    }
+    setFinish(null)
+    frameRoom(focus.room,focus.top)
+    requestAnimationFrame(()=>root.current?.querySelector<HTMLElement>('.finish-open,.at-camera button')?.focus())
+  }
   const [placement,setPlacement]=useState<Placement|null>(null)
   const placementRoom=placement&&floor.rooms.find(r=>pointInPolygon(placement.piece.position,r.polygon))
   const step=doc.settings.snap?doc.settings.snapStep:0
-  useEffect(()=>{setPlacement(null)},[view,cam,house,floor.id,doc.id])
+  useEffect(()=>{setPlacement(null);setFinish(null)},[view,cam,house,floor.id,doc.id])
   const positionDraft=(position:Point,turn=0)=>setPlacement(prev=>{
     if(!prev)return null
     const piece={...prev.piece,rotation:((prev.piece.rotation??0)+turn)%360}
@@ -370,12 +396,13 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[showLib])
-  return <div ref={root} className={'at-editor view-'+view+(tabletop?' at-tabletop':'')+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')}>
+  return <div ref={root} className={'at-editor view-'+view+(tabletop?' at-tabletop':'')+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')+(finish?' finishing':'')}>
     <div className="at-stage" ref={stage}>
       <div className="at-lens" aria-hidden key={view+cam}/>
       <Suspense fallback={<div role="status" className="at-loading studio-loading"><span>Raumansicht wird aufgebaut …</span></div>}>
-      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} onLibraryDrop={kind=>{setLib(false);if(kind==='device'){setPhotoDevices(true);if(!floor.layers.devices)s.toggleLayer('devices')}else if(kind==='furniture'&&!floor.layers.furniture)s.toggleLayer('furniture')}} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
+      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} onLibraryDrop={kind=>{setLib(false);if(kind==='device'){setPhotoDevices(true);if(!floor.layers.devices)s.toggleLayer('devices')}else if(kind==='furniture'&&!floor.layers.furniture)s.toggleLayer('furniture')}} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,finish,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
     </Suspense></div>
+    {finish&&<FinishBench draft={finish} change={setFinish} close={finishEditing}/>}
     <header className="at-head v2">
       <div className="at-head-l">
         <button className="at-head-x" aria-label="Entwurf schließen" title="Entwurf schließen" onClick={close}><ArrowLeft size={18}/></button>
@@ -418,6 +445,8 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
       <strong>{s.selection.ids.length>1?s.selection.ids.length+' Objekte':objectName||'Objekt'}</strong>
       <span>{Math.round(object.rotation??0)}°</span>
       {'furnitureId' in object&&s.selection.ids.length===1&&<PieceControls key={object.id} piece={object} floor={floor}/>}
+      {tabletop&&'furnitureId' in object&&s.selection.ids.length===1&&finishesFor(object.furnitureId).length>0&&
+        <button className="finish-open" aria-label="Möbelstudio öffnen" title="Ausführung in Nahansicht" onClick={()=>inspect(object)}><Palette size={17}/></button>}
       {tabletop&&'furnitureId' in object&&!object.locked&&s.selection.ids.length===1&&<button title="Verschieben" aria-label="Möbel verschieben"
         onClick={()=>setPlacement({existing:true,piece:{...object,size:object.size??FURNITURE.find(f=>f.id===object.furnitureId)?.size}})}><Move size={17}/></button>}
       <button disabled={'locked' in object&&object.locked} title="Um 90° drehen"  aria-label="Auswahl drehen" onClick={()=>s.rotateSelection(90)}><RotateCw size={17}/></button>
@@ -454,7 +483,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     {view!=='2d'&&!placement&&<div className="at-tools bottom right">{view==='3d'?<>
         {!siteActive&&<button aria-label="Raumassistent öffnen" onClick={()=>setGuide(0)}><CircleHelp size={18}/></button>}
         <button title="Tageszeit wechseln" aria-label={'Tageszeit: '+light[1]+' – weiter'} onClick={nextLight}><LightIcon key={hour} className="at-sunrise" size={18}/>{light[1]}</button>
-        {tabletop&&<button onClick={()=>setPanel('floor')}><Paintbrush size={18}/>Material</button>}
+        {tabletop&&<button onClick={()=>{setRoomId(focus.room??object?.roomId??'');setPanel('floor')}}><Paintbrush size={18}/>Material</button>}
         {cam!=='walk'&&siteActive&&<button aria-pressed={facade} title={facade?'Offenes Puppenhaus zeigen':'Haus als Gebäude mit Fassade und Dach zeigen'} onClick={toggleFacade}><House size={18}/>Fassade</button>}
         {facade&&cam!=='walk'&&umgebung==='modell'&&<button aria-expanded={styleOpen} title="Fassade, Farbe und Dach wählen" onClick={()=>setStyleOpen(v=>!v)}><Paintbrush size={18}/>Stil</button>}
         {siteActive&&umgebung!=='modell'&&<button title="Anflug über die Stadt" onClick={()=>setArrive(n=>n+1)}><PlaneLanding size={18}/>Anflug</button>}
@@ -483,6 +512,17 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
             {room.name}
           </button>
         })}
+        {floor.furniture.some(f=>!f.hidden&&finishesFor(f.furnitureId).length>0)&&<>
+          <h3>Möbelstudio</h3>
+          {floor.furniture.filter(f=>!f.hidden&&finishesFor(f.furnitureId).length>0).map(f=>{
+            const item=FURNITURE.find(v=>v.id===f.furnitureId)
+            const room=floor.rooms.find(r=>pointInPolygon(f.position,r.polygon))
+            return item&&<button className="finish-link" key={f.id} onClick={()=>inspect(f)}>
+              <CatalogThumb kind="furniture" id={item.id} size={f.size??item.size}/>
+              <span>{item.name}<small>{room?.name}</small></span>
+            </button>
+          })}
+        </>}
       </div>}
       {panel==='menu'&&<div className="project-panel">
         <label>Projektname<input value={doc.title} onChange={e=>s.updateDoc(d=>{d.title=e.target.value})}/></label>
@@ -509,8 +549,10 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         </div>
       </div>}
       {panel==='help'&&<p>Zeichne per Klick von Ecke zu Ecke. Klicke erneut auf den Startpunkt, um den Raum zu schließen. Esc beendet den Wandzug. Mit dem Mausrad zoomst du, mit gedrückter Leertaste verschiebst du die Ansicht.</p>}
-      {(panel==='floor'||panel==='wall'||panel==='ceiling')&&<><div className="at-tabs">{(['floor','wall','ceiling'] as const).map(k=><button key={k} aria-pressed={k===panel} onClick={()=>setPanel(k)}>{k==='floor'?'Boden':k==='wall'?'Wände':'Decke'}</button>)}</div>{floor.rooms.length>1&&<select aria-label="Raum" value={targetRoom?.id} onChange={e=>setRoomId(e.target.value)}>{floor.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}
-        {!targetRoom&&!selectedWall?<p>Schließe zuerst einen Raum oder wähle eine Wand.</p>:<div className="at-swatches">{MATERIALS.filter(m=>m.surfaces.includes(panel)).map(m=><button key={m.id} onClick={()=>material(panel,m.id)}><i style={swatch(m.id)}/>{m.name}</button>)}</div>}</>}
+      {(panel==='floor'||panel==='wall'||panel==='ceiling')&&<><div className="at-tabs">{(['floor','wall','ceiling'] as const).map(k=><button key={k} aria-pressed={k===panel} onClick={()=>setPanel(k)}>{k==='floor'?'Boden':k==='wall'?'Wände':'Decke'}</button>)}</div>{selectedWall&&panel==='wall'?<p>Ausgewählte Wand</p>:floor.rooms.length>1&&<select aria-label="Raum" value={targetRoom?.id} onChange={e=>setRoomId(e.target.value)}>{floor.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}
+        {!targetRoom&&!(panel==='wall'&&selectedWall)?<p>Schließe zuerst einen Raum oder wähle eine Wand.</p>:<div className="at-swatches">{MATERIALS.filter(m=>m.surfaces.includes(panel)).map(m=><button key={m.id}
+          aria-pressed={m.id===(panel==='floor'?targetRoom?.floorMaterialId??'floor-oak-parquet':panel==='wall'?selectedWall?.materialId??targetRoom?.wallMaterialId??'wall-plaster':targetRoom?.ceilingMaterialId??'ceiling-white')}
+          onClick={()=>material(panel,m.id)}><i style={swatch(m.id)}><Check size={18}/></i>{m.name}</button>)}</div>}</>}
       {panel==='light'&&<div className="at-links">{[[8,'Morgenlicht'],[15,'Tageslicht'],[19,'Abendlicht'],[23,'Nacht']] .map(([h,l])=><button key={h} onClick={()=>{setHour(Number(h));setPanel(null);setGuide(4)}}>{l}</button>)}</div>}
       {panel==='catalog'&&<><div className="at-tabs">{['Möbel','Smart Home','Bauteile'].map(k=><button key={k} aria-pressed={k===catalog} onClick={()=>{setCatalog(k);setTerm('')}}>{k}</button>)}</div>
         {catalog==='Bauteile'?<div className="at-links">{(['door','window'] as const).map(k=><button key={k} onClick={()=>{
@@ -518,7 +560,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         }}>{k==='door'?<DoorOpen size={20}/>:<AppWindow size={20}/>}{k==='door'?'Tür einfügen':'Fenster einfügen'}</button>)}</div>:<><input className="at-input" placeholder={catalog==='Smart Home'?'Gerät, Marke oder Kategorie suchen':'Möbel oder Kategorie suchen'} aria-label="Katalog durchsuchen" value={term} onChange={e=>setTerm(e.target.value)}/><div className="at-catalog at-cat">
           {furnGroups.map(([label,items])=><section key={label}><h4>{label}</h4><div className="at-cat-grid">{items.map(f=><button key={f.id} className="at-cat-item" onClick={()=>pick(f.id,false)}><CatalogThumb kind="furniture" id={f.id} size={f.size}/><span>{f.name}</span><small>{f.size[0]} × {f.size[1]} cm</small></button>)}</div></section>)}
           {devGroups.map(([label,items])=><section key={label}><h4>{label}</h4><div className="at-cat-grid">{items.map(d=><button key={d.id} className="at-cat-item" onClick={()=>pick(d.id,true)}><CatalogThumb kind="device" id={d.id} category={d.category}/><span>{d.name}</span><small>{d.brand}{d.price?' · '+d.price+' €':''}</small></button>)}</div></section>)}
-          {!furnGroups.length&&!devGroups.length&&<p className="at-empty">Keine Treffer für „{term}".</p>}
+          {!furnGroups.length&&!devGroups.length&&<div className="at-empty" role="status">Keine Treffer für „{term}“. <button className="at-pill alt" onClick={()=>setTerm('')}>Alle anzeigen</button></div>}
         </div></>}</>}
     </AtelierDialog>}
     {robo&&<Suspense fallback={<div role="status" className="at-loading">Roboterkarte wird geladen …</div>}><RoboMap floor={floor} title={doc.title} ownPlan={floor} onClose={()=>setRobo(false)}/></Suspense>}

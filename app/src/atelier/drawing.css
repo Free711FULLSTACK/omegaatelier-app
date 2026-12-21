@@ -335,3 +335,48 @@
 }
 .at-editor .draw-hint { pointer-events:none }
 .at-editor .draw-hint button { pointer-events:auto }
+
+/* Material samples and the full-size furniture turntable. */
+.at-editor .at-shot-list h3 { grid-column:1/-1; margin:var(--oa-gap-4) 0 2px }
+.at-editor .at-shot-list .finish-link { min-width:0; text-align:left; font-size:14px; padding:8px; overflow-wrap:anywhere }
+.finish-link :is(img,canvas) { flex:none; width:clamp(34px,7vw,54px); height:54px; object-fit:contain }
+.finish-link small { display:block; font-size:12px; opacity:.72 }
+.at-editor .at-dialog .at-swatches button i { display:grid; justify-items:end; padding:6px }
+.at-swatches button i svg { visibility:hidden }
+.at-swatches button[aria-pressed=true] i { outline:2px solid var(--oa-copper); outline-offset:2px }
+.at-swatches button[aria-pressed=true] i svg { visibility:visible; color:white; background:var(--oa-copper); border-radius:50%; padding:2px }
+.at-editor.finishing > :not(.at-stage,.finish-bench),#root:has(.at-editor.finishing) .omega-side-bubble { display:none }
+.at-editor.finishing .at-stage { inset:0 }
+.finish-bench { position:absolute; inset:0; pointer-events:none; color:var(--oa-ink); z-index:11 }
+.finish-caption { position:absolute; left:5vw; top:calc(6vh + env(safe-area-inset-top)) }
+.finish-caption small { font:500 13px var(--oa-measure) }
+.at-editor .finish-caption h2 { font:italic 500 clamp(31px,4.2vw,72px)/1.16 var(--oa-display); margin:4px 0; color:inherit; letter-spacing:-.05em }
+.finish-caption output { font:500 16px var(--ui-face) }
+.finish-tray { display:flex; align-items:center; gap:16px; max-width:calc(100% - 20px); padding:10px; position:absolute; bottom:max(22px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); pointer-events:auto; background:var(--oa-graphite); color:white; border-radius:var(--oa-sheet); box-shadow:var(--oa-shadow) }
+.finish-samples,.finish-actions { display:flex; align-items:center; justify-content:center }
+.at-editor .finish-tray button { display:flex; align-items:center; justify-content:center; border-radius:var(--oa-key); min-height:44px; min-width:44px; gap:6px; font-size:14px }
+.at-editor .finish-tray button:hover { background:#ffffff19 }
+.at-editor .finish-actions button:last-child { background:var(--oa-verdigris); color:var(--oa-ink); padding:0 12px }
+.finish-samples i { display:block; border-radius:10px; width:33px; height:36px; box-shadow:inset 0 1px 2px #fff5,inset 0 -3px 4px #0002; background-size:cover; background-blend-mode:soft-light }
+.finish-samples [data-grain=fabric] { background-image:url(/textures/fabric/linen_diff.jpg) }
+.finish-samples [data-grain=wood] { background-image:url(/textures/wood/oak_diff.jpg) }
+.finish-samples [data-grain=leather] { background-image:url(/textures/leather/leather_diff.jpg) }
+.finish-samples [aria-pressed=true] i { outline:2px solid var(--oa-verdigris); outline-offset:2px }
+@media(max-width:720px) {
+  .finish-tray { flex-direction:column; gap:8px; padding:8px }
+  .finish-samples { width:100% }
+  .at-editor .finish-samples button { min-width:clamp(35px,10.5vw,44px) }
+  .finish-samples i { width:clamp(27px,8vw,33px) }
+  .finish-actions { width:100% }
+  .finish-actions button:last-child { flex:1 }
+}
+@media(max-height:500px){
+  .finish-caption { top:12px; left:16px }
+  .finish-tray { bottom:6px; flex-direction:row; gap:4px }
+  .finish-caption h2 { max-width:40vw }
+}
+@media(prefers-reduced-motion:no-preference){
+  .finish-samples i { transition:transform var(--oa-swap) var(--ui-ease) }
+  .finish-samples button:is(:hover,:focus-visible) i { transform:translateY(-5px) rotate(4deg) }
+  .finish-caption,.finish-tray { animation:ui-appear var(--oa-enter) var(--ui-ease) backwards }
+}

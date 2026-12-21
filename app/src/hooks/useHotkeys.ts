@@ -13,7 +13,7 @@ export function useGlobalHotkeys(save: () => void) {
     function onKey(e: KeyboardEvent) {
       const target = e.target as HTMLElement | null
       // The focused dialog or placement tray owns the keyboard.
-      if (e.defaultPrevented || document.querySelector('[aria-modal=true],dialog[open],.at-placement')) return
+      if (e.defaultPrevented || document.querySelector('[aria-modal=true],dialog[open],.at-placement,.finish-bench')) return
       // Ignore while typing in inputs/textareas
       if (target && (target.tagName === 'SELECT' || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable)) {
         return
