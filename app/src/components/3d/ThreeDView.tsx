@@ -1,3 +1,7 @@
+import { FloorPicker } from './FloorPicker'
+import { StudioBase } from './StudioBase'
+import { studioPose, studioFill } from './studioPose'
+import { TailoredSofa, TailoredBed, PlaceSettings } from './DetailFurniture'
 import { Aquarium } from './Aquarium'
 /**
  * 3D View — v14 visual overhaul.
@@ -3038,165 +3042,13 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
     )
   }
 
-  // CORNER SOFA — L-shape: long back section + chaise on the left, plump
-  // seat/back cushions, rounded armrests (the reference living-room piece).
-  if (/^sofa-corner/i.test(id)) {
-    const upholstery = upholsteryFor(item)
-    const depth = Math.min(0.95, hM * 0.42)          // seat depth of the long side
-    const chaiseW = Math.min(1.0, wM * 0.38)         // chaise width (left)
-    return (
-      <group>
-        {/* Base: long section along the back (-z), chaise arm down the left */}
-        <RoundedBox position={[0, 0.2, -hM / 2 + depth / 2]} castShadow receiveShadow material={upholstery} args={[wM, 0.4, depth]} radius={0.05} smoothness={3} />
-        <RoundedBox position={[-wM / 2 + chaiseW / 2, 0.2, depth / 2]} castShadow receiveShadow material={upholstery} args={[chaiseW, 0.4, hM - depth]} radius={0.05} smoothness={3} />
-        {/* Backrest along the back + short return on the left */}
-        <RoundedBox position={[0, 0.52, -hM / 2 + 0.09]} castShadow material={upholstery} args={[wM, 0.45, 0.18]} radius={0.05} smoothness={3} />
-        <RoundedBox position={[-wM / 2 + 0.09, 0.52, 0]} castShadow material={upholstery} args={[0.18, 0.45, hM]} radius={0.05} smoothness={3} />
-        {/* Seat cushions: 3 on the long side, 1 on the chaise */}
-        {[0, 1, 2].map((i) => {
-          const cw = (wM - chaiseW - 0.06) / 2
-          const x = -wM / 2 + chaiseW + (i - 0.0) * cw + cw / 2
-          return i < 2 ? (
-            <RoundedBox key={i} position={[x, 0.43, -hM / 2 + depth / 2 + 0.03]} castShadow material={upholstery} args={[cw - 0.02, 0.12, depth - 0.24]} radius={0.045} smoothness={3} />
-          ) : null
-        })}
-        <RoundedBox position={[-wM / 2 + chaiseW / 2 + 0.05, 0.43, depth / 2 + 0.06]} castShadow material={upholstery} args={[chaiseW - 0.16, 0.12, hM - depth - 0.2]} radius={0.045} smoothness={3} />
-        {/* Back cushions */}
-        {[0.3, 0.62].map((f, i) => (
-          <RoundedBox key={`b${i}`} position={[-wM / 2 + chaiseW + (wM - chaiseW) * f, 0.58, -hM / 2 + 0.24]} rotation={[-0.22, 0, 0]} castShadow material={upholstery} args={[(wM - chaiseW) / 2 - 0.08, 0.36, 0.13]} radius={0.05} smoothness={3} />
-        ))}
-        {/* Accent pillows — charcoal + rust */}
-        <RoundedBox position={[wM / 2 - 0.35, 0.56, -hM / 2 + 0.28]} rotation={[-0.25, -0.15, 0]} castShadow args={[0.4, 0.38, 0.12]} radius={0.05} smoothness={3}>
-          <meshStandardMaterial color="#3c4046" roughness={0.92} />
-        </RoundedBox>
-        <RoundedBox position={[-wM / 2 + chaiseW - 0.1, 0.56, -hM / 2 + 0.3]} rotation={[-0.25, 0.2, 0]} castShadow args={[0.36, 0.34, 0.12]} radius={0.05} smoothness={3}>
-          <meshStandardMaterial color="#8a5a3c" roughness={0.92} />
-        </RoundedBox>
-        {/* Folded knit throw resting on the chaise seat — two stacked layers read
-            as a neatly folded blanket (warm oatmeal, a cozy accent textile) */}
-        <RoundedBox position={[-wM / 2 + chaiseW / 2, 0.52, depth / 2 + 0.16]} rotation={[0, 0.08, 0]} castShadow args={[chaiseW * 0.72, 0.05, 0.42]} radius={0.03} smoothness={3}>
-          <meshStandardMaterial color="#71856a" roughness={0.98} metalness={0} />
-        </RoundedBox>
-        <RoundedBox position={[-wM / 2 + chaiseW / 2 + 0.02, 0.565, depth / 2 + 0.13]} rotation={[0, 0.08, 0]} castShadow args={[chaiseW * 0.66, 0.04, 0.34]} radius={0.03} smoothness={3}>
-          <meshStandardMaterial color="#849a7b" roughness={0.98} metalness={0} />
-        </RoundedBox>
-        {/* Armrest on the right end */}
-        <RoundedBox position={[wM / 2 - 0.09, 0.42, -hM / 2 + depth / 2]} castShadow material={upholstery} args={[0.18, 0.26, depth]} radius={0.06} smoothness={3} />
-        {/* Slim black feet */}
-        {([[-wM / 2 + 0.08, -hM / 2 + 0.08], [wM / 2 - 0.08, -hM / 2 + 0.08], [-wM / 2 + 0.08, hM / 2 - 0.08], [wM / 2 - 0.08, -hM / 2 + depth - 0.08], [-wM / 2 + chaiseW - 0.08, hM / 2 - 0.08]] as const).map(([x, z], i) => (
-          <mesh key={`f${i}`} position={[x, 0.05, z]} castShadow material={MAT.softBlack()}>
-            <cylinderGeometry args={[0.015, 0.02, 0.1, 10]} />
-          </mesh>
-        ))}
-      </group>
-    )
-  }
-
-  // SOFA: base, backrest, 3 cushions
   if (/^sofa/i.test(id)) {
-    const longSide = w >= h
-    const upholstery = upholsteryFor(item)
-    return (
-      <group>
-        {/* Base — soft rounded upholstery */}
-        <RoundedBox position={[0, 0.20, 0]} castShadow receiveShadow material={upholstery} args={[wM, 0.40, hM]} radius={0.05} smoothness={3} />
-        {/* Backrest */}
-        {longSide ? (
-          <RoundedBox position={[0, 0.50, -hM / 2 + 0.08]} castShadow material={upholstery} args={[wM, 0.40, 0.16]} radius={0.05} smoothness={3} />
-        ) : (
-          <RoundedBox position={[-wM / 2 + 0.08, 0.50, 0]} castShadow material={upholstery} args={[0.16, 0.40, hM]} radius={0.05} smoothness={3} />
-        )}
-        {/* Cushions: 3 seat + 3 plump leaning back cushions along the long side */}
-        {[0, 1, 2].map((i) => {
-          if (longSide) {
-            const cushW = (wM - 0.04) / 3 - 0.02
-            const x = -wM / 2 + (i + 0.5) * ((wM - 0.04) / 3) + 0.02
-            return (
-              <group key={i}>
-                <RoundedBox position={[x, 0.42, hM / 2 - 0.30]} castShadow material={upholstery} args={[cushW, 0.10, hM - 0.40]} radius={0.04} smoothness={2} />
-                <RoundedBox position={[x, 0.58, -hM / 2 + 0.20]} rotation={[-0.22, 0, 0]} castShadow material={upholstery} args={[cushW - 0.02, 0.36, 0.13]} radius={0.05} smoothness={3} />
-              </group>
-            )
-          } else {
-            const cushH = (hM - 0.04) / 3 - 0.02
-            const z = -hM / 2 + (i + 0.5) * ((hM - 0.04) / 3) + 0.02
-            return (
-              <group key={i}>
-                <RoundedBox position={[wM / 2 - 0.30, 0.42, z]} castShadow material={upholstery} args={[wM - 0.40, 0.10, cushH]} radius={0.04} smoothness={2} />
-                <RoundedBox position={[-wM / 2 + 0.20, 0.58, z]} rotation={[0, 0, 0.22]} castShadow material={upholstery} args={[0.13, 0.36, cushH - 0.02]} radius={0.05} smoothness={3} />
-              </group>
-            )
-          }
-        })}
-        {/* Accent throw pillows — charcoal + rust break the beige-on-beige
-            (the contrast textiles every reference interior has) */}
-        {longSide ? (
-          <>
-            <RoundedBox position={[-wM / 2 + 0.32, 0.56, -hM / 2 + 0.26]} rotation={[-0.25, 0.15, 0]} castShadow args={[0.42, 0.4, 0.12]} radius={0.05} smoothness={3}>
-              <meshStandardMaterial color="#3c4046" roughness={0.92} />
-            </RoundedBox>
-            <RoundedBox position={[wM / 2 - 0.32, 0.55, -hM / 2 + 0.27]} rotation={[-0.25, -0.12, 0]} castShadow args={[0.4, 0.38, 0.12]} radius={0.05} smoothness={3}>
-              <meshStandardMaterial color="#8a5a3c" roughness={0.92} />
-            </RoundedBox>
-          </>
-        ) : (
-          <>
-            <RoundedBox position={[-wM / 2 + 0.26, 0.56, -hM / 2 + 0.32]} rotation={[0, 0.15, -0.25]} castShadow args={[0.12, 0.4, 0.42]} radius={0.05} smoothness={3}>
-              <meshStandardMaterial color="#3c4046" roughness={0.92} />
-            </RoundedBox>
-            <RoundedBox position={[-wM / 2 + 0.27, 0.55, hM / 2 - 0.32]} rotation={[0, -0.12, -0.25]} castShadow args={[0.12, 0.38, 0.4]} radius={0.05} smoothness={3}>
-              <meshStandardMaterial color="#8a5a3c" roughness={0.92} />
-            </RoundedBox>
-          </>
-        )}
-        {/* Armrests at both ends of the long axis */}
-        {longSide ? (
-          <>
-            <RoundedBox position={[-wM / 2 + 0.09, 0.42, 0]} castShadow material={upholstery} args={[0.18, 0.26, hM - 0.06]} radius={0.06} smoothness={3} />
-            <RoundedBox position={[ wM / 2 - 0.09, 0.42, 0]} castShadow material={upholstery} args={[0.18, 0.26, hM - 0.06]} radius={0.06} smoothness={3} />
-          </>
-        ) : (
-          <>
-            <RoundedBox position={[0, 0.42, -hM / 2 + 0.09]} castShadow material={upholstery} args={[wM - 0.06, 0.26, 0.18]} radius={0.06} smoothness={3} />
-            <RoundedBox position={[0, 0.42,  hM / 2 - 0.09]} castShadow material={upholstery} args={[wM - 0.06, 0.26, 0.18]} radius={0.06} smoothness={3} />
-          </>
-        )}
-        {/* Legs for sofa – slender wood support */}
-        {([[-1,-1],[1,-1],[-1,1],[1,1]] as const).map(([sx, sz], i) => (
-          <mesh key={`sofa-leg-${i}`} position={[sx * (wM / 2 - 0.05), 0.10, sz * (hM / 2 - 0.05)]} castShadow material={woodFor(item, 'walnut')}>
-            <boxGeometry args={[0.08, 0.20, 0.08]} />
-          </mesh>
-        ))}
-      </group>
-    )
+    return <TailoredSofa width={wM} depth={hM} corner={/^sofa-corner/i.test(id)}
+      fabric={upholsteryFor(item)} frame={woodFor(item,'walnut')} linen={MAT.pillow()}/>
   }
-
-  // BED: mattress + pillow strip
   if (/^bed/i.test(id)) {
-    const frame = item.furnitureId === 'boxspringbett' ? upholsteryFor(item) : woodFor(item, 'walnut')
-    return (
-      <group>
-        {/* Frame */}
-        <RoundedBox position={[0, 0.10, 0]} castShadow receiveShadow material={frame} args={[wM + 0.05, 0.20, hM + 0.05]} radius={0.02} smoothness={2} />
-        {/* Mattress */}
-        <RoundedBox position={[0, 0.30, 0]} castShadow material={MAT.bedding()} args={[wM, 0.14, hM]} radius={0.04} smoothness={2} />
-        {/* Pillow pair — slightly tilted against the headboard */}
-        <RoundedBox position={[-wM / 4 + 0.01, 0.42, -hM / 2 + 0.17]} rotation={[-0.18, 0, 0]} castShadow material={MAT.pillow()} args={[wM / 2 - 0.14, 0.09, 0.32]} radius={0.04} smoothness={3} />
-        <RoundedBox position={[ wM / 4 - 0.01, 0.42, -hM / 2 + 0.17]} rotation={[-0.18, 0, 0]} castShadow material={MAT.pillow()} args={[wM / 2 - 0.14, 0.09, 0.32]} radius={0.04} smoothness={3} />
-        {/* Throw blanket across the foot of the bed — muted accent textile */}
-        <RoundedBox position={[0, 0.385, hM / 2 - 0.42]} castShadow args={[wM + 0.02, 0.035, 0.6]} radius={0.015} smoothness={2}>
-          <meshStandardMaterial color="#8a7d6b" roughness={0.95} metalness={0} />
-        </RoundedBox>
-        {/* Headboard */}
-        <RoundedBox position={[0, 0.55, -hM / 2 - 0.04]} castShadow material={frame} args={[wM + 0.05, 0.70, 0.05]} radius={0.02} smoothness={2} />
-        {/* Legs for bed */}
-        {([[-1,-1],[1,-1],[-1,1],[1,1]] as const).map(([sx, sz], i) => (
-          <mesh key={`bed-leg-${i}`} position={[sx * (wM / 2 - 0.05), 0.05, sz * (hM / 2 - 0.05)]} castShadow material={woodFor(item, 'walnut')}>
-            <boxGeometry args={[0.08, 0.10, 0.08]} />
-          </mesh>
-        ))}
-      </group>
-    )
+    return <TailoredBed width={wM} depth={hM} fabric={upholsteryFor(item)} linen={MAT.pillow()}
+      frame={item.furnitureId === 'boxspringbett' ? upholsteryFor(item) : woodFor(item,'walnut')} bedding={MAT.bedding()}/>
   }
 
   // COFFEE TABLE: low surface + 4 thin legs
@@ -3252,6 +3104,9 @@ export function FurnitureMesh({ furnitureId, w, h, item }: {
             <boxGeometry args={alongX ? [0.06, 0.71, Dm * 0.8] : [Dm * 0.8, 0.71, 0.06]} />
           </mesh>
         ))}
+        <group rotation-y={alongX ? 0 : Math.PI/2}>
+          <PlaceSettings length={Lm} depth={Dm} china={MAT.glazedCeramic()} metal={MAT.steel()}/>
+        </group>
         <mesh position={[0, 0.78, 0]} castShadow material={MAT.glazedCeramic()}>
           <cylinderGeometry args={[0.13, 0.085, 0.05, 24]} />
         </mesh>
@@ -4697,19 +4552,35 @@ function hashId(s: string): number {
   return h
 }
 
-function Furniture3D({ f }: { f: PlacedFurniture }) {
+function SelectionHalo({selected,radius}:{selected:boolean;radius:number}) {
+  const mesh=useRef<THREE.Mesh>(null)
+  const elapsed=useRef(0)
+  const reduced=useMemo(prefersReducedMotion,[])
+  useFrame(({invalidate},dt)=>{
+    if(!mesh.current || reduced || elapsed.current>=1)return
+    const t=elapsed.current=Math.min(1,elapsed.current+Math.min(dt,.05)*2.6)
+    mesh.current.scale.setScalar(1-.21*Math.cos(t*7.6)*(1-t)**3)
+    if(t<1)invalidate()
+  })
+  return <mesh ref={mesh} renderOrder={selected?90:0} position-y={.027} rotation-x={-Math.PI/2}>
+    <ringGeometry args={[radius+.045,radius+(selected?.073:.059),112]}/>
+    <meshBasicMaterial depthTest={!selected} color={selected?'#99e4db':'#f1e7d8'} transparent depthWrite={false} opacity={selected?.92:.61}/>
+  </mesh>
+}
+
+function Furniture3D({ f, preview=false }: { f: PlacedFurniture; preview?:boolean }) {
   const groupRef = useRef<THREE.Group>(null)
   const [hovered, setHovered] = useState(false)
   const entry = FURN_MAP[f.furnitureId]
   const [w, h] = f.size ?? entry?.size ?? [60, 60]
   const setSelection = usePlanStore((s) => s.setSelection)
   const selection = usePlanStore((s) => s.selection)
-  const isSelected = selection.type === 'furniture' && selection.ids.includes(f.id)
+  const isSelected = preview || (selection.type === 'furniture' && selection.ids.includes(f.id))
 
-  // Subtle lift on hover
+  const reduceLift = useMemo(prefersReducedMotion,[])
   useFrame((_, dt) => {
     if (!groupRef.current) return
-    const target = hovered ? 0.015 : 0
+    const target = hovered && !reduceLift ? 0.015 : 0
     groupRef.current.position.y += (target - groupRef.current.position.y) * Math.min(1, dt * 8)
   })
 
@@ -4721,6 +4592,16 @@ function Furniture3D({ f }: { f: PlacedFurniture }) {
       onPointerOut={(e) => { e.stopPropagation(); setHovered(false); document.body.style.cursor = '' }}
       onClick={(e) => { e.stopPropagation(); setSelection({ type: 'furniture', ids: [f.id] }) }}
     >
+      {preview && <group position-y={1.66}>
+        <mesh rotation-z={Math.PI} renderOrder={92}>
+          <coneGeometry args={[.145,.25,32]}/>
+          <meshBasicMaterial color="#a6ffed" transparent depthTest={false} depthWrite={false} toneMapped={false}/>
+        </mesh>
+        <mesh position-y={.16} renderOrder={93}>
+          <sphereGeometry args={[.14,32,18]}/>
+          <meshBasicMaterial color="#142729" transparent depthTest={false} depthWrite={false} toneMapped={false}/>
+        </mesh>
+      </group>}
       <group ref={groupRef}>
         {/* Merge this piece's own sub-meshes per material. Merging ACROSS
             pieces would kill hover and selection; merging within one keeps the
@@ -4730,12 +4611,7 @@ function Furniture3D({ f }: { f: PlacedFurniture }) {
         <Static freeze={false} minBatch={2}>
           <GltfModel id={f.furnitureId} fallback={<FurnitureMesh furnitureId={f.furnitureId} w={w} h={h} item={f} />} />
         </Static>
-        {(isSelected || hovered) && (
-          <mesh position={[0, 0.002, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[Math.max(M(w), M(h)) / 2 + 0.06, Math.max(M(w), M(h)) / 2 + 0.075, 64]} />
-            <meshBasicMaterial color={isSelected ? '#C7A24E' : '#E6CC86'} transparent opacity={isSelected ? 0.7 : 0.35} />
-          </mesh>
-        )}
+        {(isSelected || hovered) && <SelectionHalo key={String(isSelected)} selected={isSelected} radius={Math.max(M(w), M(h))/2}/>}
       </group>
     </group>
   )
@@ -5713,7 +5589,7 @@ const arrivalBus = new Set<() => void>()
  * absolute camera that lands zoomed into a corner on any plan but the original.
  * Runs once per mount so it never fights the user's orbiting.
  */
-function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false, request }: { request?: number; wM: number; hM: number; cx: number; cz: number; site?: boolean; city?: boolean; facade?: boolean }) {
+function CameraFit({ tabletop, wM, hM, cx, cz, site = false, city = false, facade = false, request }: { tabletop:boolean; request?: number; wM: number; hM: number; cx: number; cz: number; site?: boolean; city?: boolean; facade?: boolean }) {
   const camera = useThree((s) => s.camera)
   const controls = useThree((s) => s.controls) as { target: THREE.Vector3; enabled: boolean; update: () => void } | null
   // Millimetre offsets between asphalt, kerbs and paint lose precision
@@ -5770,7 +5646,9 @@ function CameraFit({ wM, hM, cx, cz, site = false, city = false, facade = false,
     // Ziel ist die Pose der aktiven Ansicht: Puppenhaus ('persp') oder
     // Lageplan ('site') — so landet auch der Wechsel Ich-Perspektive → Lageplan
     // direkt in der Übersicht statt erst im Puppenhaus.
-    const { pos: toPos, target } = presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city, aspect: size.width / size.height })
+    const { pos: toPos, target } = tabletop
+      ? studioPose(cx,cz,wM,hM,size.width/size.height,studioFill(size.height,size.width))
+      : presetPose(site ? 'site' : facade ? 'facade' : 'persp', { cx, cz, span: Math.max(wM, hM), city, aspect: size.width / size.height })
     lastTo.current = toPos.clone()
     const vx = toPos.x - cx, vz = toPos.z - cz
     const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
@@ -5933,10 +5811,15 @@ function occluded(px: number, py: number, pz: number): boolean {
   }
   return false
 }
-function facadePose(cx: number, cz: number, span: number): { pos: THREE.Vector3; target: THREE.Vector3 } {
+function facadePose(cx: number, cz: number, span: number, aspect=1.6): { pos: THREE.Vector3; target: THREE.Vector3 } {
   const up = Math.max(0, facadeStoreys - 1)
-  const dz = Math.max(17, span * 1.4) * (1 + 0.28 * up), dx = Math.max(10, span * 0.9) * (1 + 0.28 * up), hgt = Math.max(3.2, span * 0.24) + 1.5 * up
-  const R = Math.hypot(dx, dz), base = Math.atan2(dx, dz), ty = 1.3 + 1.3 * up
+  // A portrait screen has a much narrower horizontal lens. Retreat on
+  // a shallow crane shot so neighbouring roofs don't obscure the entrance.
+  const tight=Math.max(0,Math.min(1,(1.2-aspect)/.63))
+  const dz=Math.max(17,span*1.4)*(1+.28*up), dx=Math.max(10,span*.9)*(1+.28*up)
+  const R=Math.max(Math.hypot(dx,dz),span*(.46+1.79/Math.max(.32,aspect)))
+  const base=Math.atan2(dx,dz)-.37*tight,ty=1.3+1.3*up+tight
+  const hgt=Math.max(3.2,span*.24)+1.5*up+R*.32*tight
   let best = { px: cx + dx, pz: cz + dz, hits: Infinity }
   search: for (const scale of [1, 0.84, 1.18]) {
     for (const off of [0, -0.5, 0.42, -1.05, 0.95, -1.6, 1.55, Math.PI - 0.55, Math.PI + 0.5]) {
@@ -5977,7 +5860,7 @@ function presetPoseRaw(preset: CamPreset, frame: SiteFrame): { pos: THREE.Vector
     // Standpunkt (~3 m, wie mit erhobener Kamera am Gehweg), schräg vor der
     // Planunterseite (+z, Eingangsseite der Vorlagen), Ziel auf Fassadenhöhe.
     case 'facade': {
-      if (!city) return facadePose(cx, cz, span)
+      if (!city) return facadePose(cx, cz, span, frame.aspect)
       const dz = Math.max(17, span * 1.4), dx = Math.max(10, span * 0.9)
       return { pos: new THREE.Vector3(cx + dx * 0.55, Math.max(3.2, span * 0.24), cz + dz), target: new THREE.Vector3(cx + dx * 0.06, 1.3, cz) }
     }
@@ -6395,7 +6278,8 @@ function CinematicFocus({ walkMode }: { walkMode: boolean }) {
 /** Flies the orbit camera like a AAA game: eased arcs to presets/rooms and the
  *  full Kino-Tour. Controls are paused during a flight and handed back after;
  *  any tap/drag or Esc cancels and returns control instantly. */
-function CinematicDirector({ req, hud, onTourEnd, city = false }: {
+function CinematicDirector({ req, hud, onTourEnd, city = false, tabletop = false }: {
+  tabletop?: boolean
   req: FlightReq | null
   hud: React.MutableRefObject<TourHud>
   onTourEnd: () => void
@@ -6409,6 +6293,7 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
   const onTourEndRef = useRef(onTourEnd); onTourEndRef.current = onTourEnd
   const doc = usePlanStore((s) => s.doc)
   const floor = useMemo(() => doc?.floors.find((f) => f.id === doc?.activeFloorId), [doc])
+  const screen = useThree(s => s.size)
   const aspect = useThree(s => s.size.width / s.size.height)
   const invalidate = useThree(s => s.invalidate)
   const frame = useMemo(() => {
@@ -6503,9 +6388,16 @@ function CinematicDirector({ req, hud, onTourEnd, city = false }: {
 
     // Single glide — preset pose or room fly-in, along a lifted arc so the
     // camera swoops instead of tracking a straight line.
-    const pose = req.kind === 'preset'
-      ? presetPose(req.preset, frame)
-      : roomPose(floor.rooms.find((r) => r.id === req.roomId) ?? floor.rooms[0], fromPos)
+    const room=req.kind==='room'?floor.rooms.find(r=>r.id===req.roomId):null
+    const focused=room && room.polygon.length>=3
+    const xs=focused?room.polygon.map(p=>M(p.x)):[0,M(floor.extent.width)]
+    const zs=focused?room.polygon.map(p=>M(p.y)):[0,M(floor.extent.height)]
+    const pose = tabletop
+      ? studioPose((Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2,
+          Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs),aspect,
+          studioFill(screen.height,screen.width),req.kind==='preset'&&req.preset==='top',!!focused)
+      : req.kind==='room' && room ? roomPose(room,fromPos)
+      : presetPose(req.kind==='preset'?req.preset:'persp',frame)
     if (prefersReducedMotion()) {
       camera.position.copy(pose.pos)
       camera.lookAt(pose.target)
@@ -7009,6 +6901,8 @@ function OnDemandContactShadows(props: React.ComponentProps<typeof ContactShadow
 }
 
 interface SceneProps {
+  draftPiece?: PlacedFurniture
+  tabletop?: boolean
   planPhoto?: boolean; env: EnvironmentState; floorVariant: FloorVariant; wallMaterialId: string; walkMode: boolean; siteMode?: boolean; pointerLock?: boolean; envPreset: EnvPreset; showHouse: boolean;
   stackView: boolean; houseStyle: HouseStyle; residents: number; onResidentStatus?: (s: ResidentStatus) => void; season: Season; precip: Precip;
   cityStyle: CityStyle; streetLife: boolean; onWorldSource?: (s: WorldSource) => void;
@@ -7027,7 +6921,7 @@ function Scene(props: SceneProps) {
   return <FloorScene {...props} doc={doc} floor={floor} />
 }
 
-function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, onWorldLoading, onOverview, request, planPhoto = false }: SceneProps & { doc: PlanDocument; floor: Floor }) {
+function FloorScene({ doc, floor, draftPiece, tabletop=false, env, floorVariant, wallMaterialId, walkMode, siteMode = false, pointerLock = false, city = null, envPreset, showHouse, stackView, houseStyle, residents, onResidentStatus, season, precip, cityStyle, streetLife, onWorldSource, onGroundStatus, onWorldLoading, onOverview, request, planPhoto = false }: SceneProps & { doc: PlanDocument; floor: Floor }) {
   // Fotoplan: tagsüber ohne Kunstlicht (sonst helle Lichtpfützen in der Draufsicht), ab Dämmerung an.
   // Außenansicht (Fassade an) bei Tag ebenfalls ohne Kunstlicht: tagsüber wirken Fenster von außen
   // dunkel und spiegelnd — leuchtende Vorhänge am Nachmittag verraten das Rendering (Runde 9).
@@ -7035,10 +6929,10 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
   // and its devices, and restore the whole floor when the roof opens.
   const closedSite = siteMode && showHouse
   const visibleFromSite = (point: Point) => !closedSite || floor.rooms.some(r => r.zoneType === 'outdoor' && inPolygon(point, r.polygon))
-  const lampsOn = !closedSite && ((!planPhoto && !showHouse) || env.phase === 'night' || env.phase === 'dusk' || env.phase === 'goldenHour')
+  const lampsOn = !closedSite && ((!planPhoto && !showHouse && !tabletop) || env.phase === 'night' || env.phase === 'dusk' || env.phase === 'goldenHour')
   // Fotoplan nachts wie in den Startseiten-Bildern (plan-wk.cjs `dim`): Grundlicht gedämpft, damit das
   // Raumlicht trägt — und der Licht-Schalter der Raum-Leiste sichtbar wirkt (Claude, Runde 8).
-  const photoDim = !planPhoto ? 1 : env.phase === 'night' ? 0.22 : env.phase === 'dusk' ? 0.45 : env.phase === 'goldenHour' ? 0.75 : 1
+  const photoDim = !planPhoto && !tabletop ? 1 : env.phase === 'night' ? 0.22 : env.phase === 'dusk' ? 0.45 : env.phase === 'goldenHour' ? 0.75 : 1
   // Fotoplan bei Tag = „gerenderter Grundriss" wie in Nicos Zielbild (Runde 9): helles, neutrales
   // Studiolicht von oben links, weiche Schatten nach rechts unten, unabhängig vom Sonnenstand.
   const studio = planPhoto && !lampsOn
@@ -7118,7 +7012,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
   const detail: WorldDetail = ULTRA ? 'high' : rich ? 'medium' : 'low'
   const centreVec = useMemo(() => ({ x: cx, z: cz }), [cx, cz])
   const { world, source: worldSource, loading } = useNeighbourhood({
-    enabled: !planPhoto && !city,
+    enabled: !tabletop && !planPhoto && !city,
     planId: doc?.id ?? 'omega',
     geo: doc?.geo,
     style: cityStyle,
@@ -7167,7 +7061,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
    * 4096, weil dort auch größere Grundstücke scharf bleiben sollen.
    */
   const ortho = useOrthophotoGround({
-    enabled: !planPhoto && !city && worldSource !== 'generated',
+    enabled: !tabletop && !planPhoto && !city && worldSource !== 'generated',
     geo: doc?.geo,
     groundSizeM: world.extentM * 2.4,
     // Pixelzahl aus der Bodenkante ableiten statt fest vorzugeben.
@@ -7224,18 +7118,19 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
           Sonnenscheibe, Sonnenhof und Horizontdunst (siehe SkyDome). Der
           CSS-Verlauf am Canvas bleibt als Rückfall für den Moment vor dem
           ersten Zeichnen bestehen. */}
-      <SkyDome env={env} groundAlbedo={groundAlbedo} />
-      <fog attach="fog" args={city
+      {!tabletop && <SkyDome env={env} groundAlbedo={groundAlbedo} />}
+      {!tabletop && <fog attach="fog" args={city
         // Stadt: die Gracht vor dem Haus bleibt klar, die Altstadt verliert sich im Dunst
         // (Kamera-Fernebene 1 000 m — dahinter wäre ohnehin nichts mehr).
         ? [env.sky.horizonColor, Math.max(70, Math.max(wM, hM) * 4), 950]
         : siteMode
           ? [env.sky.horizonColor, 115, Math.max(430, world.extentM * 1.9)]
-          : [env.sky.horizonColor, Math.max(wM, hM) * 2.4, Math.max(world.extentM * 1.9, Math.max(wM, hM) * 7.5)]} />
+          : [env.sky.horizonColor, Math.max(wM, hM) * 2.4, Math.max(world.extentM * 1.9, Math.max(wM, hM) * 7.5)]} />}
       {/* Die Faktoren 0,72 (hier) und 0,56 (Ambient, weiter unten) sind in
           `deriveEnvironment` eingerechnet — siehe dort. Zwei Stellen, die
           dieselbe Helligkeit skalieren, waren der Grund, warum das
           Lichtmodell sich nicht mehr am Bild nachrechnen liess. */}
+      {tabletop && <directionalLight position={[cx+4,11,cz+8]} color="#fff4e8" intensity={.61*photoDim}/>}
       <hemisphereLight args={studio ? ['#fffaf2', '#c9b391', 0.7] : [new THREE.Color(env.lighting.hemisphere.skyColor).lerp(new THREE.Color('#ffefd6'), 0.16), env.lighting.hemisphere.groundColor, env.lighting.hemisphere.intensity * photoDim]} />
       {/* Trim the flat uniform fill hard so the directional key, cove strips and
           corner AO shape the walls — the reference's moody falloff instead of a
@@ -7326,7 +7221,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       {lampsOn && <CoveLighting rooms={floor.rooms} walls={floor.walls ?? []} />}
 
       {/* Night-city backdrop — visible through windows in evening/night */}
-      {!city && !planPhoto && !showHouse && <CityBackdrop span={world.extentM * 0.85} cx={cx} cz={cz} daylightScale={env.lighting.exteriorAlbedoScale} />}
+      {!tabletop && !city && !planPhoto && !showHouse && <CityBackdrop span={world.extentM * 0.85} cx={cx} cz={cz} daylightScale={env.lighting.exteriorAlbedoScale} />}
 
       {/* Live Digital Twin — same runtime + same room aggregation as the 2D floorplan. */}
       <LiveTwinReflection rooms={floor.rooms} />
@@ -7345,7 +7240,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       {/* The Living World — a procedurally planned neighbourhood around the plan:
           a connected street graph, blocks subdivided into plots, houses in the
           selected regional style, a local centre and a park (see lib/world). */}
-      {planPhoto ? null : city ? (
+      {tabletop ? <StudioBase width={wM} depth={hM}/> : planPhoto ? null : city ? (
         // Eigene Suspense-Grenze: die Stadt lädt nach, das Haus steht sofort da.
         <Suspense fallback={null}>
           <CityModel city={city} floor={floor} light={isHandheld() || tier === 'low'} daylightScale={env.lighting.exteriorAlbedoScale} />
@@ -7365,7 +7260,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
 
       {/* Traffic and people. Off in walkthrough (the camera is inside anyway)
           and on the low tier, where the frame budget belongs to the interior. */}
-      {streetLife && !walkMode && !city && !planPhoto && (
+      {streetLife && !tabletop && !walkMode && !city && !planPhoto && (
         <StreetLife
           world={world}
           phase={env.phase}
@@ -7389,7 +7284,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
 
       {/* Terrace privacy fences + parking court with premium cars. */}
       {/* Außenansicht: Garten kommt aus HouseFacade — Sichtschutz und Parkhof würden die Fassade verdecken. */}
-      {!(showHouse && !city) && <TerraceParking rooms={floor.rooms} daylightScale={env.lighting.exteriorAlbedoScale} />}
+      {!tabletop && !planPhoto && !(showHouse && !city) && <TerraceParking rooms={floor.rooms} daylightScale={env.lighting.exteriorAlbedoScale} />}
 
       {/* Floor + contact shadows. Position contact shadows just below items, not at the floor itself */}
       <FloorPlane width={width} height={height} variant={floorVariant} />
@@ -7538,10 +7433,11 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       })()}
 
       {/* Devices */}
-      {floor.devices.filter(d => visibleFromSite(d.position)).map((d: PlacedDevice) => <Device3D key={d.id} d={d} />)}
+      {!planPhoto && floor.devices.filter(d => visibleFromSite(d.position)).map((d: PlacedDevice) => <Device3D key={d.id} d={d} />)}
 
       {/* Furniture */}
-      {floor.furniture.filter((f: PlacedFurniture) => !f.hidden && visibleFromSite(f.position)).map((f: PlacedFurniture) => {
+      {draftPiece && <Furniture3D key={draftPiece.id} f={draftPiece} preview/>}
+      {(!planPhoto || floor.layers.furniture) && floor.furniture.filter((f: PlacedFurniture) => f.id!==draftPiece?.id && !f.hidden && visibleFromSite(f.position)).map((f: PlacedFurniture) => {
         const dark = floor.rooms.some((r: Room) => r.lightsOff && inPolygon(f.position, r.polygon))
         return <LampsOffCtx.Provider key={f.id} value={dark}><Furniture3D f={f} /></LampsOffCtx.Provider>
       })}
@@ -7550,7 +7446,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
       {(floor.blasterAssets ?? []).filter((a) => !a.hidden).map((a) => <BlasterAsset3D key={a.id} asset={a} />)}
 
       {/* Frame the dollhouse to the plan size on entry */}
-      {!walkMode && !planPhoto && <CameraFit request={request} wM={wM} hM={hM} cx={cx} cz={cz} site={siteMode} city={!!city} facade={showHouse} />}
+      {!walkMode && !planPhoto && <CameraFit tabletop={tabletop} request={request} wM={wM} hM={hM} cx={cx} cz={cz} site={siteMode} city={!!city} facade={showHouse} />}
 
       {/* Camera controls. The dollhouse itself needs about 42 m of dolly, but
           the generated estate around it is hundreds of metres across — a hard
@@ -7567,7 +7463,7 @@ function FloorScene({ doc, floor, env, floorVariant, wallMaterialId, walkMode, s
           screenSpacePanning={!siteMode}
           minDistance={siteMode ? 14 : 1.5}
           maxDistance={city ? 460 : siteMode ? 245 : Math.max(42, world.extentM * 1.6)}
-          maxPolarAngle={siteMode ? 1.19 : Math.PI / 2.05}
+          maxPolarAngle={siteMode ? 1.19 : tabletop ? 1.36 : Math.PI / 2.05}
           target={[cx, 0.2, cz]}
           rotateSpeed={0.6}
           zoomSpeed={0.8}
@@ -7712,6 +7608,9 @@ function LoadingFallback() {
 }
 
 interface AtelierScene {
+  draftPiece?: PlacedFurniture
+  onPlace?: (point:Point)=>void
+  focus?: {room?:string; top?:boolean; nonce:number}
   walk: boolean
   /** Lageplan: feste Übersicht über Haus + Nachbarschaft (dritter Ansichtsmodus). */
   site?: boolean
@@ -7794,6 +7693,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
   const walkMode=atelier?.walk ?? internalWalk
   const siteMode = !!atelier?.site && !walkMode
   const city: CityId | null = atelier?.city ?? null
+  const tabletop = !!atelier && !planPhoto && !siteMode && !walkMode && !atelier.house
   // Stadtmodelle sind 4–7 MB: beim ersten Öffnen Fortschritt zeigen statt einer leeren Kulisse.
   // Selektor in 10-%-Schritten: ThreeDView rendert nur bei Stufenwechsel neu, nicht bei jedem Byte.
   const cityLoadPct = useProgress((s) => (s.active && /\/models\/city\//.test(s.item ?? '') ? Math.round(s.progress / 10) * 10 : -1))
@@ -7866,6 +7766,32 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
   // Lageplan ⇄ Puppenhaus: als Flug zwischen den festen Posen. Kommt man aus
   // der Ich-Perspektive, übernimmt CameraFit beim Wiedereinhängen (es kennt
   // `siteMode`) — ein zusätzlicher Flug würde mit dessen Intro kollidieren.
+  const focus=atelier?.focus
+  const lastFocus=useRef(focus?.room?undefined:focus?.nonce)
+  useEffect(()=>{
+    if(!focus || lastFocus.current===focus.nonce)return
+    lastFocus.current=focus.nonce
+    if(!tabletop)return
+    setFlyReq(prev=>focus.room
+      ? {kind:'room',roomId:focus.room,nonce:(prev?.nonce??0)+1}
+      : {kind:'preset',preset:focus.top?'top':'persp',nonce:(prev?.nonce??0)+1})
+  },[focus,tabletop])
+  // A changed viewport needs a fresh projection, especially after rotating a phone.
+  useEffect(()=>{
+    const exterior=atelier?.house && !siteMode && !walkMode
+    if(!tabletop&&!exterior)return
+    let timer=0
+    const refit=()=>{
+      window.clearTimeout(timer)
+      timer=window.setTimeout(()=>setFlyReq(prev=>exterior
+        ? {kind:'preset',preset:'facade',nonce:(prev?.nonce??0)+1}
+        : prev?.kind==='room'
+        ? {...prev,nonce:prev.nonce+1}
+        : {kind:'preset',preset:prev?.kind==='preset'&&prev.preset==='top'?'top':'persp',nonce:(prev?.nonce??0)+1}),220)
+    }
+    window.addEventListener('resize',refit)
+    return ()=>{window.removeEventListener('resize',refit);window.clearTimeout(timer)}
+  },[tabletop,atelier?.house,siteMode,walkMode])
   const prevCam = useRef({ site: siteMode, walk: walkMode, house: !!atelier?.house })
   useEffect(() => {
     const prev = prevCam.current
@@ -8279,7 +8205,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
       )}
 
       {/* 3D Canvas */}
-      <div ref={viewportRef} className="flex-1 relative">
+      <div ref={viewportRef} className="flex-1 min-h-0 min-w-0 relative">
         {!texturesReady && <LoadingFallback />}
         {/* Ich-Perspektive im Atelier: kurz sagen, wie man sich bewegt. */}
         {atelier && walkMode && !cityLoading && (
@@ -8302,7 +8228,7 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
             camera={{ position: [6, 6, 8], fov: 38 }}
             shadows="soft"
             dpr={[1, dpr]}
-            frameloop={planPhoto || (siteMode && !city && (!streetLife || !overview?.streets)) ? 'demand' : 'always'}
+            frameloop={planPhoto || (tabletop && !residents) || (siteMode && !city && (!streetLife || !overview?.streets)) ? 'demand' : 'always'}
             gl={{
               antialias: true,
               alpha: false,
@@ -8343,21 +8269,22 @@ function ThreeDStage({ onClose, embedded = false, preview = false, atelier, plan
             {siteMode && overview && <SiteFootprint overview={overview} path={footprint} />}
             <CaptureHelper captureRef={captureRef} />
             {atelier && <AtelierCapture target={atelier.capture} onReady={atelier.onReady}/>}
-            {!walkMode && <CinematicDirector req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
+            {!walkMode && <CinematicDirector tabletop={tabletop} req={flyReq} hud={tourHud} onTourEnd={endTour} city={!!city} />}
             <ToneMapController photo={photoLook} exposure={env.lighting.exposure * (siteMode ? 1.18 : 1)} />
-            <Scene request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />
+            {tabletop && atelier?.draftPiece && atelier.onPlace && <FloorPicker onPoint={atelier.onPlace}/>}
+            <Scene draftPiece={tabletop?atelier?.draftPiece:undefined} tabletop={tabletop} request={flyReq?.nonce} onOverview={setOverview} onWorldLoading={setWorldLoading} env={env} floorVariant={floorVariant} wallMaterialId={wallMaterialId} walkMode={walkMode} siteMode={siteMode} pointerLock={!atelier && !preview} city={city} envPreset={envPreset} showHouse={atelier ? !!atelier.house && !walkMode : showHouse} stackView={stackView} houseStyle={atelier && city ? CITIES[city].houseStyle : atelier?.style ?? houseStyle} residents={residents} onResidentStatus={setResidentStatus} season={atelier ? 'summer' : season} precip={precip} cityStyle={cityStyle} streetLife={streetLife} onWorldSource={setWorldSource} onGroundStatus={setGroundNote} planPhoto={planPhoto} />
             {/* Mobile keeps the cheap pass (SMAA + grading, no MSAA target):
                 the black canvas turned out to be the reduced-motion tier, not
                 post-processing, so there is no reason to give up edge quality
                 and contrast here. Only the heavy branch below — MSAA 4x, N8AO,
                 DOF, bloom — stays desktop-only. */}
             <RenderFXBoundary>
-              {planPhoto && readTier() !== 'off' && !isMobileDevice() ? (
+              {(planPhoto || (tabletop && isHQ() && dpr<=1)) && readTier() !== 'off' && !isMobileDevice() ? (
                 /* Fotoplan (Runde 9): gerenderter Grundriss — Verdeckung für Kontaktschatten unter
                    Möbeln und in Wandecken, klare Kurve, KEINE Vignette, keine Tiefenunschärfe, keine
                    Farbsäume: das Bild liegt unter einer Zeichnung und muss bis in die Ecken stimmen. */
                 <EffectComposer multisampling={isHQ() ? 4 : 2}>
-                  <N8AO aoRadius={0.55} distanceFalloff={0.55} intensity={2.8} quality="medium" halfRes={!isHQ()} color="#1a140e" />
+                  <N8AO aoRadius={tabletop?.86:.55} distanceFalloff={tabletop?.92:.55} intensity={tabletop?3:2.8} quality="medium" halfRes={!isHQ()} color="#1a140e" />
                   <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
                   <HueSaturation saturation={0.1} />
                   <BrightnessContrast brightness={0} contrast={0.1} />
