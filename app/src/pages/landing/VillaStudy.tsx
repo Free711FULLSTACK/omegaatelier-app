@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Layers, Moon, MoveHorizontal, RotateCcw, Sun, Sunset } from 'lucide-react'
+import { Scan, Layers, Moon, MoveHorizontal, RotateCcw, Sun, Sunset } from 'lucide-react'
 import type { mountVilla } from './villa'
 
 const names = ['Eiche','Kalkstein','Graphit']
-const start = {hour:17, finish:0, open:false, replay:0}
+const start = {hour:17, finish:0, open:false, inside:false, replay:0}
 
 export function VillaStudy() {
   const canvas=useRef<HTMLCanvasElement>(null)
@@ -35,7 +35,7 @@ export function VillaStudy() {
   useEffect(()=>{model.current?.update(values)},[values,ready])
   const Light=values.hour>=20?Moon:values.hour>=17?Sunset:Sun
   const label=values.open?'Geschosse schließen':'Geschosse trennen'
-  return <figure className="villa">
+  return <figure className="villa" data-inside={values.inside} data-night={values.hour>=19}>
     <i id="licht"/><i id="fassade"/>
     {failed ? <><img className="villa-fallback" src="/atelier/render.webp" alt="Haus am Feld im Abendlicht"/>
       <figcaption>3D ist auf diesem Gerät nicht verfügbar. <a href="#architektur">Hausansichten ansehen</a></figcaption></> : <>
@@ -57,13 +57,17 @@ export function VillaStudy() {
         }}/>
       <div className="villa-tools">
         <span><MoveHorizontal size={15}/>Zum Drehen ziehen</span>
-        <button type="button" aria-pressed={values.open} onClick={()=>set(v=>({...v,open:!v.open}))}>
+        <button type="button" aria-pressed={values.inside} aria-label="Erdgeschoss zeigen" onClick={()=>set(v=>({...v,inside:!v.inside,open:false}))}>
+          <Scan size={16}/> <span>Erdgeschoss</span>
+        </button>
+        <button type="button" aria-pressed={values.open} onClick={()=>set(v=>({...v,inside:false,open:!v.open}))}>
           <Layers size={16}/> {label}
         </button>
         <button type="button" aria-label="Aufbau wiederholen" title="Aufbau wiederholen" onClick={()=>set({...start,replay:values.replay+1})}>
           <RotateCcw key={values.replay} size={16}/>
         </button>
       </div>
+      {values.inside&&<span className="villa-caption" role="status">Erdgeschoss · Wohnen am Wasser</span>}
       <figcaption className="villa-bar">
         <label><Light key={Light.displayName} size={19}/><input aria-label="Sonnenstand" type="range" min="7" max="23" step="0.25"
           value={values.hour} aria-valuetext={stamp(values.hour)+' Uhr'} onChange={e=>set({...values,hour:e.target.valueAsNumber})}/>

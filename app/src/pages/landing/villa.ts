@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { isHQ } from '@/lib/quality'
 
-export type VillaSettings = { hour:number; finish:number; open:boolean; replay:number }
+export type VillaSettings = { hour:number; finish:number; open:boolean; inside:boolean; replay:number }
 export const finishes = ['#b77846','#ece3d1','#434643']
 
 /** A small, independent scene. Storeys can be assembled without changing any
@@ -19,7 +19,10 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
   const sky=new T.HemisphereLight('#fff8eb','#d7b99b',1.25)
   const sun=new T.DirectionalLight('#ffddaf',3)
   sun.castShadow=true
-  sun.shadow.mapSize.setScalar(isHQ()?2048:1024)
+  sun.shadow.mapSize.setScalar(isHQ()&&canvas.clientWidth>=560?1536:1024)
+  // Camera movement alone does not invalidate the directional shadow.
+  renderer.shadowMap.autoUpdate=false
+  let shadowState=''
   Object.assign(sun.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:65})
   sun.shadow.normalBias=.018
   sun.shadow.bias=-.0002
@@ -103,6 +106,37 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
   box(ground,trim,-2,.24,-.05,1.87,.39,.86)
   box(ground,stone,-2,.47,-.05,2,.08,.92)
   for(let i=0;i<14;i++)box(ground,board,1.12+i*.26,.10+i*.209,-2.47,.28,.14,1.03)
+  // The cutaway reveals the kitchen, oak fins, dining nook and pool deck.
+  const enamel=material('#455b51',.44), brass=material('#c89f63',.31)
+  brass.metalness=.6
+  box(ground,enamel,4.24,1.31,-2.84,1.48,2.62,.75)
+  for(let i=0;i<5;i++)box(ground,skin,3.68+.283*i,1.29,-2.45,.269,2.56,.04)
+  box(ground,trim,4.27,.48,-.77,1.1,.94,2.31)
+  box(ground,stone,4.27,.98,-.77,1.23,.078,2.42)
+  box(ground,dark,4.32,1.025,-1.34,.68,.019,.75)
+  box(ground,brass,4.56,1.19,-.25,.04,.32,.04)
+  box(ground,brass,4.46,1.34,-.25,.22,.038,.04)
+  for(let i=0;i<10;i++)box(ground,board,.66,1.4,-3.04+i*.154,.11,2.8,.069)
+  box(ground,board,2.17,.77,-.34,1.03,.095,2.14)
+  for(const z of [-1.12,-.34,.44])for(const side of [-1,1]){
+    box(ground,enamel,2.17+side*.68,.455,z,.47,.12,.48)
+    box(ground,trim,2.17+side*.91,.72,z,.05,.57,.49)
+    for(const t of [-1,1])box(ground,frame,2.17+side*.68,.20,z+t*.18,.35,.40,.038)
+    box(ground,bedding,2.17+side*.28,.832,z,.31,.025,.32)
+  }
+  for(const z of [-1.02,.37]){
+    box(ground,frame,2.17,.356,z,.8,.71,.056)
+    box(ground,frame,2.17,2.35,z,.018,.95,.018)
+    box(ground,brass,2.17,1.86,z,.55,.13,.55)
+    box(ground,strip,2.17,1.78,z,.47,.034,.47)
+  }
+  for(const z of [1.32,-.37]){
+    box(upper,board,4.53,.52,z,1.81,.16,.79)
+    box(upper,sand,4.53,.68,z,1.78,.16,.76)
+    box(upper,bedding,3.90,.84,z,.48,.16,.72)
+    for(const x of [3.86,5.2])box(upper,dark,x,.38,z,.046,.16,.65)
+  }
+  for(let i=0;i<13;i++)box(base,strip,-6+i*.64,.128,4.78,.19,.018,.02)
   lamp(ground,-3,.41);lamp(ground,.07,-.24);lamp(ground,4.45,-1.15)
   box(upper,stone,0,.095,-.63,12.12,.33,6.8)
   box(upper,dark,0,.293,-.63,12,.065,6.68)
@@ -126,6 +160,15 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
   box(cap,concrete,-1.31,.26,-.7,9.07,.04,5.81)
   for(let i=0;i<6;i++)box(cap,trim,-1.31,.284,-3.1+i*.96,9,.008,.018)
   box(cap,strip,-1.27,-.17,2.25,8.7,.04,.06)
+  // Jointed parapet with a recessed roof terrace, rather than a solid slab.
+  for(const z of [-3.69,2.29])box(cap,stone,-1.31,.353,z,9.37,.19,.11)
+  for(const x of [-5.945,3.325])box(cap,stone,x,.353,-.7,.11,.19,5.91)
+  for(let i=0;i<10;i++)box(cap,trim,-5.36+i*.9,.284,-.7,.012,.008,5.76)
+  for(let i=0;i<3;i++){
+    box(cap,frame,-3.53+i*1.25,.344,-1.59,1.19,.13,2.29)
+    box(cap,glass,-3.53+i*1.25,.422,-1.59,1.12,.03,2.2)
+    for(let n=0;n<5;n++)box(cap,concrete,-3.53+i*1.25,.44,-2.4+n*.4,1.11,.01,.012)
+  }
   // Seeded branching and instanced leaf clusters, with a different silhouette per tree.
   const leaves:T.Matrix4[]=[], tones:T.Color[]=[]
   const bark=material('#595342')
@@ -166,7 +209,7 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   const target=new T.Color(),warm=new T.Color('#ffb166'),day=new T.Color('#fff6de')
   const damp=T.MathUtils.damp, clamp=T.MathUtils.clamp
-  let yaw=.56,goal=yaw,angle=.41,desired=angle,hour=settings.hour,lift=0
+  let yaw=.56,goal=yaw,angle=.41,desired=angle,hour=settings.hour,lift=0,cut=0
   let intro=reduced.matches?1:0,rafId=0,last=0,visible=false,removed=false
   const ease=(v:number)=>1-Math.pow(1-clamp(v,0,1),4)
   function request(){
@@ -180,23 +223,25 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
     const follow=(a:number,b:number,k=9)=>still||Math.abs(a-b)<.0008?b:damp(a,b,k,dt)
     yaw=follow(yaw,goal);angle=follow(angle,desired)
     hour=follow(hour,settings.hour,7)
-    lift=follow(lift,settings.open?1:0,5)
+    lift=follow(lift,settings.open?1:0,6)
+    cut=follow(cut,settings.inside?1:0,6.5)
     intro=still?1:Math.min(1,intro+dt/2.5)
     const assembly=ease(intro*1.35), fly=ease(intro)
     base.position.y=-1.9*(1-assembly)
     ground.position.y=.52
     ground.scale.y=Math.max(.001,ease((intro-.04)*1.95))
-    upper.position.y=3.33+lift*1.95
+    upper.position.y=3.33+lift*1.95+cut**2*16
+    upper.visible=cut<.95
     upper.scale.y=Math.max(.001,ease((intro-.2)*1.8))
     cap.position.y=upper.position.y+3.19+lift*1.65+(1-ease((intro-.44)*1.85))*3
     cap.scale.x=cap.scale.z=Math.max(.001,ease((intro-.44)*2.1))
-    cap.visible=intro>.44
+    cap.visible=intro>.44&&cut<.92
     const az=yaw+(1-fly)*.98, el=angle+.41*(1-fly)+lift*.11
-    const focus=2.57+lift*1.72
+    const focus=2.57+lift*1.72-cut*1.6
     camera.position.set(28*Math.sin(az)*Math.cos(el),focus+28*Math.sin(el),28*Math.cos(az)*Math.cos(el))
     camera.lookAt(0,focus,0)
     const aspect=canvas.clientWidth/Math.max(1,canvas.clientHeight)
-    const radius=Math.max(9.75,(7+lift*1.4)*aspect)+1.55*(1-fly)
+    const radius=Math.max(9.75,(7+lift*1.4+cut*1.2)*aspect)+1.55*(1-fly)
     camera.left=-radius;camera.right=radius;camera.top=radius/aspect;camera.bottom=-camera.top
     camera.updateProjectionMatrix()
     const phase=clamp((hour-6)/14,0,1)*Math.PI
@@ -211,9 +256,14 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
     water.emissive.set('#4dafa1').multiplyScalar(.22*night)
     target.set(finishes[settings.finish])
     skin.color.lerp(target,still?1:1-Math.exp(-dt*8))
+    const shadowKey=[hour,intro,lift,cut].join('/')
+    if(shadowState!==shadowKey){
+      renderer.shadowMap.needsUpdate=true
+      shadowState=shadowKey
+    }
     renderer.render(scene,camera)
     canvas.dataset.ready='true'
-    if(intro<1 || yaw!==goal || angle!==desired || lift!==Number(settings.open) || hour!==settings.hour ||
+    if(intro<1 || cut!==Number(settings.inside) || yaw!==goal || angle!==desired || lift!==Number(settings.open) || hour!==settings.hour ||
       Math.abs(skin.color.r-target.r)+Math.abs(skin.color.g-target.g)+Math.abs(skin.color.b-target.b)>.002) request()
   }
   const resize=new ResizeObserver(()=>{
@@ -233,6 +283,10 @@ export function mountVilla(canvas:HTMLCanvasElement, settings:VillaSettings) {
       request()
     },
     update(next:VillaSettings){
+      if(next.inside!==settings.inside){
+        goal+=Math.atan2(Math.sin((next.inside?.12:.56)-goal),Math.cos((next.inside?.12:.56)-goal))
+        desired=next.inside?1.13:.41
+      }
       if(next.replay!==settings.replay){goal=.56;desired=.41;intro=reduced.matches?1:0}
       settings=next;request()
     },
