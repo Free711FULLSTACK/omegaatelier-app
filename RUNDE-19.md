@@ -14,12 +14,12 @@
 - Abnahme über drawing, workspace und eigene Browserproben. Zeichnen, Maße, Abbruch, Auswahl, Persistenz, Wechsel der Ansicht und Fokus. Bilder bei 1440 × 900, 390 × 844, 320 px und im kurzen Querformat. Keine Kollision mit Zoom, Maßstab, Assistent oder Gerätewerkzeugen.
 
 ### C · P1 · Einrichtung, Material, Licht und Kamera
-- [ ] Konstruktion von Stuhl und Tisch in Nahsicht überarbeiten, gebogene Übergänge und echte Verbindungen. Gemeinsam genutzte Geometrie, Kosten im Überblick begrenzen. Auswahl weiterer Möbel und typgerechte Bemusterung. Original und Probe im selben Blickwinkel vergleichen, Verwerfen darf keine Änderung hinterlassen.
-- [ ] Kameraführung und Tageslicht direkt an der Szene bedienbar machen. Zwischen Modell, Rundgang, Außenansicht und Smart Home ohne Verlust des Plans wechseln. Laden, Grafikverlust und Rückweg in 2D prüfen.
+- [x] Konstruktion von Stuhl und Tisch in Nahsicht überarbeiten, gebogene Übergänge und echte Verbindungen. Gemeinsam genutzte Geometrie, Kosten im Überblick begrenzen. Auswahl weiterer Möbel und typgerechte Bemusterung. Original und Probe im selben Blickwinkel vergleichen, Verwerfen darf keine Änderung hinterlassen.
+- [x] Kameraführung und Tageslicht direkt an der Szene bedienbar machen. Zwischen Modell, Rundgang, Außenansicht und Smart Home ohne Verlust des Plans wechseln. Laden, Grafikverlust und Rückweg in 2D prüfen.
 - Abnahme über furnishing inkl. --orbit, site, smart-home und neue Interaktionen. Detailbilder vor/nach, Drehen, Abbrechen, Übernehmen, Lichtwechsel, Platzieren und Undo. Median und p95 der Bildabstände getrennt von Ladezeit erfassen. Ziel 16,7 ms auf diesem M1, auch bei hoher Pixeldichte. Keine zweite dauerhaft laufende Szene.
 
 ### D · P1 · Erste zehn Sekunden, /start und Mein Atelier
-- [ ] Zimmer und Etage mit räumlich nachvollziehbarer Vorbereitung statt austauschbarer Auswahlflächen. Demo, leerer Plan, Upload, Vorlagen und Wiederaufnahme früh erreichbar. Erste Entscheidung in die Zeichnung mitnehmen. Beim Start mit vorhandenem Plan echte Vorschau erhalten. Atelier als Projektübersicht mit eigener Hierarchie und aufgeräumter Vorlagenwahl gestalten.
+- [x] Zimmer und Etage mit räumlich nachvollziehbarer Vorbereitung statt austauschbarer Auswahlflächen. Demo, leerer Plan, Upload, Vorlagen und Wiederaufnahme früh erreichbar. Erste Entscheidung in die Zeichnung mitnehmen. Beim Start mit vorhandenem Plan echte Vorschau erhalten. Atelier als Projektübersicht mit eigener Hierarchie und aufgeräumter Vorlagenwahl gestalten.
 - Abnahme über workspace, public-ui und echte Klickwege bei 320, 390 und 1440 px, heller und dunkler Modus. Deutsche Maße, ungültige Werte, Vorlagenfilter, Tastatur, Zurück, Neuladen und archivierter Entwurf. Keine privaten Daten im Bild.
 
 ### E · P1 · Öffentliche Architektur und Film
@@ -37,3 +37,7 @@
 
 - A · Vite lokal auf 5365, Produktionsvorschau auf 5364. Basis 30a5793 in /tmp/oa19/before. Typen, Lint, Build, Roboter und Zeichnung, Einrichtung, Workspace, Film und Lageplan bestanden. In der Demo ist die Wohnung im Telefonfenster nur zu 26 % vergrößert.
 - B · Raumregister mit echter Grundfläche, eigener Außenfläche, Möblierung, Etagenwahl, Tastatur und unterbrechbarer Fahrt. Auf dem Telefon über das Plansymbol. Desktop mit festem Zeichentisch und Werkzeugreihe. Objektmenü mit Name und direkter Positionssperre. Prüfungen und Sichtvergleich in /tmp/oa19/desk. Der nächste Lauf enthält die Details der Übersicht und die 3D-Werkstatt.
+
+- C · a2ccac6, 97fdec7. Gebogene Schale, gepolsterte Auflage, Streben und Messing, Tisch ohne schwebende Leuchte in der Nahansicht. Die Probe behält ihren Kamerawinkel beim Umschalten. Lichtverlauf von 5 bis 23 Uhr. Unter /tmp/oa19/scene alle 15 Schritte grün. Die erste Nahaufnahme schnitt einen Fuß ab. Abstand und Blickrichtung korrigiert, Ergebnis unter entry/furnishing-browser.
+- D · 486d748, e1e3560. Axonometrische Raumwahl, Atelier mit drei begehbaren Beispielen, Vorlagen mit Ebenenwahl und Möbeloption, neue Demobilder aus dem Renderer. Beim parallelen Test unter entry wurden GLB-Texturen noch beim Verlassen des Fotoplans dekodiert. Bei isolierter Wiederholung des gleichen Pakets auf 5366 alle drei Breiten grün (trace.log). Der Fotoplan zeichnet nun direkt die lokalen Geometrien. Auch in 3D verwenden bemusterte Stücke ihre veränderbaren Bauteile. Den alten Filmtest mit passendem Titel-Selektor gegen die alte Kopie wiederholt, alle Größen und Ausfälle bestanden. Am neuen Hero wird die Hauptüberschrift als h1 geprüft.
+- E · Film an erster Stelle, Fassadenzeichnung auf die erste Kameraposition abgestimmt. Villa mit eigenem Abschnitt, Rundgang mit frei ansteuerbarer Zeitspur. Produktionsprüfung in /tmp/oa19/web läuft.
