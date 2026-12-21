@@ -141,3 +141,22 @@
   :is(.at-editor,.oa-app,.omega-start,.oa-site) :is(button,a):active { scale:none }
   :is(.at-editor,.oa-app,.omega-start,.oa-site) { scroll-behavior:auto }
 }
+
+/* Warm stock, carbon ink and a single marking colour for the active instrument. */
+:root {
+  --stock:#f7f4ec;
+  --carbon:#1a1c20;
+  --slate:#26292e;
+  --chalk:#f8f6f1;
+  --apricot:#ffc297;
+  --rust:#a64021;
+  --rule:#88847840;
+  --folio:clamp(20px,4vw,76px);
+  --line:1px solid var(--rule);
+  --instrument:9px;
+  --cast:0 12px 32px #1a171226,0 1px 3px #0001;
+  --unfold:cubic-bezier(.16,.84,.17,1);
+}
+@keyframes proof-in { from {opacity:.25;clip-path:inset(0 100% 0 0)} to {opacity:1;clip-path:inset(0)} }
+@keyframes raise-sheet { from {opacity:0;translate:0 16px} }
+@keyframes ink-line { from {stroke-dashoffset:1} }

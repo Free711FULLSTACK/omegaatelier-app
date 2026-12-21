@@ -1,0 +1,105 @@
+.at-editor {
+  --rail:clamp(222px,18vw,310px);
+  --studio-pane:#22252a; --studio-accent:var(--apricot); --stage-ink:var(--chalk);
+  --studio-hairline:#ffffff20; --studio-shadow:var(--cast);
+  --oa-copper:var(--rust); --oa-verdigris:var(--apricot); --oa-ink:var(--carbon);
+}
+.at-editor.indexed,.at-editor.desk .at-head.v2,.at-editor .at-head.v2 {background:var(--carbon)}
+.at-editor .at-head.v2 .at-head-nav {
+  background:none; border:none; --selection-color:#ffffff12; --selection-edge:inset 0 -2px var(--apricot);
+}
+.at-editor .at-head.v2 .at-head-nav button {border-radius:5px 5px 0 0; color:#d5d4ce}
+.at-editor .at-head.v2 .at-head-nav button[aria-pressed=true],.at-editor .at-wordmark b {color:var(--apricot)}
+.at-editor .at-head.v2 .at-save .ok {background:var(--apricot)}
+.at-editor .at-head.v2 .at-project {border-radius:var(--instrument)}
+.at-editor .at-head.v2 .at-save {color:#cccac5}
+.at-editor :is(.at-camera,.at-views,.at-tools,.draw-zoom,.draw-selection,.draw-hint,.draw-dock) {border-radius:14px}
+.at-editor .at-dialog:not(.membership) {border-radius:18px}
+.at-editor .at-dialog>header h2 {letter-spacing:-.05em}
+.at-editor .at-dialog .at-swatches button i {height:76px;border-radius:6px}
+.at-editor.view-2d :is(.at-inspector.v3,.at-lib),.at-editor .at-inspector.v3 header,dialog.draw-context {background:var(--slate)}
+.at-editor .at-lib :is(.at-lib-tile-hit,.at-lib-room,.at-lib-el) {background:#ffffff0b;border-radius:7px}
+.at-editor .at-inspector .at-insp-cta,.at-editor .draw-dock .draw-add,.at-editor.view-3d .at-tools.bottom .at-add {
+  background:var(--apricot);color:var(--carbon);box-shadow:none;border-radius:var(--instrument)
+}
+.at-editor .draw-dock .draw-add[aria-expanded=true],.at-editor .draw-dock .draw-add:hover {background:#ffe0cc}
+.at-editor .draw-empty h2 {font:italic 560 clamp(26px,3vw,44px)/1.2 var(--oa-display);letter-spacing:-.052em}
+.at-editor .draw-empty svg {width:60%}
+.room-index {
+  display:flex;flex-direction:column; padding:0 18px; font-size:14px; color:var(--chalk);
+  background:var(--carbon); --index-rule:1px solid #ffffff20;
+}
+.at-editor>aside.room-index {position:absolute;inset:var(--head) auto 0 0;z-index:11;width:var(--rail);border-right:var(--index-rule);overflow:auto}
+.index-floor,.index-caption {display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:53px}
+.index-floor strong {font-weight:550;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.index-caption,.index-floor span,.index-rooms small,.index-rooms b {font:450 11px/1.3 var(--oa-measure);color:#bfbdba}
+.index-floor span {white-space:nowrap}
+.at-editor .index-floor select {min-width:0;background:var(--slate);color:white;height:38px;border:var(--index-rule);padding:4px}
+.index-caption {border-top:var(--index-rule);min-height:46px}
+.index-caption:last-child {margin-top:auto}
+.room-index p {color:#c6c5bf;line-height:1.55;border-top:var(--index-rule);padding-top:18px}
+.at-editor .index-map {display:block;text-align:left;background:none;border-top:var(--index-rule);padding:16px 0 22px}
+.index-map svg {display:block;width:100%;height:clamp(90px,19vh,210px);margin:0 auto 22px}
+.index-map polygon {stroke:#e8e4d7;fill:#414248;stroke-width:1.4;stroke-linejoin:round}
+.index-map polygon[data-outside=true] {stroke-dasharray:3 2;fill:#2c3430}
+.index-map polygon[data-focus=true] {fill:#ba6747;stroke:var(--apricot)}
+.index-map span {display:block;font:530 29px/1.25 var(--ui-face);letter-spacing:-.04em}
+.index-map small {font:450 12px/1.3 var(--oa-measure);letter-spacing:0;color:#cac7bf}
+.index-rooms {margin:0 -8px 18px;min-height:90px;overflow:auto;scrollbar-width:thin}
+.at-editor .index-rooms button {display:flex;align-items:center;gap:10px;width:100%;min-height:43px;padding:7px 8px;text-align:left;font-size:13px;border-radius:6px}
+.index-rooms span {flex:1;overflow-wrap:anywhere}
+.index-rooms b {white-space:nowrap}
+.at-editor .index-rooms button:is(:hover,:focus-visible,[aria-current]),.at-editor .index-map:hover {color:var(--apricot);background:#ffffff0b}
+.at-editor .room-index button:focus-visible {outline-color:var(--apricot);outline-offset:-2px;box-shadow:none}
+.at-editor .at-dialog:has(.room-index) {background:var(--carbon);color:var(--chalk)}
+.at-editor .at-dialog:has(.room-index) header>* {color:var(--chalk)}
+.at-dialog .room-index {padding:0 5px}
+.at-dialog .index-rooms {overflow:visible}
+.at-editor .index-toggle {
+  position:absolute;z-index:12;top:calc(var(--head) + 10px);left:10px;display:flex;align-items:center;justify-content:center;
+  gap:7px;background:var(--carbon);color:var(--chalk);font:500 13px var(--oa-measure);height:45px;padding:0 12px;border-radius:13px;
+}
+.at-editor .index-toggle svg {color:var(--apricot)}
+.at-editor.view-3d .index-toggle {top:calc(var(--head) + 66px)}
+.at-editor:not(.desk) .draw-scale {left:94px}
+@media(max-width:415px) {
+  .at-editor:not(.desk) .draw-scale {top:calc(var(--head) + 66px);left:14px}
+  .at-editor.view-3d.indexed .at-camera {left:auto;right:10px;transform:none;top:calc(var(--head) + 66px)}
+}
+@media(min-width:1024px) {
+  .at-editor.indexed.desk.view-2d .at-stage,.at-editor.indexed.desk.view-2d.lib-open .at-stage {inset:calc(var(--head) + 66px) 0 74px var(--rail)}
+  .at-editor.indexed.desk.view-3d:not(.finishing) .at-stage {inset:var(--head) 0 0 var(--rail)}
+  .at-editor.indexed.desk.view-3d .at-camera {left:calc(var(--rail) + 16px)}
+  .at-editor.indexed.desk.view-3d .at-tools.bottom.right {right:calc(50% - var(--rail)/2)}
+  .at-editor.indexed.desk :is(.draw-empty,.draw-dock,.draw-selection,.draw-hint) {left:calc(50% + var(--rail)/2)}
+  .at-editor.indexed.desk .draw-scale {left:calc(var(--rail) + 20px);color:var(--chalk)}
+  .at-editor.indexed.desk .draw-zoom,.at-editor.indexed.desk .draw-palette,.at-editor.indexed.desk .draw-dock {
+    box-shadow:none;border:0;background:transparent;backdrop-filter:none;padding:0
+  }
+  .at-editor.desk.indexed .draw-palette {
+    display:flex;flex-direction:row;left:var(--rail);top:var(--head);transform:none;
+    padding-left:12px;gap:2px;height:66px;max-height:none;overflow:visible
+  }
+  .at-editor.desk.indexed .draw-palette button {width:clamp(63px,5.6vw,88px);min-height:54px;border-radius:var(--instrument);font-size:11px}
+  .at-editor.desk .draw-palette button[aria-pressed=true] {color:var(--carbon)}
+  .at-editor.desk .draw-palette kbd {top:calc(100% + 6px);left:auto;background:var(--carbon)}
+  .at-editor.desk .draw-zoom {top:calc(var(--head) + 15px);right:15px}
+  .at-editor.desk .draw-dock {bottom:14px}
+  .at-editor.desk.view-2d .at-lib {top:var(--head);left:0;bottom:0;border-radius:0;width:clamp(305px,25vw,415px)}
+  .at-editor.desk.view-2d .at-inspector.v3 {top:calc(var(--head) + 80px);max-height:calc(100dvh - var(--head) - 168px);border-radius:15px}
+  .at-editor.desk.view-2d:has(.at-inspector) .draw-zoom {visibility:visible}
+  .at-editor.desk .draw-dock button {padding-inline:clamp(9px,1vw,17px)}
+}
+@media(max-width:1160px) and (min-width:1024px){
+  .at-editor.indexed.desk .draw-scale {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .room-index,.at-editor .index-toggle {animation:raise-sheet var(--oa-enter) var(--unfold) backwards}
+  .index-map svg {animation:proof-in .7s var(--unfold) backwards}
+  .index-map polygon {transition:fill .26s,stroke .18s}
+  .index-rooms button {transition:padding .32s var(--unfold),color .2s,background-color .2s}
+  .index-rooms button:hover {padding-left:12px}
+  .at-editor .at-dialog .at-swatches i {transition:scale .35s var(--unfold)}
+  .at-editor .at-dialog .at-swatches button:hover i {scale:1.06}
+}
+.draw-context strong {display:block;padding:9px 13px 12px;border-bottom:1px solid #fff2;color:var(--apricot);font:600 15px var(--ui-face)}

@@ -6,11 +6,11 @@
 
 ### A · P0 · Ausgangspunkt und Schutz des Bestands
 - [x] HANDOFF einschließlich Archiv, RUNDE-18, README und Verlauf ab Runde 17 lesen. Zwischen Film-Nachtrag 2f8117b und 30a5793 liegen Atelier, vier Bereiche, Villa, Möbelstudio und die Korrekturen für Mobil, Decoder und Retina. Keine vorgemerkten oder geänderten Produktquellen. OmegaAtelier.zip (108 MB) und drei lose PNG-Entwürfe sind lokale Exporte und bleiben unberührt.
-- [ ] Vite lokal starten, Produktionsvorschau getrennt halten. Referenzbilder von Landingpage, Start, Atelier, leerer und eingerichteter Zeichnung, Modell und Stoffprobe auf Desktop und Telefon ansehen. Basisläufe protokollieren. Kein Zugriff auf Geräte, private Konfiguration oder Dienste. In Tests nur synthetische Antworten, Netzwerk abfangen, keine Veröffentlichung.
+- [x] Vite lokal starten, Produktionsvorschau getrennt halten. Referenzbilder von Landingpage, Start, Atelier, leerer und eingerichteter Zeichnung, Modell und Stoffprobe auf Desktop und Telefon ansehen. Basisläufe protokollieren. Kein Zugriff auf Geräte, private Konfiguration oder Dienste. In Tests nur synthetische Antworten, Netzwerk abfangen, keine Veröffentlichung.
 
 ### B · P1 · Editor als Zeichenplatz, höchste Produktpriorität
-- [ ] Vier Tätigkeiten behalten, Bedienorte neu aufteilen. Projekt und Verlauf, Wechsel der Tätigkeit, Werkzeug und Eigenschaften erkennbar trennen. Den bisherigen Stapel kleiner schwebender Leisten auflösen. Ein ruhiger Rand für Werkzeuge und Informationen am Desktop, kompakte Bedienung unten auf dem Telefon. Aktive Ebene und Zustand müssen ablesbar sein. Gemeinsame Werte für Papier, Tinte, Akzent, Schrift, Abstände, Kanten, Tiefe und Bewegung. Eigene Zeichnungen für die Auswahl.
-- [ ] 2D durch eine neue fachliche Ansicht und präzise Navigation aufwerten. Große Pläne auch auf dem Telefon sinnvoll untersuchen können. Leerzustand führt in die erste Handlung. Kontextmenü, Auswahl, Zahlen, Material, Suche ohne Treffer, Lade- und Fehlerauswege prüfen. Keine doppelte Befehlsauslösung über Tastatur. Rückgängig und Escape behalten.
+- [x] Vier Tätigkeiten behalten, Bedienorte neu aufteilen. Projekt und Verlauf, Wechsel der Tätigkeit, Werkzeug und Eigenschaften erkennbar trennen. Den bisherigen Stapel kleiner schwebender Leisten auflösen. Ein ruhiger Rand für Werkzeuge und Informationen am Desktop, kompakte Bedienung unten auf dem Telefon. Aktive Ebene und Zustand müssen ablesbar sein. Gemeinsame Werte für Papier, Tinte, Akzent, Schrift, Abstände, Kanten, Tiefe und Bewegung. Eigene Zeichnungen für die Auswahl.
+- [x] 2D durch eine neue fachliche Ansicht und präzise Navigation aufwerten. Große Pläne auch auf dem Telefon sinnvoll untersuchen können. Leerzustand führt in die erste Handlung. Kontextmenü, Auswahl, Zahlen, Material, Suche ohne Treffer, Lade- und Fehlerauswege prüfen. Keine doppelte Befehlsauslösung über Tastatur. Rückgängig und Escape behalten.
 - Abnahme über drawing, workspace und eigene Browserproben. Zeichnen, Maße, Abbruch, Auswahl, Persistenz, Wechsel der Ansicht und Fokus. Bilder bei 1440 × 900, 390 × 844, 320 px und im kurzen Querformat. Keine Kollision mit Zoom, Maßstab, Assistent oder Gerätewerkzeugen.
 
 ### C · P1 · Einrichtung, Material, Licht und Kamera
@@ -34,3 +34,6 @@
 ## Verlauf
 
 - Planung abgeschlossen. Referenzbilder der letzten Übergabe zeigen sieben konkurrierende Bediengruppen im Modell, sehr kleine Raumziele auf dem Telefon und eine fast identische Demo auf Start und Atelier. Zuerst reproduzieren, danach B → C → D → E. F begleitet alle Etappen.
+
+- A · Vite lokal auf 5365, Produktionsvorschau auf 5364. Basis 30a5793 in /tmp/oa19/before. Typen, Lint, Build, Roboter und Zeichnung, Einrichtung, Workspace, Film und Lageplan bestanden. In der Demo ist die Wohnung im Telefonfenster nur zu 26 % vergrößert.
+- B · Raumregister mit echter Grundfläche, eigener Außenfläche, Möblierung, Etagenwahl, Tastatur und unterbrechbarer Fahrt. Auf dem Telefon über das Plansymbol. Desktop mit festem Zeichentisch und Werkzeugreihe. Objektmenü mit Name und direkter Positionssperre. Prüfungen und Sichtvergleich in /tmp/oa19/desk. Der nächste Lauf enthält die Details der Übersicht und die 3D-Werkstatt.

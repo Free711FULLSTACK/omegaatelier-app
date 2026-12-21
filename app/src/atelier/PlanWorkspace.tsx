@@ -31,6 +31,8 @@ import { FACADE_KINDS, ROOF_KINDS, STONE_COLORS, loadHouseStyle, saveHouseStyle,
 import '@/styles/app-tokens.css'
 import './workspace-3d.css'
 import './drawing.css'
+import './workbench.css'
+import { RoomIndex } from './RoomIndex'
 const Scene=lazy(()=>import('@/components/3d/ThreeDView').then(m=>({default:m.ThreeDView})))
 const Twin=lazy(()=>import('@/components/twin/DigitalTwinView').then(m=>({default:m.DigitalTwinView})))
 const RoboMap=lazy(()=>import('@/features/robomap/RobotWorkspace').then(m=>({default:m.RobotWorkspace})))
@@ -181,7 +183,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
   const zoomFrame=useRef(0)
   useEffect(()=>{
     const canvas=stage.current
-    const cancel=()=>cancelAnimationFrame(zoomFrame.current)
+    const cancel=()=>{setDetail('');cancelAnimationFrame(zoomFrame.current)}
     canvas?.addEventListener('pointerdown',cancel,true)
     canvas?.addEventListener('wheel',cancel,true)
     return ()=>{
@@ -206,8 +208,37 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     else zoomFrame.current=requestAnimationFrame(frame)
   }
   // Desktop: Plan in den freien Bereich zwischen Werkzeugleiste, Ansichtsleiste und Raum-Leiste einpassen.
-  const FIT_INSETS=desk?{top:48,bottom:76,right:40,left:123}:{top:84,bottom:98,right:16,left:16}
-  const fit=()=>{cancelAnimationFrame(zoomFrame.current);const el=stage.current??root.current;if(el)s.fitToView(el.clientWidth,el.clientHeight,desk?84:60,FIT_INSETS)}
+  const FIT_INSETS=desk?{top:10,bottom:10,right:10,left:10}:{top:84,bottom:98,right:16,left:16}
+  const fit=()=>{setDetail('');cancelAnimationFrame(zoomFrame.current);const el=stage.current??root.current;if(el)s.fitToView(el.clientWidth,el.clientHeight,desk?50:60,FIT_INSETS)}
+  const [detail,setDetail]=useState('')
+  useEffect(()=>{setDetail('');cancelAnimationFrame(zoomFrame.current)},[floor.id,view])
+  function visit(id?:string){
+    if(placement||finish)return
+    deselect()
+    setLib(false)
+    s.setTool('select')
+    if(view==='3d'){frameRoom(id);return}
+    const room=floor.rooms.find(r=>r.id===id)
+    const el=stage.current
+    if(!room||!el){fit();return}
+    setDetail(room.id)
+    const xs=room.polygon.map(p=>p.x),ys=room.polygon.map(p=>p.y)
+    const w=el.clientWidth,h=el.clientHeight
+    const z=Math.max(.03,Math.min(4,(w-54)/Math.max(1,Math.max(...xs)-Math.min(...xs)),
+      (h-(desk?64:186))/Math.max(1,Math.max(...ys)-Math.min(...ys))))
+    const x=w/2-z*(Math.min(...xs)+Math.max(...xs))/2
+    const y=h/2-z*(Math.min(...ys)+Math.max(...ys))/2
+    cancelAnimationFrame(zoomFrame.current)
+    const start=performance.now()
+    function step(now:number){
+      const t=Math.min(1,Math.max(0,(now-start)/510))
+      const mix=t*t*(3-2*t)
+      s.setViewport({zoom:vp.zoom+(z-vp.zoom)*mix,offsetX:vp.offsetX+(x-vp.offsetX)*mix,offsetY:vp.offsetY+(y-vp.offsetY)*mix})
+      if(t<1)zoomFrame.current=requestAnimationFrame(step)
+    }
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)step(start+510)
+    else zoomFrame.current=requestAnimationFrame(step)
+  }
   // KI-ReDesign (vorhandene KI-Werkstatt /app/ki): aus der 3D-Ansicht ein Bild in die Mediathek legen
   // und die Werkstatt öffnen — dort liegt es oben in der Liste.
   async function toKI(){
@@ -396,11 +427,12 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     window.addEventListener('keydown',escape)
     return ()=>window.removeEventListener('keydown',escape)
   },[showLib])
-  return <div ref={root} className={'at-editor view-'+view+(tabletop?' at-tabletop':'')+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')+(finish?' finishing':'')}>
+  const indexed=(view==='2d'||tabletop)&&!robo
+  return <div ref={root} className={'at-editor view-'+view+(indexed?' indexed':'')+(tabletop?' at-tabletop':'')+(siteActive?' at-site-active':'')+(desk?' desk':'')+(showLib?' lib-open':'')+(finish?' finishing':'')}>
     <div className="at-stage" ref={stage}>
       <div className="at-lens" aria-hidden key={view+cam}/>
       <Suspense fallback={<div role="status" className="at-loading studio-loading"><span>Raumansicht wird aufgebaut …</span></div>}>
-      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} onLibraryDrop={kind=>{setLib(false);if(kind==='device'){setPhotoDevices(true);if(!floor.layers.devices)s.toggleLayer('devices')}else if(kind==='furniture'&&!floor.layers.furniture)s.toggleLayer('furniture')}} fitInsets={FIT_INSETS} fitPadding={desk?84:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,finish,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
+      {robo?null:view==='2d'?<OmegaFloorCanvas atelier dimensions={dims} unit={unit} photo={fotoplan&&underlayReady} photoDevices={photoDevices} onLibraryDrop={kind=>{setLib(false);if(kind==='device'){setPhotoDevices(true);if(!floor.layers.devices)s.toggleLayer('devices')}else if(kind==='furniture'&&!floor.layers.furniture)s.toggleLayer('furniture')}} fitInsets={FIT_INSETS} fitPadding={desk?50:60} underlay={fotoplan?<Suspense fallback={null}><Scene preview embedded planPhoto onFallback={fallbackToPlan} atelier={{walk:false,site:false,hour:planHour,capture:fotoCapture,onReady:setUnderlayReady,city:null,house:false}}/></Suspense>:undefined} {...canvasProps}/>:view==='twin'?<Twin key={sceneRevision}/>:<Scene preview embedded onFallback={fallbackToPlan} atelier={{focus,finish,draftPiece:placement?.piece,onPlace:positionDraft,walk:cam==='walk',site:cam==='site',hour:sceneHour,capture,onReady:setPhotoReady,city:umgebung==='modell'?null:umgebung,arrive,house:facade,style:hstyle}}/>}
     </Suspense></div>
     {finish&&<FinishBench draft={finish} change={setFinish} close={finishEditing}/>}
     <header className="at-head v2">
@@ -422,6 +454,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         <button className="at-project" onClick={()=>setPanel('menu')} aria-label="Projekt">{desk?<><Folder size={17}/>Projekt</>:<MoreHorizontal size={19}/>}</button>
       </div>
     </header>
+    {indexed&&!finish&&!placement&&<RoomIndex floor={floor} desktop={desk} visit={visit} model={tabletop} current={tabletop?focus.room:detail}/>}
     {view==='2d'&&<PlanTools floor={floor} desktop={desk} tool={s.tool} choose={chooseTool}
       photo={fotoplan} togglePhoto={()=>setFotoplan(v=>{localStorage.setItem('omega.fotoplan',v?'0':'1');return !v})}
       devices={photoDevices} toggleDevices={()=>setPhotoDevices(v=>!v)}

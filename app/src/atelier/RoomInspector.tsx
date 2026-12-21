@@ -23,7 +23,7 @@ const FMT = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 1, maximumFr
 const FMT2 = new Intl.NumberFormat('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const DEV_CAT = new Map(DEVICES.map((d) => [d.id, d.category] as const))
 const CAT_DE: Record<string, string> = { wood: 'Holz', plaster: 'Putz', tile: 'Fliese', stone: 'Naturstein', concrete: 'Beton', carpet: 'Teppich', vinyl: 'Vinyl', paint: 'Farbe', metal: 'Metall', brick: 'Klinker', glass: 'Glas' }
-function areaM2(pts: Point[]) {
+export function areaM2(pts: Point[]) {
   let a = 0
   for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p.x * q.y - q.x * p.y }
   return Math.abs(a) / 2 / 10000

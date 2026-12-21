@@ -442,7 +442,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         paper.addColorStop(0,'#2c3c42')
         paper.addColorStop(1,'#101a20')
         ctx.fillStyle=paper
-      }else ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#f2f3ef" : bg
+      }else ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#f6f3eb" : bg
       ctx.fillRect(0, 0, w, h)
 
       // Paper — soft drop-shadow + linen tint
@@ -475,8 +475,8 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       } else if (atelier) {
         const {zoom,offsetX,offsetY}=viewportRef.current
         if(doc.settings.showGrid) {
-          for(const [cm,color] of [[doc.settings.gridSize,'#e3e7e3'],[100,'#d5dcd7']] as const){
-            if (cm===100 && color==='#e3e7e3') continue
+          for(const [cm,color] of [[doc.settings.gridSize,'#ebe6dd'],[100,'#ddd7cc']] as const){
+            if (cm===100 && color==='#ebe6dd') continue
             const step=cm*zoom
             if(step<12) continue
             ctx.strokeStyle=color;ctx.lineWidth=1;ctx.beginPath()
@@ -2304,6 +2304,12 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         </form>
       )}
       {ctxMenu&&<ObjectMenu x={ctxMenu.x} y={ctxMenu.y}
+        name={ctxMenu.type==='furniture'?FURN_MAP[floor?.furniture.find(f=>f.id===ctxMenu.id)?.furnitureId??'']?.name:
+          ctxMenu.type==='device'?DEVICE_MAP[floor?.devices.find(d=>d.id===ctxMenu.id)?.deviceId??'']?.name:'Wand'}
+        toggleLock={ctxMenu.type==='furniture'?()=>updateDoc(d=>{
+          const piece=d.floors.find(f=>f.id===d.activeFloorId)?.furniture.find(f=>f.id===ctxMenu.id)
+          if(piece)piece.locked=!piece.locked
+        }):undefined}
         wall={ctxMenu.type==='wall'} locked={!!floor?.furniture.find(f=>f.id===ctxMenu.id)?.locked}
         close={()=>{setCtxMenu(null);canvasRef.current?.focus({preventScroll:true})}}
         rotate={rotateSelection} remove={deleteSelection}/>}
@@ -2361,7 +2367,8 @@ function toolLabel(t: Tool): string {
 }
 
 
-function ObjectMenu({x,y,wall,locked,close,rotate,remove}:{
+function ObjectMenu({x,y,wall,locked,close,rotate,remove,toggleLock,name}:{
+  name?:string;toggleLock?:()=>void
   x:number;y:number;wall:boolean;locked:boolean;close:()=>void;rotate:(deg:number)=>void;remove:()=>void
 }){
   const menu=useRef<HTMLDialogElement>(null)
@@ -2378,6 +2385,8 @@ function ObjectMenu({x,y,wall,locked,close,rotate,remove}:{
   },[x,y])
   return <dialog className="draw-context" ref={menu} aria-label="Objekt bearbeiten"
     onCancel={close} onClick={e=>{if(e.target===menu.current)close()}} onContextMenu={e=>{e.preventDefault();close()}}>
+    <strong>{name||'Objekt'}</strong>
+    {toggleLock&&<button onClick={()=>{toggleLock();close()}}>{locked?'Position freigeben':'Hier fixieren'}</button>}
     {!wall&&([15,-15,90] as const).map((a,i)=><button disabled={locked} key={a} onClick={()=>{rotate(a);close()}}>
       Drehen {a>0?'+':''}{a}°<kbd>{['R','⇧R',''][i]}</kbd>
     </button>)}
