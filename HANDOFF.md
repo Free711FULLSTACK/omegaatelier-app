@@ -1,4 +1,59 @@
-# Übergabe Runde 17 → Runde 18
+# Übergabe Runde 18 → Runde 19
+
+21.12.2026 · `main` · lokaler Produktionsbuild in `app/dist` · **nicht deployt**. Die letzte dokumentierte Veröffentlichung stammt vom 07.12. Der Stand auf omegaatelier.de wurde in dieser Runde weder verändert noch live überprüft. Veröffentlichung erst nach Nicos ausdrücklichem OK im Chat.
+
+## Was live ginge
+
+- Auf **/** steht die frei drehbare Villa mit Sonnenstand, drei Fassaden, trennbaren Geschossen und eingerichtetem Erdgeschoss. „Haus am Feld“ führt zum Film mit Zeitregler. „Grundriss“ öffnet den interaktiven Bungalow. Die Besucher können Räume wählen, Licht schalten, dem Rundgang auf der Minikarte folgen und den Grundriss mit dem 3D-Bild vergleichen. Die Überschriften, Preiszeilen und mobilen Menüs wurden überarbeitet.
+- **/start und Mein Atelier** führen zu Zimmer, ganzer Etage, Vorlage, leerer Zeichnung, Upload, Demo und vorhandenem Entwurf. Die Demo zeigt Plan, Tag und Abend. Sie öffnet in 2D oder direkt in 3D. Der bisherige lokale Plan wird beim Wechsel in einen neuen Entwurf archiviert.
+- **Editor** mit vier Arbeitsbereichen für Grundriss, Einrichten, Außenansicht und Smart Home. Die Tätigkeiten bestimmen, welche Werkzeuge neben der Zeichnung oder der Auswahl erscheinen. Maße, Ausrichtung, Sperren, Kopieren und Rückgängig lassen sich direkt am Objekt bedienen. Im 3D-Modell können Möbel vor dem Platzieren gedreht werden. Für geeignete Stücke gibt es über die Auswahl oder die Kamera das Möbelstudio. „Übernehmen“ speichert die Ausführung. Escape oder Verwerfen lässt das Original unverändert.
+- Ebenfalls enthalten wären die noch ausstehenden Änderungen aus Runde 15–17 und dem anschließenden UI-Durchgang. Dazu zählen Lageplan und Verkehr, Raumlicht, Fotoplan, Smart Home, Roboterkarte, Simulation und die geschützte HomeRun-Bedienung. Die bisherigen Rollengrenzen und die Bestätigung von Aufträgen gelten weiter. Ein akzeptierter Auftrag wäre noch kein Beleg für eine tatsächliche Fahrt.
+- **Betriebsgrenzen** bleiben die produktive Eigentümerprüfung, das Cloudflare-Ticket, die Netzfreigabe und die Erreichbarkeit von Bridge und privater Vorschau auf dem Mac. Auf dem Telefon zeigt localhost auf das Telefon. Für Raumaufträge werden ein passendes Profil mit `room_target` und eine passende Karte benötigt. Keine Live-Anmeldung, keine Gerätebefehle und keine Änderung an den LaunchAgents. Die private Vorschau kann den aktualisierten lokalen Build ausliefern.
+
+## Änderungen und Einstieg in den Code
+
+Der fortgeschriebene Arbeitsplan steht in [RUNDE-18.md](RUNDE-18.md). Der erste Teil bis `181dd9b` hatte Typografie, Wortmarke, Villa und Editorstruktur bereits übernommen. Beim Wiedereinstieg lagen 14 offene Produktdateien vor. Der schmale Header am Ende von `room-hero.css` war vollständig vorhanden. Der lokale ZIP-Export und lose Bildentwürfe blieben unberührt.
+
+- `2974555`, `f6cad8c` · In `PlanWorkspace`, `PlanTools`, `PlanInstruments`, `RoomInspector` und dem 2D-Canvas liegen die Änderungen an Flächen, Beschriftungen, Ausrichtung und Bedienung. Geprüft sind auch zweite Raumecke im Querformat, fehlende Suchtreffer, Abbrechen, Fokus und Neustart nach dem Speichern.
+- `8d04d78`, `9bf28ab` · `DetailFurniture` erzeugt geformte Polster, Textilschichten und Keder. Identische Formen werden wiederverwendet. `FinishBench` und `FinishStage` zeigen die echte Geometrie im bestehenden WebGL-Kontext. Stoff-, Leder- oder Holzproben hängen vom Möbeltyp ab. Boden, einzelne Wand und Raum bleiben getrennte Bearbeitungsziele.
+- `46f2453`, `2f8872a`, `59a2a72` · `ProjectEntry`, `StartScreen` und `AtelierHome` teilen sich die Entwurfswahl. Die neue Etagenroute lautet `/app/erstellen/etage`. Die Vorschau des letzten Projekts verwendet seine Zeichnung. Die beiden Renderbilder gehören ausschließlich zur Demo.
+- `8fe86b4`, `f1272df`, `bcfe8b1` · `RoomHero`, `VillaStudy` und `villa.ts` steuern das Hausmodell, `AtelierHero` und `PlanShowcase` den Film und den Rundgang. Die Planansicht lässt sich sofort wechseln. Die Animation gibt die Kontrolle bei der ersten Eingabe ab. `interaction.css` enthält die gemeinsamen Werte für Schrift, Farben, Abstände, Radien, Schatten und Bewegung. Der Roboterbereich behält seine eigenen Zustandsfarben.
+- `0f532fe` · In der normalen hohen Qualitätsstufe der Modellansicht übernimmt SMAA die Kantenglättung, die Umgebungsverdeckung arbeitet mit halber Kantenlänge. `StudioResolution` begrenzt während Kamerabewegungen auf großen Flächen die Pixelzahl. Nach der Bewegung und vor einem Foto kehrt der Renderer zur aktuellen vollen Auflösung zurück. Fotoplan, Außenwelt und die manuell gewählte maximale Qualitätsstufe behalten ihre eigenen Renderpfade.
+
+## Medien und Lizenzen
+
+- Lokal in `app/public/fonts` liegen die variablen WOFF2-Dateien von [Instrument Sans](https://github.com/Instrument/instrument-sans) und [Bodoni Moda Italic](https://github.com/indestructible-type/Bodoni). Beide stehen unter der SIL Open Font License 1.1. Die vollständigen Texte sind als `instrument-sans-OFL.txt` und `bodoni-moda-OFL.txt` dabei. [Inter](https://github.com/rsms/inter) und [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) samt OFL-Dateien bleiben im Paket.
+- `app/public/atelier/demo-day.webp` und `demo-evening.webp` wurden lokal aus `createDemoPlan()` in der eigenen Three.js-Ansicht bei 15 und 19 Uhr ohne Bedienoberfläche gerendert. Villa, Vektorsymbole, Planzeichnungen und neue Möbelgeometrie entstehen im Projektcode. Hausbilder, Film, Rundgang und Promo stammen aus dem bestehenden Bestand. Die sechs lokalen GLB-Modelle und PBR-Texturen sind mit ihren [Poly-Haven-Quellen und CC0-Lizenzen](app/public/models/README.md) aufgeführt.
+
+## Prüfstand und Messgrenzen
+
+- Geprüfter Produktstand `f29dea2`. Bei einem Dekodierfehler probiert `useFilmRecovery` einmal das andere Format und bewahrt Zeitposition und Pause. Meldet auch der zweite Decoder einen Fehler, startet „Erneut versuchen“ per Klick oder Tastatur im zuletzt erreichten Kapitel. Das wurde in der Küche nach einem künstlichen ersten und einem realen zweiten Fehler geprüft. Ein Gerät ohne beide Decoder kann nur das Standbild anzeigen.
+- In `app/` liefen `npm run typecheck`, `npm run lint`, `npm run build` sowie die Prüfungen `verify:robot`, `verify:homerun`, `verify:robopath`, `verify:atelier`, `verify:assistant`, `verify:site` und `verify:smart-home`. Zusätzlich bestanden `verify:materials`, `verify:textures`, `verify:gi`, `verify:shadow-frustum` und `verify:viewmorph`. Der isolierte Roboter-Test lädt ohne Cloud-Anmeldung. Die Konfiguration für den Produktionsmodus ist lokal vorhanden. Eine echte Anmeldung oder Bestellung wurde nicht ausgeführt.
+- Browserläufe über Playwright mit lokalem Chromium und ANGLE Metal auf dem MacBook Air M1 mit 8 GB. Für diesen Lauf wurde der Browserkanal über einen temporären Node-Import auf Chromium gesetzt. `verify-robot-admin.mjs` benötigt die Vite-Quellmodule und lief auf 5265. `verify-public-ui.mjs` startet eine eigene Vorschau. Die übrigen Browserläufe nutzen die gebaute App auf 5264. Zur Reproduktion aus `app/` nach dem Build z. B. `npm run preview -- --host 127.0.0.1 --port 5264 --strictPort` und separat `node scripts/verify-furnishing-browser.mjs http://127.0.0.1:5264 /tmp/oa-orbit --orbit`. Die Browser-Skripte verwenden standardmäßig den Kanal Chrome.
+- Die acht Browserläufe (einschließlich der separaten Admin-Prüfung) decken Zeichnung, Einrichtung, Workspace, öffentliche Seiten, Landingpage mit Film, Lageplan, Smart Home und Roboter ab. Zusätzlich wurde die simulierte Roboterkarte mit `robot-map-shots.mjs` in 14 Zuständen aufgenommen. Hauptbreiten 1440, 390 und 320 px, Zeichnung zusätzlich 844 × 390, Prüfung von Kopfzeilen und Werkzeugen bei 17 Breiten. Escape, Tastaturfokus, Pfeile, reduzierte Bewegung, gespeicherter Plan, fehlerhafte Eingaben, Kontextverlust und Rückkehr nach 2D sind Teil der Prüfpunkte.
+- Stichprobe der Bildabstände über `requestAnimationFrame` in Millisekunden. Beim Drehen der Wohnung bei 1440 × 900 lag der Median vor der Optimierung bei 32,4 ms. Die isolierten Messungen danach umfassen je 159–184 Intervalle. Die Messung erfasst geplante Browserbilder, keine garantierte Bildrate am Display.
+
+| Ansicht | Fensterbreite | Median | 95. Perzentil |
+| --- | --- | ---: | ---: |
+| Demo-Wohnung drehen | 1440 px, 1× und 2× | 16,7 | 18,6 |
+| Möbelstudio drehen | 1440 px, 1× und 2× | 16,7 | 18,5–18,6 |
+| Wohnung und Möbelstudio | 390 px, 1× | 16,7 | 18,6–18,7 |
+| Haus am Feld | 1440, 390 und 320 px | 16,6–16,7 | 18,6–18,7 |
+| Roboter-Simulation | Desktop und Mobilansicht | 16,7 | 17,7 |
+| Lageplan | 1430 und 390 px | 17 | 19 |
+
+- Paketkontrolle von 232 lokalen Dateien durch Bytevergleich zwischen `app/public` und `app/dist`. Darin sind Schriften samt Lizenztexten, Produktbilder, Filme, GLBs, Texturen, Katalog und lokale Bibliotheken enthalten. Das Entwicklungslabor ist absichtlich vom Build ausgeschlossen. Der Service Worker führt 157 Einträge im Precache. Die größte Datei im Paket ist rund 4,5 MiB groß.
+- Lokale Prüfbilder unter `/tmp/oa18/before` und `/tmp/oa18/r/ready`, isolierte Messungen unter `/tmp/oa18/r/orbit-final.log`. Die Galerie `/tmp/oa18/Runde-18.html` enthält 63 geprüfte Aufnahmen aus 15 Ansichten in drei Breiten direkt und kann zur Ansicht separat aufbewahrt werden. Diese temporären Dateien sind kein Teil des Produktpakets.
+
+## Offen und Vorschläge für Runde 19
+
+1. **Echte Geräte** · Safari auf iPhone und iPad mit VoiceOver, Pinch auf der Roboterkarte und Geste am Modell prüfen. Die mobilen Chrome-Fenster simulieren die Größe und Touch-Eingabe. Im parallelen Abschlusslauf brauchte der Lageplan 7,85 s am Desktop und 3,19 s im Mobilfenster bis zur Bereitschaft. Ladezeit und Bildrate getrennt untersuchen. MacBook unter Dauerlast, sehr große Etagen und höchste manuelle Grafikstufe separat messen.
+2. **3D und Film** · Stuhl- und Tischvarianten mit eigenen Verbindungen und Materialproben ausbauen. Möbelstudio um eine Vorher-Nachher-Ansicht mit den Originalfarben erweitern. Auf mobilen Geräten das Dekodieren nach dem Kapitelsprung bei knappem Speicher untersuchen.
+3. **Freigabe** · Erst nach Nicos ausdrücklicher Entscheidung veröffentlichen. Danach die Eigentümerkette im freigegebenen Profil zunächst nur lesend prüfen. Für reale Bewegungsrichtungen ausschließlich eine freigegebene Aufzeichnung auswerten. Kein echter Fahrversuch ohne gesonderte Freigabe. Die offenen Betriebsfragen zu Cloud, Profilen, Tuya und privaten Dateien aus der vorherigen Übergabe bleiben bestehen.
+
+---
+
+## Archiv · Übergabe Runde 17 → Runde 18
 
 Stand 13.12.2026 · Branch `main` · geprüfter Code `8555707` · **nicht deployt**.
 Die Produktion vom 07.12. ist laut letzter Übergabe unverändert. Direct Upload bleibt Nicos Entscheidung
@@ -6,7 +61,7 @@ im Chat mit Claude. Der gesonderte Deployment-Ordner ist unverändert. Die priva
 Mac-Vorschau verwendet das neu gebaute `app/dist`. Die Anleitung und die
 Betriebsdetails unter „Neu seit 20:20“ weiter unten gelten weiterhin.
 
-## Was live ginge
+### Damaliger Freigabeumfang der Runde 17
 
 - **Besucher** erleben beim Öffnen der Startseite eine kurze Fahrt auf das Haus zu.
   Die Sonne geht unter, in den Zimmern geht das Licht an. Der Einstieg lässt sich

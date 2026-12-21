@@ -35,22 +35,22 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 1. **P0 · Bestand isolieren und sichern** — gesichert und geprüft
    - Übergabe und Historie ab 17fcf9c gelesen. Offene Arbeit nach Abhängigkeiten prüfen, alle benötigten Quellen inkl. OFL erfassen. ZIP, ungenutzte Bilder und lokale Daten bleiben außen vor.
    - Abnahme durch Start des lokalen Vite-Servers, Sichtung von Vorher-Bildern für Desktop und Telefon, statische Prüfungen, Browserwege und Build. Übernommene Arbeit in zusammenhängenden Commits sichern.
-2. **P1 · Gestaltung und Bedienung** — integriert
+2. **P1 · Gestaltung und Bedienung** — geprüft
    - Ein gemeinsames System für Schrift, Abstände, Kontrast, Kanten, Ebenen und zeitlich abgestimmte Übergänge. Architektonische Zeichnungen, Materialproben und echte Projektdaten prägen die Bedienung.
    - Abnahme an hellen und dunklen Flächen, mit Hover, Druck, Tastaturfokus, reduziertem Bewegungsumfang und kleinen Touchscreens. Keine Schleifen außerhalb sichtbarer Bereiche.
 3. **P1 · Editor und 2D** — geprüft
    - Arbeitsfläche priorisieren, Modi und Werkzeuge entflechten, gebündelte Aktionen direkt an der Auswahl, klare Navigation zwischen Plan, Einrichtung, Ansicht und Haustechnik. Leer-, Lade- und Fehlerzustände mit Ausweg. Platz für kurze und schmale Displays.
    - Abnahme durch Zeichnen, Auswählen, Kontextaktionen, Abbruch, Rückgängig, Bibliothek, Wechsel zwischen 2D und 3D sowie Neuladen. Überlagerungen, Pfeiltasten, Escape und Fokus prüfen.
-4. **P1 · 3D, Einrichtung und Licht** — integriert
+4. **P1 · 3D, Einrichtung und Licht** — geprüft
    - Detailgeometrie und Oberflächen für nahe Perspektiven, begrenzte Kosten in großen Modellen, kontrollierbare Kamerafahrten, präzises Platzieren. Material- und Lichtwahl mit sichtbarem Ziel.
    - Abnahme durch Nahbilder, Tageszeit- und Materialwechsel, Tastaturplatzierung, Abbruch, Rundgang, Lageplan, WebGL-Ausfall und Messung der Bildabstände. Ziel 16,7 ms bei 60 Hz. Einschränkungen protokollieren.
-5. **P1 · Mein Atelier und /start** — integriert
+5. **P1 · Mein Atelier und /start** — geprüft
    - In den ersten Sekunden klar zu Zimmer, Etage, Vorlage, leerer Zeichnung, Demo und letztem Entwurf. Aussagekräftige maßstäbliche Vorschauen und geführte Übergänge.
    - Abnahme von Desktop bis 320 px anhand der echten Pfade einschließlich Suche ohne Ergebnis, Rückkehr, Speichern, Tastatur und Wiederaufnahme.
 6. **P1 · Landingpage und Film** — geprüft
    - Film, Regler, Rundgang und interaktive Architektur aufeinander abstimmen. Typografische Hierarchie, eigene Navigation und Übergänge bis zum Seitenende.
    - Abnahme mit sichtbaren WebGL-Bildern, Pause, Replay, Kapiteln, Fassade, Sonnenstand, Tastatur, reduziertem Modus, Grafik-Fallback und Sichtprüfung auf Desktop und Mobilgeräten.
-7. **P0 · Integration und Freigabevorbereitung** — läuft
+7. **P0 · Integration und Freigabevorbereitung** — geprüft
    - Nach jedem größeren integrierten Schritt in app/ typecheck, lint, verify:robot, verify:homerun, verify:robopath, Browserprüfungen und build. Zusätzlich Atelier, Assistenz, Smart Home, Lageplan und Produktionsvorschau. Nur isolierte Browser mit synthetischen Roboterdaten. Keine Gerätebefehle, kein Deployment, keine Dienständerungen.
    - Abnahme durch Nachher-Bilder, Vergleich mit Vorher, Prüfung von Konsolen- und Grafikfehlern, Medien und Schriften, git diff --check und synchrones main. Vor jedem Push git pull --rebase. HANDOFF mit Quellen, Risiken, „Was live ginge“ und Runde 19 abschließen.
 
@@ -63,7 +63,7 @@ Die obigen Abnahmekriterien gelten weiter. Jeder größere Stand durchläuft die
 - [x] **P1 / 4** · Kameraleisten und Platzierung auf kurzen Displays freihalten. Reale Nahbilder der Demo als Grundlage für konstruktive Details und Materialwahl. Akzeptiert, wenn Platzieren, Drehen, Abbrechen, Material, Tageszeit und Kamerarückkehr mit und ohne Bewegung funktionieren. WebGL, Lageplan und Leistung quantifizieren.
 - [x] **P1 / 5** · Start, Atelier und Entwurfswahl anhand der Bilder schärfen. Erreichbarkeit von Demo, Vorlagen, Import und Wiederaufnahme bis 320 px, Tab-Reihenfolge, Kontrast, Fehleingaben und lokale Persistenz im Browser prüfen.
 - [x] **P1 / 6** · Villa, Film, Zeit und Rundgang als eine Abfolge prüfen. Übergang, sichtbare Bildziele, Typografie, mobiles Layout und Bewegungsreduktion bis zum Abschluss gestalten. Abnahme per Interaktion, Grafik-Ausfall, Sichtvergleich und Frame-Messung.
-- [ ] **P0 / 7** · Abschließender Produktionsbuild mit lokalen Medien, Browserproben, Fehler- und Lizenzkontrolle. HANDOFF mit konkreter Release-Liste, Messgrenzen und Folgearbeiten aktualisieren. Remote-Stand abgleichen.
+- [x] **P0 / 7** · Abschließender Produktionsbuild mit lokalen Medien, Browserproben, Fehler- und Lizenzkontrolle. HANDOFF mit konkreter Release-Liste, Messgrenzen und Folgearbeiten aktualisieren. Remote-Stand abgleichen.
 
 - 2974555, f6cad8c · Vier Zeichengrößen inkl. Querformat, Maßdialog, Platzierung, Abbruch, Fokus und Rückgängig geprüft. 2D-Screenshots unter /tmp/oa18/r/twoD/drawing-browser. Typen, Lint, acht Fachprüfungen, Build grün. Vite meldete nach parallelen SSR-Tests 504 beim dynamischen Import. Weitere Browserläufe deshalb am Build auf 5264.
 - 3D · Kamera → Möbelstudio verwendet den Editor-Kontext. Stoff und Holz werden erst beim Übernehmen gespeichert. Keder und wiederverwendete Polstergeometrien, Einzelwand getrennt vom Raum. 1440, 390 und 320 px mit Stoffwahl, Verwerfen, Bett, Abend, Platzierung und Undo im neuen verify-furnishing-browser geprüft. Mobil sind Nordansicht und Rückkehr wieder erreichbar. Der Admin-Test benötigt Vite-Quellmodule und lief mit eigenem Cache auf 5265. Rundgang spielte bei einzelnen Wiederholungen mobil nicht ab, separater Nachtest bei 390 und 320 erfolgreich. Strang 6 bekommt einen Wiederholungsweg.
@@ -75,3 +75,9 @@ Die obigen Abnahmekriterien gelten weiter. Jeder größere Stand durchläuft die
 - 59a2a72, bcfe8b1 · Einheitliche Wortmarke und direkt bedienbarer Planvergleich, auch bei laufendem Intro. Die Leisten und Einstiege auf / und /start bei 17 Breiten von 320 bis 1440 px ohne Überstand geprüft. Keine geänderten Tarifdaten.
 - 0f532fe · Messung per verify-furnishing-browser.mjs mit --orbit auf dem M1. Die volle Wohnung benötigte vor der Optimierung beim Drehen 32,4 ms im Median. Mit SMAA, angepasster Verdeckung und vorübergehend kleinerem Bildpuffer bei hoher Pixeldichte erreichen Modell und Möbelstudio 16,7 ms Median bei 390 und 1440 px, auch bei doppelter Pixeldichte auf dem Desktop. Der Puffer kehrt nach dem Drehen von 1385 auf 2880 px Breite zurück. Messergebnisse in /tmp/oa18/r/orbit-final.log.
 - f29dea2 · Im Belastungstest schlug der WebM-Decoder nach absichtlich ausgelöstem Fehler im ersten Format ebenfalls fehl. Auch „Erneut versuchen“ nimmt jetzt das Kapitel wieder auf. Mit realem Zweitfehler und Tastatur im Produktionsbuild geprüft. Material, Texturen, Himmel, Schatten und Kamerabahn separat grün.
+
+## Abschluss · 21.12.2026
+
+- Produktstand `f29dea2`, Kontrolle unter `/tmp/oa18/r/ready`. 19 erfolgreiche Schritte aus Typprüfung, Lint, Build, acht Fachprüfungen und acht Browserläufen einschließlich Admin-Attrappe. Die zusätzliche isolierte Roboterprüfung lieferte 14 Bilder ohne gemeldeten Fehler. Für alle Geräteinteraktionen wurden ausschließlich Attrappen verwendet. Fünf ergänzende 3D-Prüfungen ebenfalls erfolgreich.
+- Produktionspaket und 232 statische Dateien verglichen. Auflösung vor und nach Kamerabewegungen kontrolliert. Die lokale Galerie `/tmp/oa18/Runde-18.html` wurde über alle 15 Ansichten und drei Breiten bedient. Alle 63 Bilder dekodiert, keine gemeldeten Fehler.
+- Grenzen der Messungen und offene reale Gerätetests in [HANDOFF.md](HANDOFF.md). Kein Deployment. Keine Änderungen an den LaunchAgents oder Geräteprofilen. Der private Vorschauprozess kann den neuen lokalen Build ausliefern.
