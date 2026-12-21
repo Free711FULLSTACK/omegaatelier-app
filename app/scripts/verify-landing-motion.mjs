@@ -63,6 +63,7 @@ async function run(browser, width, height, reduced = false, blocked = false) {
       assert.deepEqual(errors,[])
       return
     }
+    assert.equal(await page.locator('.villa canvas').getAttribute('data-ready'), null, 'defer the offscreen model')
     if (reduced) {
       assert.equal(await canvas.getAttribute('data-painted'),null)
       assert.equal(await page.locator('.oa-cover').evaluate(el => el.getAnimations({subtree:true}).length),0)
@@ -188,6 +189,7 @@ async function run(browser, width, height, reduced = false, blocked = false) {
       await button('Rundgang anhalten').waitFor()
     }
     await jump('.villa')
+    await page.locator('.villa canvas[data-ready]').waitFor()
     assert.equal(await film.evaluate(v=>v.paused),true)
     const sun=page.getByRole('slider',{name:'Sonnenstand'})
     await sun.press('End')

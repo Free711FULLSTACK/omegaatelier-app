@@ -18,15 +18,32 @@ export function VillaStudy() {
     let disposed=false
     const fallback=()=>{if(!disposed)fail(true)}
     node.addEventListener('webglcontextlost',fallback)
-    if(node.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})){
+    // The film is the first view. Allocate the model's second context only
+    // once the canvas enters the viewport or receives keyboard focus.
+    let started=false
+    const load=()=>{
+      if(disposed||started)return
+      started=true
+      observer.disconnect()
+      if(!node.getContext('webgl2',{alpha:true,antialias:true,powerPreference:'low-power'})){
+        fallback()
+        return
+      }
       void import('./villa').then(({mountVilla})=>{
         if(disposed)return
         model.current=mountVilla(node,start)
         show(true)
       }).catch(fallback)
-    }else fallback()
+    }
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(entry=>entry.isIntersecting))load()
+    })
+    observer.observe(node)
+    node.addEventListener('focus',load)
     return ()=>{
       disposed=true
+      observer.disconnect()
+      node.removeEventListener('focus',load)
       node.removeEventListener('webglcontextlost',fallback)
       model.current?.dispose()
       model.current=undefined
