@@ -1,0 +1,54 @@
+# OmegaAtelier · Runde 18
+
+21.12.2026 · main · Ausgangspunkt 014ff29 mit offenem App-Arbeitsbaum. Status und Prüfergebnisse werden hier fortgeschrieben.
+
+## Arbeitsplan und Abhängigkeiten
+
+Zuerst den unveröffentlichten App-Stand reproduzieren. Seit dem Film-Nachtrag 2f8117b sind 75ba783, f9ceea6, 1a4b9d2, 68e9171 und 014ff29 auf main. Der offene Stand verändert zusätzlich alle drei Einstiege, die Zeichnung, das Einrichten und das öffentliche Erscheinungsbild. Der lokale ZIP-Export und lose Bildentwürfe gehören nicht zum Produkt.
+
+**A · Ausgangspunkt (P0)**
+Vor jeder Codeänderung die offenen Pfade mit lokalem Chrome reproduzieren. Arbeitsbaum und Abhängigkeiten einschließlich neuer Dateien und Schriften getrennt nach Funktion erfassen. Defekte des Ausgangsstands nachstellen, korrigieren und die zusammengehörigen Teile in kleinen Commits sichern. Die Prüfung umfasst auch die realen Klickpfade, weil geänderte Tests allein den Funktionsumfang von Runde 17 nicht belegen.
+
+**B · Gemeinsame Gestaltung und Editor (P1)**
+Schrift, Materialfarben, Hierarchie, Abstände, Radien, Lichtkanten, Schatten und Bewegung einmal festlegen. Technische Größen als lesbare Maßangaben gestalten. In der Zeichnung die Fläche von Werkzeugen, Auswahl und Eigenschaftsbearbeitung trennen. Art und Maß des bearbeiteten Objekts sichtbar machen. Platzierung, Werkzeugwechsel, Fokus und Abbruch müssen mit Zeiger und Tastatur dieselben Ergebnisse liefern. Auf schmalen Geräten nachmessen, ob der Plan bedienbar bleibt. Leerer und fehlerhafter Zustand bieten einen nächsten Schritt.
+
+**C · Szene und Licht (P1, parallel zu B ab gesicherter Basis)**
+Anhand der Demo Proportionen, Oberflächendetail und Nahaufnahmen bewerten. Gemeinsam genutzte Geometrie und begrenzte Zeichenarbeit für den Überblick. Präzise Kameraziele, Lichtwechsel und visuelle Rückmeldung beim Einrichten. Geometrie und Platzierung unabhängig vom Bild prüfen, danach reale WebGL-Bilder, Ausfall, Rundgang und Bildabstände kontrollieren.
+
+**D · Atelier und erster Entwurf (P1, parallel zu B)**
+Einen ersten Entwurf in wenigen Entscheidungen erreichbar machen. Aussagekräftige Vorschau und echte Maße begleiten die Wahl von Zimmer oder Etage. Vorlage, leerer Plan, Demo, Import, Rückkehr und letzter lokaler Plan müssen erreichbar bleiben. Deutsche Dezimalwerte, ungültige Eingaben, Suche, Tastatur und Speichern durch Neuladen prüfen.
+
+**E · Öffentliche Seite (P1, parallel zu B)**
+Architektur und Film bestimmen die Bildkomposition. Einstieg, Zeitachse und Rundgang als zusammenhängende Geschichte gestalten, Gestaltung bis zum letzten Abschnitt weiterführen. Doppelungen, verdeckte Bildziele und konkurrierende Animationen vermeiden. Interaktionen und Lesbarkeit bei 320, 390 und 1440 px, bei abgeschalteter Bewegung und ohne Grafikbeschleunigung prüfen.
+
+**F · Integration (P0, nach B–E)**
+Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Browserwege wiederholen. Keine realen Geräte in den Tests. Aus dem gebauten Paket Stichproben auf Desktop, Telefon und kurzen Displays, im dunklen und hellen Modus, plus quantitative Bildabstände. Messergebnisse von Hardwarezusagen trennen. Vor Push nur geprüfte Pfade, Rebase und Abgleich mit origin/main. Abschließende Übergabe mit Herkunft der Medien, offenen Risiken und konkretem Umfang des möglichen Releases.
+
+## Protokoll
+
+- Planung abgeschlossen. Die Aufgaben 1 bis 7 unten sind die Abnahmeliste. Der erste Prüfpunkt ist der unveränderte offene App-Stand.
+- Plan wiederaufgenommen und mit dem Arbeitsbaum abgeglichen. Reihenfolge A → B und C → D und E → F. Zuerst die Browserwege mit isoliertem Chrome prüfen, dann die Ausgangsarbeit nach Funktionsbereichen sichern. Zusätzliche Abnahme für kurze Fenster, überlappende Bedienleisten, Fokus nach dem Schließen und falsche Raumzuordnung. Konsole, WebGL und Bildabstände getrennt auswerten.
+
+## Reihenfolge, Abnahme und Nachweise
+
+1. **P0 · Bestand isolieren und sichern** — läuft
+   - Übergabe und Historie ab 17fcf9c gelesen. Offene Arbeit nach Abhängigkeiten prüfen, alle benötigten Quellen inkl. OFL erfassen. ZIP, ungenutzte Bilder und lokale Daten bleiben außen vor.
+   - Abnahme durch Start des lokalen Vite-Servers, Sichtung von Vorher-Bildern für Desktop und Telefon, statische Prüfungen, Browserwege und Build. Übernommene Arbeit in zusammenhängenden Commits sichern.
+2. **P1 · Gestaltung und Bedienung** — geplant
+   - Ein gemeinsames System für Schrift, Abstände, Kontrast, Kanten, Ebenen und zeitlich abgestimmte Übergänge. Architektonische Zeichnungen, Materialproben und echte Projektdaten prägen die Bedienung.
+   - Abnahme an hellen und dunklen Flächen, mit Hover, Druck, Tastaturfokus, reduziertem Bewegungsumfang und kleinen Touchscreens. Keine Schleifen außerhalb sichtbarer Bereiche.
+3. **P1 · Editor und 2D** — geplant
+   - Arbeitsfläche priorisieren, Modi und Werkzeuge entflechten, gebündelte Aktionen direkt an der Auswahl, klare Navigation zwischen Plan, Einrichtung, Ansicht und Haustechnik. Leer-, Lade- und Fehlerzustände mit Ausweg. Platz für kurze und schmale Displays.
+   - Abnahme durch Zeichnen, Auswählen, Kontextaktionen, Abbruch, Rückgängig, Bibliothek, Wechsel zwischen 2D und 3D sowie Neuladen. Überlagerungen, Pfeiltasten, Escape und Fokus prüfen.
+4. **P1 · 3D, Einrichtung und Licht** — geplant
+   - Detailgeometrie und Oberflächen für nahe Perspektiven, begrenzte Kosten in großen Modellen, kontrollierbare Kamerafahrten, präzises Platzieren. Material- und Lichtwahl mit sichtbarem Ziel.
+   - Abnahme durch Nahbilder, Tageszeit- und Materialwechsel, Tastaturplatzierung, Abbruch, Rundgang, Lageplan, WebGL-Ausfall und Messung der Bildabstände. Ziel 16,7 ms bei 60 Hz. Einschränkungen protokollieren.
+5. **P1 · Mein Atelier und /start** — geplant
+   - In den ersten Sekunden klar zu Zimmer, Etage, Vorlage, leerer Zeichnung, Demo und letztem Entwurf. Aussagekräftige maßstäbliche Vorschauen und geführte Übergänge.
+   - Abnahme von Desktop bis 320 px anhand der echten Pfade einschließlich Suche ohne Ergebnis, Rückkehr, Speichern, Tastatur und Wiederaufnahme.
+6. **P1 · Landingpage und Film** — geplant
+   - Film, Regler, Rundgang und interaktive Architektur aufeinander abstimmen. Typografische Hierarchie, eigene Navigation und Übergänge bis zum Seitenende.
+   - Abnahme mit sichtbaren WebGL-Bildern, Pause, Replay, Kapiteln, Fassade, Sonnenstand, Tastatur, reduziertem Modus, Grafik-Fallback und Sichtprüfung auf Desktop und Mobilgeräten.
+7. **P0 · Integration und Freigabevorbereitung** — geplant
+   - Nach jedem größeren integrierten Schritt in app/ typecheck, lint, verify:robot, verify:homerun, verify:robopath, Browserprüfungen und build. Zusätzlich Atelier, Assistenz, Smart Home, Lageplan und Produktionsvorschau. Nur isolierte Browser mit synthetischen Roboterdaten. Keine Gerätebefehle, kein Deployment, keine Dienständerungen.
+   - Abnahme durch Nachher-Bilder, Vergleich mit Vorher, Prüfung von Konsolen- und Grafikfehlern, Medien und Schriften, git diff --check und synchrones main. Vor jedem Push git pull --rebase. HANDOFF mit Quellen, Risiken, „Was live ginge“ und Runde 19 abschließen.
