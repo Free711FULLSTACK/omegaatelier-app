@@ -1,0 +1,36 @@
+# OmegaAtelier · Runde 19
+
+21.12.2026 · main · Basis 30a5793. Ziel ist eine zusammenhängende Architekturpublikation mit einem präzisen Zeichenplatz. Das Modell, der gezeichnete Raum und die Materialprobe sollen den Wechsel der Tätigkeit zeigen. Auf dem Telefon entscheiden die verfügbare Fläche und die Bedienung mit dem Daumen über die Anordnung.
+
+## Reihenfolge und Abnahme
+
+### A · P0 · Ausgangspunkt und Schutz des Bestands
+- [x] HANDOFF einschließlich Archiv, RUNDE-18, README und Verlauf ab Runde 17 lesen. Zwischen Film-Nachtrag 2f8117b und 30a5793 liegen Atelier, vier Bereiche, Villa, Möbelstudio und die Korrekturen für Mobil, Decoder und Retina. Keine vorgemerkten oder geänderten Produktquellen. OmegaAtelier.zip (108 MB) und drei lose PNG-Entwürfe sind lokale Exporte und bleiben unberührt.
+- [ ] Vite lokal starten, Produktionsvorschau getrennt halten. Referenzbilder von Landingpage, Start, Atelier, leerer und eingerichteter Zeichnung, Modell und Stoffprobe auf Desktop und Telefon ansehen. Basisläufe protokollieren. Kein Zugriff auf Geräte, private Konfiguration oder Dienste. In Tests nur synthetische Antworten, Netzwerk abfangen, keine Veröffentlichung.
+
+### B · P1 · Editor als Zeichenplatz, höchste Produktpriorität
+- [ ] Vier Tätigkeiten behalten, Bedienorte neu aufteilen. Projekt und Verlauf, Wechsel der Tätigkeit, Werkzeug und Eigenschaften erkennbar trennen. Den bisherigen Stapel kleiner schwebender Leisten auflösen. Ein ruhiger Rand für Werkzeuge und Informationen am Desktop, kompakte Bedienung unten auf dem Telefon. Aktive Ebene und Zustand müssen ablesbar sein. Gemeinsame Werte für Papier, Tinte, Akzent, Schrift, Abstände, Kanten, Tiefe und Bewegung. Eigene Zeichnungen für die Auswahl.
+- [ ] 2D durch eine neue fachliche Ansicht und präzise Navigation aufwerten. Große Pläne auch auf dem Telefon sinnvoll untersuchen können. Leerzustand führt in die erste Handlung. Kontextmenü, Auswahl, Zahlen, Material, Suche ohne Treffer, Lade- und Fehlerauswege prüfen. Keine doppelte Befehlsauslösung über Tastatur. Rückgängig und Escape behalten.
+- Abnahme über drawing, workspace und eigene Browserproben. Zeichnen, Maße, Abbruch, Auswahl, Persistenz, Wechsel der Ansicht und Fokus. Bilder bei 1440 × 900, 390 × 844, 320 px und im kurzen Querformat. Keine Kollision mit Zoom, Maßstab, Assistent oder Gerätewerkzeugen.
+
+### C · P1 · Einrichtung, Material, Licht und Kamera
+- [ ] Konstruktion von Stuhl und Tisch in Nahsicht überarbeiten, gebogene Übergänge und echte Verbindungen. Gemeinsam genutzte Geometrie, Kosten im Überblick begrenzen. Auswahl weiterer Möbel und typgerechte Bemusterung. Original und Probe im selben Blickwinkel vergleichen, Verwerfen darf keine Änderung hinterlassen.
+- [ ] Kameraführung und Tageslicht direkt an der Szene bedienbar machen. Zwischen Modell, Rundgang, Außenansicht und Smart Home ohne Verlust des Plans wechseln. Laden, Grafikverlust und Rückweg in 2D prüfen.
+- Abnahme über furnishing inkl. --orbit, site, smart-home und neue Interaktionen. Detailbilder vor/nach, Drehen, Abbrechen, Übernehmen, Lichtwechsel, Platzieren und Undo. Median und p95 der Bildabstände getrennt von Ladezeit erfassen. Ziel 16,7 ms auf diesem M1, auch bei hoher Pixeldichte. Keine zweite dauerhaft laufende Szene.
+
+### D · P1 · Erste zehn Sekunden, /start und Mein Atelier
+- [ ] Zimmer und Etage mit räumlich nachvollziehbarer Vorbereitung statt austauschbarer Auswahlflächen. Demo, leerer Plan, Upload, Vorlagen und Wiederaufnahme früh erreichbar. Erste Entscheidung in die Zeichnung mitnehmen. Beim Start mit vorhandenem Plan echte Vorschau erhalten. Atelier als Projektübersicht mit eigener Hierarchie und aufgeräumter Vorlagenwahl gestalten.
+- Abnahme über workspace, public-ui und echte Klickwege bei 320, 390 und 1440 px, heller und dunkler Modus. Deutsche Maße, ungültige Werte, Vorlagenfilter, Tastatur, Zurück, Neuladen und archivierter Entwurf. Keine privaten Daten im Bild.
+
+### E · P1 · Öffentliche Architektur und Film
+- [ ] Erster Blick mit großem Architekturmotiv und eigenständigem Schriftsatz. Film „Haus am Feld“, Zeitregler, Villa mit Geschossen und Materialien, Bungalow, Vergleich und Rundgang als zusammenhängende Folge inszenieren. Navigation, Übergänge, Preis- und Schlussabschnitt bis hinunter auf 320 px. Vorhandene Produktwege erhalten.
+- [ ] Bewegungen auf Eingabe abstimmen. Druck, Fokus, Werkzeug- und Seitenwechsel, Kamerafahrten, sichtbares Laden. Verdeckte Inhalte pausieren. Reduzierte Bewegung ohne erzwungenes Intro. Keine neue Schrift oder Fremdgrafik ohne Produktlizenz.
+- Abnahme per landing-motion und public-ui. Uhr, Pause, Replay, Kapitel, Decoderwechsel und Wiederholen, Wischen, Fokus, WebGL-Ausfall und statisches Bild. Hero und alle Abschnitte im Vergleich prüfen. Horizontale Überstände, Kontrast, Film und Zeitachse auf schmalen Geräten gesondert kontrollieren.
+
+### F · P0 · Laufende Kontrolle und Übergabe
+- [ ] Nach jedem größeren integrierten Stand aus app/ npm run typecheck, lint, verify:robot, verify:homerun, verify:robopath, build. Browserläufe drawing, furnishing, workspace, landing-motion, public-ui, site, smart-home, robot und robot-admin mit isolierten Daten. Jeweils Bilder ansehen, Konsolen- und Grafikfehler untersuchen. Zusätzlich zum Abschluss verify:atelier, assistant, site, smart-home, materials, textures, gi, shadow-frustum, viewmorph und synthetische Roboterkarte.
+- [ ] Build und Medien byteweise abgleichen. Messgrenzen, ausstehende Safari-/VoiceOver- und echte Hardwaretests, Quellen, Risiken und „Was live ginge“ in HANDOFF. Kleine Commits mit Diff-Prüfung, vor jedem Push git pull --rebase. Kein Force-Push, keine Änderungen an LaunchAgents oder echter Bridge, kein Deployment.
+
+## Verlauf
+
+- Planung abgeschlossen. Referenzbilder der letzten Übergabe zeigen sieben konkurrierende Bediengruppen im Modell, sehr kleine Raumziele auf dem Telefon und eine fast identische Demo auf Start und Atelier. Zuerst reproduzieren, danach B → C → D → E. F begleitet alle Etappen.
