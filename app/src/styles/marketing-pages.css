@@ -141,3 +141,46 @@
 @media (prefers-reduced-motion:reduce){
   .oa-reading-list a,.oa-field input,.oa-field select,.oa-field textarea{transition:none}
 }
+.oa-contact-layout .oa-field :is(input,textarea,select) { border-radius:14px }
+.oa-contact-layout .oa-field :is(input,textarea,select):focus-visible { box-shadow:0 0 0 4px #375b4418 }
+@media (prefers-reduced-motion:no-preference) {
+  :is(.oa-reading-list,.oa-article-next,.oa-contact-layout) a span { transition:translate .35s var(--spring-pop) }
+  :is(.oa-reading-list,.oa-article-next,.oa-contact-layout) a:is(:hover,:focus-visible) span { translate:3px -3px }
+  @supports (animation-timeline:view()) {
+    /* Keep content readable at rest, including short viewports and anchor jumps. */
+    :is(.oa-feature-detail,.oa-method-grid article,.oa-reading-list li,.oa-article-body>section,.oa-contact-strip) {
+      animation:ui-appear linear both; animation-timeline:view(); animation-range:entry 0% entry 36%;
+    }
+  }
+}
+
+.oa-page-intro {
+  display:grid; grid-template-columns:minmax(0,1.42fr) minmax(0,1fr);
+  column-gap:clamp(28px,5vw,92px); align-content:center;
+}
+.oa-page-intro>:not(svg) { grid-column:1; min-width:0 }
+.oa-page-intro .oa-study-drawing {
+  grid-area:1 / 2 / span 4; width:100%; align-self:center;
+  color:#334b40; animation:none;
+}
+.oa-page-intro h1 { font-size:clamp(46px,5.25vw,80px) }
+.oa-study-guides { opacity:.48 }
+@media (prefers-reduced-motion:no-preference) {
+  .oa-study-guides { animation:ui-fade .6s var(--ui-ease) backwards }
+  .oa-study-ink,.oa-study-detail { animation:oa-draft 1.5s .1s var(--ui-ease) backwards; stroke-dasharray:1 }
+  .oa-study-detail { animation-delay:.35s }
+  .oa-study-planes { animation:ui-fade 1.2s .35s var(--ui-ease) backwards }
+}
+@keyframes oa-draft { from {stroke-dashoffset:1} to {stroke-dashoffset:0} }
+@media (max-width:850px) {
+  .oa-page-intro { display:flex; flex-direction:column; align-items:flex-start }
+  .oa-page-intro .oa-study-drawing { order:1; height:clamp(135px,24svh,214px); margin-top:25px }
+  .oa-page-intro h1 { font-size:clamp(36px,9vw,54px) }
+}
+@media (max-width:640px) {
+  .oa-feature-grid { grid-template-columns:minmax(0,1fr) }
+  .oa-feature:not(.oa-feature--lead) { min-height:0; gap:18px; padding:24px; display:grid; grid-template-columns:30px minmax(0,1fr) }
+  .oa-feature:not(.oa-feature--lead)>div { margin-top:0 }
+  .oa-feature h3,.oa-example h3 { hyphens:auto; overflow-wrap:anywhere }
+  .oa-example-grid { grid-template-columns:minmax(0,1fr) }
+}

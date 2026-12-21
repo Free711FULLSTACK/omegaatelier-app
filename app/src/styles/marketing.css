@@ -240,3 +240,56 @@
   .oa-auth-content { min-width: 0; width: 100%; overflow-wrap: anywhere; }
   .oa-auth-content .surface { padding: 18px; }
 }
+
+/* The account form shares Atelier controls with the workspace. */
+.oa-site .oa-auth-content { --surface:#fff; --surface-2:#ecefe9; --muted:#585e56; --fg:#1f352a }
+.oa-auth-content .ui-choices { margin-bottom:18px }
+.oa-auth-content .surface { background:#fffefa; border:1px solid #263d3017; border-radius:26px; box-shadow:0 12px 42px #383d2a0a }
+.oa-auth-content .input { background:#f6f7f3; border-color:#22342922; border-radius:14px }
+.oa-auth-content .input:focus { border-color:#456952; box-shadow:0 0 0 3px #385d4920 }
+.oa-auth-content .btn-primary { min-height:46px; border-radius:24px; background:#243d31 }
+.oa-auth-content .btn-outline { margin-top:16px; border-radius:24px }
+.oa-auth-content .grid button { border-radius:24px }
+.oa-auth-content h1 { font:620 clamp(28px,4vw,36px)/1.12 var(--ui-face); text-wrap:balance }
+.oa-site:not(.oa-site--signature) .oa-button { border-radius:28px }
+.oa-site:not(.oa-site--signature) .oa-header { -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); background:#f6f3ede8 }
+@media (min-width:981px) {
+  .oa-auth-shell:has(.oa-auth-art) {
+    max-width:1160px; gap:clamp(36px,6vw,90px); padding-block:clamp(38px,6vh,84px); min-height:calc(100svh - 92px);
+    align-items:center;
+  }
+  .oa-auth-art {
+    flex:1; position:relative; border-radius:32px; isolation:isolate; overflow:hidden;
+    height:clamp(560px,73svh,840px); background:#ece7df;
+    box-shadow:0 24px 60px -36px #30261585;
+  }
+  .oa-auth-art::before,.oa-auth-art::after {
+    content:""; position:absolute; inset:0; background:url('/atelier/render.webp') 66% center / cover;
+  }
+  .oa-auth-art::after { background-image:url('/atelier/sketch.webp'); opacity:0 }
+}
+@media (max-width:980px) {
+  .oa-site .oa-navigation.is-open {
+    margin:6px auto 0; width:calc(100% - 24px); max-height:calc(100dvh - 100px);
+    overflow:auto; border-radius:22px; box-shadow:0 16px 35px #0e171530;
+    border:1px solid #7773; padding-block:16px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .oa-page-intro>*,.oa-article-header>*,.oa-auth-content,.oa-new-name,
+  .oa-site :is(.oa-faq-list,.lp-faq) details[open] p { animation:ui-appear .56s var(--ui-ease) backwards }
+  .oa-page-intro h1,.oa-article-header h1 { animation-delay:60ms }
+  .oa-page-intro .oa-page-lead,.oa-article-lead { animation-delay:110ms }
+  .oa-page-actions { animation-delay:155ms }
+  .oa-site .oa-navigation.is-open { animation:ui-pop .36s var(--spring-panel); transform-origin:90% 0 }
+  .oa-site :is(.oa-login,.oa-button,.oa-menu-button,.oa-auth-content .btn):active { scale:.975 }
+  .oa-auth-content .input { transition:border-color .22s,box-shadow .22s }
+  .oa-auth-art::before { animation:oa-auth-camera 2.45s var(--ui-ease) backwards }
+  .oa-auth-art::after { animation:oa-auth-ink 1.32s var(--ui-ease) backwards }
+}
+@keyframes oa-auth-camera { from { scale:1.075 } }
+@keyframes oa-auth-ink { 0%,12% {opacity:1} to {opacity:0} }
+.oa-site:not(.oa-site--signature) .oa-brand-monogram { font:40px/1 Georgia,serif; color:#8d6e3a }
+@media (max-width:640px) {
+  .oa-site:not(.oa-site--signature) .oa-brand-monogram { font-size:30px }
+}

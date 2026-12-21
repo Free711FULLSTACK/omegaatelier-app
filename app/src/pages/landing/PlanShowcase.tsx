@@ -186,7 +186,7 @@ export function PlanShowcase() {
         <p className="lp-eyebrow"><i aria-hidden="true" />Interaktiver Grundriss</p>
         <h2 id="ps-title">Den Bungalow <em>erkunden.</em></h2>
         <p className="ps-lead">
-          Wählen Sie einen Raum, verändern Sie das Licht oder starten Sie den Rundgang. Anschließend können Sie diesen Entwurf im Editor weiterplanen.
+          Wähle einen Raum, schalte das Licht ein oder starte den Rundgang. Im Editor kannst du den Bungalow danach selbst einrichten.
         </p>
       </div>
 

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  ArrowDownRight, ArrowRight, ArrowUpRight, Bot, ChevronLeft, ChevronRight,
-  House, Map, Pause, Play, Ruler, Plus,
+  ArrowDownRight, ArrowRight,  ChevronLeft, ChevronRight,
+  Pause, Play, Plus,
 } from 'lucide-react'
 import { useHouseSequence } from './HouseSequence'
 import './atelier-hero.css'
@@ -11,13 +11,6 @@ const views = [
   { label: 'Haus', title: 'Haus am Feld', note: 'Architekturstudie', image: '/atelier/render.webp', alt: 'Zweigeschossiges Haus mit Holzlamellen und raumhohen Fenstern im Abendlicht' },
   { label: 'Skizze', title: 'Haus am Feld', note: 'Entwurfsskizze', image: '/atelier/sketch.webp', alt: 'Perspektivische Bleistiftskizze des Hauses' },
   { label: 'Film', title: 'Bungalow 142 m²', note: 'Aufnahme aus dem Editor', image: '/marketing/hero/film-poster-1600.webp', alt: 'Der eingerichtete Bungalow als offenes 3D-Modell' },
-]
-
-const entries = [
-  { icon: Ruler, title: 'Grundriss', detail: 'Mit einer Vorlage beginnen', url: '/konfigurator' },
-  { icon: House, title: 'Smart Home', detail: 'Wohnszenen ausprobieren', url: '/app/smart-home' },
-  { icon: Bot, title: 'Roboterkarte', detail: 'Eine Reinigung planen', url: '/saugroboter' },
-  { icon: Map, title: 'Lageplan', detail: 'Das Viertel in 3D erkunden', url: '/app?vorlage=omega&ansicht=lageplan' },
 ]
 
 /** The tour downloads only when requested. A failed video leaves the poster in place. */
@@ -78,7 +71,7 @@ export function AtelierHero() {
   const house = useHouseSequence(index === 0)
   const step = (delta: number) => setIndex(i => (i + delta + views.length) % views.length)
   return <>
-    <section className="oa-cover" aria-labelledby="lp-title" data-view={index}
+    <section className="oa-cover" id="architektur" aria-labelledby="house-title" data-view={index}
       onTouchStart={e => {
         const t = e.touches[0]
         swipe.current = e.touches.length === 1 && !(e.target as Element).closest('a,button,input') ? { x:t.clientX, y:t.clientY } : null
@@ -97,14 +90,14 @@ export function AtelierHero() {
         {index === 2 && <Tour />}
       </div>
       <div className="oa-cover-copy oa-wrap">
-        <p className="oa-cover-kicker">3D-Hausplanung &amp; Smart Home</p>
-        <h1 id="lp-title">
-          <span><span>Vom Grundriss</span></span>{' '}
-          <span><em>zum Zuhause.</em></span>
-        </h1>
-        <p className="oa-cover-lead">Richten Sie Räume ein, vergleichen Sie Fassaden und erleben Sie Ihr Zuhause bei Tageslicht und am Abend.</p>
+        <p className="oa-cover-kicker">Architekturstudie</p>
+        <h2 id="house-title">
+          <span><span>Vom Entwurf</span></span>{' '}
+          <span><em>zum Haus.</em></span>
+        </h2>
+        <p className="oa-cover-lead">Vergleiche Fassaden und schau dir an, wie sich das Haus bei Sonnenuntergang verändert.</p>
         <div className="oa-cover-actions">
-          <Link to="/app">Kostenlos planen <ArrowRight size={17} /></Link>
+          <Link to="/app">Atelier öffnen <ArrowRight size={17} /></Link>
           <a href="#unternehmen">Für Unternehmen <ArrowDownRight size={16} /></a>
         </div>
         <p className="oa-cover-access">Direkt im Browser · Ohne Anmeldung starten</p>
@@ -138,10 +131,5 @@ export function AtelierHero() {
         <button aria-label="Nächste Ansicht" onClick={() => step(1)}><ChevronRight size={18} /></button>
       </div>
     </section>
-    <nav className="oa-entry" aria-label="Direkt ausprobieren">
-      <div className="oa-wrap">{entries.map(({icon: Icon, title, detail, url}) =>
-        <Link key={url} to={url}><Icon size={25} strokeWidth={1.4} /><div>{title}<span>{detail}</span></div><ArrowUpRight size={16} /></Link>
-      )}</div>
-    </nav>
   </>
 }

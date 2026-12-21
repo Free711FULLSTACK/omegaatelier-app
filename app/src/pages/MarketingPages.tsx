@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { AtelierDrawing } from '@/components/marketing/AtelierDrawing'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import {
   MarketingLayout,
@@ -16,7 +17,8 @@ import '@/styles/marketing-pages.css'
 
 const CONTACT_EMAIL = 'n.zimmermann711@outlook.de'
 
-function PageIntro({ eyebrow, title, text, children }: {
+function PageIntro({ eyebrow, title, text, children, plan = false }: {
+  plan?: boolean
   eyebrow: string
   title: string
   text: string
@@ -24,6 +26,7 @@ function PageIntro({ eyebrow, title, text, children }: {
 }) {
   return (
     <section className="oa-wrap oa-page-intro">
+      <AtelierDrawing plan={plan}/>
       <p className="oa-kicker">{eyebrow}</p>
       <h1>{title}</h1>
       <p className="oa-page-lead">{text}</p>
@@ -103,7 +106,7 @@ export function FunctionsPage() {
     <MarketingLayout title="Funktionen — Omega Atelier">
       <PageIntro
         eyebrow="Möglichkeiten im Atelier"
-        title="Werkzeuge für räumliche Ideen."
+        plan title="Werkzeuge für räumliche Ideen."
         text="Entwickle einen Grundriss, untersuche seine Wirkung und finde eine klare gestalterische Richtung. Jede Ansicht hilft bei einer anderen Frage."
       >
         <Link className="oa-button" to="/plans">Projekt starten <span aria-hidden="true">↗</span></Link>
@@ -226,7 +229,7 @@ export function ResourcesPage() {
     <MarketingLayout title="Ressourcen — Omega Atelier">
       <PageIntro
         eyebrow="Gedanken aus dem Atelier"
-        title="Gute Entwürfe beginnen mit guten Fragen."
+        plan title="Gute Entwürfe beginnen mit guten Fragen."
         text="Orientierung für die frühe Projektphase. Verständliche Einführungen zu Skizzen, räumlichen Zusammenhängen und der Vorbereitung deiner Idee."
       />
       <ResourcesSection />
@@ -295,7 +298,7 @@ export function ResourceArticlePage() {
 export function PricingPage() {
   return (
     <MarketingLayout title="Preise und Pakete — Omega Atelier">
-      <PageIntro eyebrow="Pakete und Möglichkeiten" title="Der passende Rahmen für dein Projekt." text="Beginne mit den Grundlagen oder vertiefe dein Konzept mit weiteren Werkzeugen. Vergleiche die enthaltenen Funktionen in Ruhe." />
+      <PageIntro eyebrow="Pakete und Möglichkeiten" plan title="Der passende Rahmen für dein Projekt." text="Beginne mit den Grundlagen oder vertiefe dein Konzept mit weiteren Werkzeugen. Vergleiche die enthaltenen Funktionen in Ruhe." />
       <PricingSection />
       <section className="oa-wrap oa-section oa-pricing-questions">
         <SectionHeading eyebrow="Vor dem Start" title="Klarheit bei der Auswahl." />

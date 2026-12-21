@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, Check, Eye, Pause, Pencil, Play, Sofa } from 'lucide-react'
+import { ArrowRight, Check, Eye, Pencil, Sofa } from 'lucide-react'
 import { MarketingLayout } from '@/components/marketing/Marketing'
 import { TEMPLATES } from '@/data/templates'
 import { PLANS } from '@/lib/entitlements'
+import { RoomHero } from './landing/RoomHero'
 import { AtelierHero } from './landing/AtelierHero'
 import { PlanShowcase } from './landing/PlanShowcase'
 import '@/styles/landing.css'
@@ -79,137 +80,18 @@ function useReveal(root: React.RefObject<HTMLElement>) {
 }
 
 const STEPS: { icon: ReactNode; title: string; text: string }[] = [
-  { icon: <Pencil size={18} />, title: 'Grundriss zeichnen', text: 'Wände ziehen wie auf Papier — oder mit einer Vorlage wie dem Bungalow beginnen. Maße stehen direkt im Plan.' },
-  { icon: <Sofa size={18} />, title: 'Einrichten und gestalten', text: 'Möbel aus dem Katalog, Materialien für Böden und Wände, dazu Fassade und Dach des Hauses.' },
-  { icon: <Eye size={18} />, title: 'Erleben und zeigen', text: 'Als Puppenhaus von oben, in Augenhöhe durch die Räume oder im Lageplan mit Nachbarschaft — und als Bild festhalten.' },
+  { icon: <Pencil size={18} />, title: 'Grundriss zeichnen', text: 'Gib deine Maße ein, zeichne Wände oder starte mit einer Vorlage.' },
+  { icon: <Sofa size={18} />, title: 'Einrichten und gestalten', text: 'Platziere Möbel im Raum und probiere verschiedene Böden und Wandfarben aus.' },
+  { icon: <Eye size={18} />, title: 'Erleben und zeigen', text: 'Geh in 3D durch deinen Entwurf und speichere deine Lieblingsansicht als Bild.' },
 ]
 
 const FAQ: { q: string; a: string }[] = [
-  { q: 'Muss ich etwas installieren?', a: 'Nein. OmegaAtelier läuft im Browser, am Rechner wie auf dem Tablet. Auf Wunsch legen Sie es wie eine App auf Ihrem Gerät ab.' },
-  { q: 'Wie komme ich vom Grundriss zum 3D-Haus?', a: 'Sie zeichnen Wände und Räume im Plan oder starten mit einer Vorlage. Die 3D-Ansicht entsteht daraus automatisch — als Puppenhaus, in Augenhöhe oder im Lageplan.' },
+  { q: 'Muss ich etwas installieren?', a: 'Nein. Omega Atelier läuft direkt im Browser. Du kannst es auch als App auf deinem Gerät ablegen.' },
+  { q: 'Wie öffne ich meinen Grundriss in 3D?', a: 'Zeichne Wände oder wähle eine Vorlage. Wechsle dann in die 3D-Ansicht, um dein Modell von oben oder auf Augenhöhe zu erkunden.' },
   { q: 'Was kostet OmegaAtelier?', a: `Der Einstieg ist kostenlos. ${PLANS.filter((p) => p.price > 0).map((p) => `${p.name} kostet ${p.price} €`).join(', ')} im Monat. Lösungen für Unternehmen bieten wir auf Anfrage an.` },
-  { q: 'Können Sie OmegaAtelier für mein Unternehmen einrichten?', a: 'Ja. Wir richten Ihre Hausmodelle, Fassaden und Materialien ein und passen das Erscheinungsbild an Ihre Marke an. Umfang und Preis klären wir in einem kurzen Gespräch.' },
-  { q: 'Wo werden meine Entwürfe gespeichert?', a: 'Ohne Konto bleiben Ihre Entwürfe lokal in Ihrem Browser gespeichert.' },
+  { q: 'Gibt es eine Version für Unternehmen?', a: 'Ja. Wir richten eigene Hausmodelle, Fassaden und Materialien für dein Unternehmen ein und passen die Oberfläche an eure Marke an.' },
+  { q: 'Wo werden meine Entwürfe gespeichert?', a: 'Als Gast speicherst du deine Pläne in diesem Browser. Exportiere wichtige Entwürfe, bevor du die Browserdaten löschst.' },
 ]
-
-const LIGHTS = [
-  { id: 'morgen', label: 'Morgen', time: '08:00' },
-  { id: 'tag', label: 'Tag', time: '15:00' },
-  { id: 'abend', label: 'Abend', time: '19:00' },
-  { id: 'nacht', label: 'Nacht', time: '23:00' },
-] as const
-
-/** Wait for the selected photograph before uncovering it. Only one fixed
- * camera for all exposures, so the floor and walls stay aligned. */
-function Projection({ frames, index }: { frames: {name:string; alt:string}[]; index:number }) {
-  const stage = useRef<HTMLDivElement>(null)
-  const [shown, show] = useState(index)
-  useEffect(() => {
-    const photo = stage.current?.querySelectorAll('img')[index]
-    if (!photo || shown === index) return
-    let stale = false
-    const reveal = () => { if (!stale && photo.naturalWidth) show(index) }
-    if (photo.complete) reveal()
-    else photo.addEventListener('load', reveal)
-    return () => { stale = true; photo.removeEventListener('load', reveal) }
-  },[index,shown])
-  return <div className="lp-light-stage" ref={stage}>
-    {frames.map(({name,alt}, k) => <Picture key={name} name={name}
-      className={'lp-light-shot' + (k === shown ? ' is-on' : '')} alt={k === shown ? alt : ''}/>)}
-    <div className="lp-light-veil" aria-hidden="true"/>
-  </div>
-}
-
-function Dial({ label, options, index, select, running = false }: {
-  label:string; options:{ title:string; label:string }[]; index:number; select:(index:number)=>void; running?:boolean
-}) {
-  return <div className="lp-light-dial" role="radiogroup" aria-label={label} onKeyDown={e => {
-    if (e.altKey || e.ctrlKey || e.metaKey) return
-    const n = options.length
-    const next = e.key === 'Home' ? 0 : e.key === 'End' ? n-1 :
-      ['ArrowDown','ArrowRight'].includes(e.key) ? (index+1)%n :
-      ['ArrowLeft','ArrowUp'].includes(e.key) ? (index+n-1)%n : null
-    if (next === null) return
-    e.preventDefault()
-    select(next)
-    e.currentTarget.querySelectorAll('button')[next]?.focus()
-  }}>
-    {options.map((item,k) => <button key={item.title} type="button" role="radio" aria-checked={k === index}
-      tabIndex={k === index ? 0 : -1} onClick={() => select(k)} className={k === index ? 'is-on' : ''}>
-      <span>{item.title}</span>{item.label}
-      {k === index && running && <i className="lp-light-progress" aria-hidden="true"/>}
-    </button>)}
-  </div>
-}
-
-function LightSection() {
-  const reduced = useReducedMotion()
-  const [i, setI] = useState(2)
-  const [auto, setAuto] = useState(!reduced)
-  const box = useRef<HTMLElement>(null)
-  const [seen, setSeen] = useState(false)
-  const running = auto && seen
-  useEffect(() => { if (reduced) setAuto(false) },[reduced])
-  useEffect(() => {
-    const el = box.current
-    if (!el || !('IntersectionObserver' in window)) return
-    let inView = false
-    const update = () => setSeen(inView && !document.hidden)
-    const io = new IntersectionObserver(([e]) => {
-      inView = e.intersectionRatio >= .32
-      update()
-    }, { threshold: .32 })
-    io.observe(el)
-    document.addEventListener('visibilitychange',update)
-    return () => { io.disconnect(); document.removeEventListener('visibilitychange',update) }
-  }, [])
-  useEffect(() => {
-    if (!running) return
-    const timer = window.setInterval(() => setI(v => (v+1)%LIGHTS.length),4200)
-    return () => window.clearInterval(timer)
-  }, [running])
-  return (
-    <section ref={box} id="licht" className={`lp-light lp-light--${LIGHTS[i].id}`} aria-labelledby="lp-light-title" data-playing={running}>
-      <Projection frames={LIGHTS.map(l => ({name:'licht-'+l.id,alt:`Dasselbe Haus um ${l.time} Uhr in OmegaAtelier`}))} index={i}/>
-      <div className="lp-wrap lp-light-copy lp-rv">
-        <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Licht, wie es wirklich fällt</p>
-        <h2 id="lp-light-title">Wie wohnt es sich<br />um <em key={i}>{LIGHTS[i].time}</em>?</h2>
-        <p className="lp-lead lp-lead--light">Sonne, Schatten und Lampen folgen der Uhrzeit. Prüfen Sie Ihren Entwurf zu jeder Stunde, bevor die erste Wand steht.</p>
-        <div className="lp-exposure" onFocus={e => { if (e.target.getAttribute('role') === 'radio') setAuto(false) }}>
-          <Dial label="Tageszeit" index={i} select={k => { setI(k); setAuto(false) }}
-            options={LIGHTS.map(l => ({title:l.time,label:l.label}))} running={running}/>
-          <button type="button" className="lp-auto" aria-label={auto ? 'Lichtwechsel anhalten' : 'Lichtwechsel abspielen'} onClick={() => setAuto(!auto)}>
-            {auto ? <Pause size={15} fill="currentColor"/> : <Play size={15} fill="currentColor"/>}
-          </button>
-        </div>
-      </div>
-    </section>
-  )
-}
-
-/**
- * Fassade (Claude, Runde 9): dieselbe Vorlage als gebautes Haus — Aufnahmen aus dem
- * Render-Bereich des Ateliers (`_claude/tools/facade-wk.cjs`), Stil per Klick wie in der App.
- */
-const FACADES = [
-  { id: 'putz', label: 'Putz · Flachdach', note: 'Moderner Bungalow', mood: 'tag' },
-  { id: 'klinker', label: 'Klinker · Satteldach', note: 'Münsterländer Klassiker', mood: 'tag' },
-  { id: 'abend', label: 'Am Abend', note: 'Licht in den Fenstern', mood: 'nacht' },
-] as const
-function FacadeSection() {
-  const [i, setI] = useState(0)
-  return (
-    <section id="fassade" className={`lp-light lp-light--${FACADES[i].mood} lp-facade`} aria-labelledby="lp-facade-title">
-      <Projection index={i} frames={FACADES.map(f => ({ name:'fassade-'+f.id, alt:`Der Bungalow als gebautes Haus (${f.label}) in OmegaAtelier` }))}/>
-      <div className="lp-wrap lp-light-copy lp-rv">
-        <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Fassade, wie gebaut</p>
-        <h2 id="lp-facade-title">Von außen —<br /><em>wie im echten Leben.</em></h2>
-        <p className="lp-lead lp-lead--light">Aus denselben Außenwänden entsteht das Haus: Fenster und Haustür sitzen dort, wo Sie sie geplant haben — mit Sockel, Dach, Rinne und Garten. Putz oder Klinker, Flach- oder Satteldach: ein Klick.</p>
-        <Dial label="Fassade" index={i} select={setI} options={FACADES.map(f => ({title:f.note,label:f.label}))}/>
-      </div>
-    </section>
-  )
-}
 
 const JSON_LD = {
   '@context': 'https://schema.org',
@@ -293,50 +175,17 @@ export function LandingPage() {
   return (
     <MarketingLayout title="3D-Hausplanung und Smart Home im Browser" invitation={
       <div className="oa-footer-invitation">
-        <div><p className="oa-kicker">Ihr nächstes Projekt</p><h2>Vom Plan<br /><em>zum Raum.</em></h2></div>
-        <Link to="/konfigurator" className="oa-button oa-button--light">Kostenlos starten <span aria-hidden="true">↗</span></Link>
+        <div><p className="oa-kicker">Dein nächstes Projekt</p><h2>Vom Plan<br /><em>zum Raum.</em></h2></div>
+        <Link to="/app/erstellen/raum" className="oa-button oa-button--light">Kostenlos starten <span aria-hidden="true">↗</span></Link>
       </div>
     }>
       <div className="lp" ref={root}>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(JSON_LD) }} />
 
-        <AtelierHero />
+        <RoomHero />
 
         {/* ── Vorführung: Grundriss im Bild, Tageszeit, Smart Home, Rundgang (Runde 7) ── */}
         <PlanShowcase />
-
-        {/* ── Für Unternehmen ── */}
-        <section className="lp-biz" id="unternehmen" aria-labelledby="lp-biz-title">
-          <div className="lp-wrap lp-biz-grid">
-            <div className="lp-rv">
-              <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Für Unternehmen</p>
-              <h2 id="lp-biz-title">Ihr Hausmodell <em>im Kundengespräch.</em></h2>
-              <p className="lp-lead lp-lead--light">Zeigen Sie Interessenten, wie ein anderer Boden wirkt oder wo abends die Sonne steht. Wir richten das Atelier mit Ihren Grundrissen, Materialien und Markenfarben ein.</p>
-              <ul className="lp-biz-list">
-                <li><Check size={16} aria-hidden="true" />Ihre Hausmodelle und Grundrisse, fertig eingerichtet</li>
-                <li><Check size={16} aria-hidden="true" />Fassaden, Dächer und Materialien aus Ihrem Sortiment</li>
-                <li><Check size={16} aria-hidden="true" />Ihr Logo, Ihre Farben, Ihre Sprache</li>
-                <li><Check size={16} aria-hidden="true" />Läuft im Browser — ohne Installation beim Kunden</li>
-              </ul>
-              <div className="lp-cta">
-                <Link className="lp-btn lp-btn--light" to="/kontakt?thema=unternehmen">Demo anfragen <ArrowRight size={16} aria-hidden="true" /></Link>
-                <span className="lp-note">Umfang und Preis auf Anfrage</span>
-              </div>
-            </div>
-            <div className="lp-compare lp-rv" role="table" aria-label="Klassische Visualisierung und OmegaAtelier im Vergleich">
-              <div role="row" className="lp-compare-head"><span role="columnheader">Klassische Visualisierung</span><span role="columnheader">OmegaAtelier</span></div>
-              <div role="row"><span role="cell">Jede Ansicht ist ein eigener Auftrag</span><span role="cell">Ein Modell, jede Perspektive</span></div>
-              <div role="row"><span role="cell">Grundriss ändert sich — neue Bilder</span><span role="cell">Änderungen sofort sichtbar</span></div>
-              <div role="row"><span role="cell">Feste Uhrzeit im Bild</span><span role="cell">Licht von Morgen bis Nacht</span></div>
-              <div role="row"><span role="cell">Standbild im Exposé</span><span role="cell">Begehbar im Gespräch</span></div>
-            </div>
-          </div>
-        </section>
-
-        <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
-          <div className="lp-shortcuts-copy lp-rv"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Ihr Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Vom ersten Entwurf in den Alltag. Öffnen Sie Ihr Atelier mit Siri, legen Sie Ihre Projekte auf die Aktionstaste und rufen Sie eigene Szenen auf.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Signierte Downloads und eine geführte Einrichtung für Ihr iPhone.</span></div>
-          <ShortcutArt/>
-        </div></section>
 
         {/* ── Ablauf: Grundriss zeichnet sich → 3D-Puppenhaus (startet im Sichtbereich) ── */}
         <section className="lp-section lp-section--tint" aria-labelledby="lp-steps">
@@ -354,14 +203,46 @@ export function LandingPage() {
           </div>
         </section>
 
-        <LightSection />
-        <FacadeSection />
+        <AtelierHero />
+
+        <section className="lp-shortcuts" aria-labelledby="lp-shortcuts-title"><div className="lp-wrap lp-shortcuts-grid">
+          <div className="lp-shortcuts-copy lp-rv"><p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true"/>Apple Kurzbefehle</p><h2 id="lp-shortcuts-title">Dein Zuhause.<br/><em>Auf ein Wort.</em></h2><p>Öffne dein Atelier mit Siri oder lege deine Projekte auf die Aktionstaste deines iPhones.</p><Link className="lp-btn lp-btn--light" to="/app/kurzbefehle">Kurzbefehle entdecken <ArrowRight size={16} aria-hidden="true"/></Link><span className="lp-shortcuts-note">Mit Anleitung und signierten Kurzbefehlen für dein iPhone.</span></div>
+          <ShortcutArt/>
+        </div></section>
+
+        {/* ── Für Unternehmen ── */}
+        <section className="lp-biz" id="unternehmen" aria-labelledby="lp-biz-title">
+          <div className="lp-wrap lp-biz-grid">
+            <div className="lp-rv">
+              <p className="lp-eyebrow lp-eyebrow--light"><i aria-hidden="true" />Für Unternehmen</p>
+              <h2 id="lp-biz-title">Dein Hausmodell <em>im Kundengespräch.</em></h2>
+              <p className="lp-lead lp-lead--light">Zeig im Gespräch, wie ein anderer Boden wirkt oder wo abends die Sonne steht. Wir richten das Atelier für dein Unternehmen ein.</p>
+              <ul className="lp-biz-list">
+                <li><Check size={16} aria-hidden="true" />Deine Hausmodelle und Grundrisse, fertig eingerichtet</li>
+                <li><Check size={16} aria-hidden="true" />Fassaden, Dächer und Materialien aus deinem Sortiment</li>
+                <li><Check size={16} aria-hidden="true" />Dein Logo und deine Markenfarben</li>
+                <li><Check size={16} aria-hidden="true" />Läuft im Browser — ohne Installation beim Kunden</li>
+              </ul>
+              <div className="lp-cta">
+                <Link className="lp-btn lp-btn--light" to="/kontakt?thema=unternehmen">Demo anfragen <ArrowRight size={16} aria-hidden="true" /></Link>
+                <span className="lp-note">Umfang und Preis auf Anfrage</span>
+              </div>
+            </div>
+            <div className="lp-compare lp-rv" role="table" aria-label="Klassische Visualisierung und OmegaAtelier im Vergleich">
+              <div role="row" className="lp-compare-head"><span role="columnheader">Klassische Visualisierung</span><span role="columnheader">OmegaAtelier</span></div>
+              <div role="row"><span role="cell">Jede Ansicht ist ein eigener Auftrag</span><span role="cell">Ein Modell, jede Perspektive</span></div>
+              <div role="row"><span role="cell">Grundriss ändert sich — neue Bilder</span><span role="cell">Änderungen sofort sichtbar</span></div>
+              <div role="row"><span role="cell">Feste Uhrzeit im Bild</span><span role="cell">Licht von Morgen bis Nacht</span></div>
+              <div role="row"><span role="cell">Standbild im Exposé</span><span role="cell">Begehbar im Gespräch</span></div>
+            </div>
+          </div>
+        </section>
 
         {/* ── Preise ── */}
         <section className="lp-section lp-wrap" aria-labelledby="lp-prices">
           <div className="lp-head lp-rv">
             <p className="lp-eyebrow"><i aria-hidden="true" />Preise</p>
-            <h2 id="lp-prices">Kostenlos beginnen.<br /><em>Erweitern, wenn es passt.</em></h2>
+            <h2 id="lp-prices">Kostenlos <em>loslegen.</em></h2>
           </div>
           <div className="lp-plans">
             {PLANS.map((p) => (
@@ -377,7 +258,7 @@ export function LandingPage() {
             <article className="lp-rv lp-plan-biz">
               <h3>Unternehmen</h3>
               <p className="lp-price"><strong>Auf Anfrage</strong></p>
-              <ul><li><Check size={14} aria-hidden="true" />Eingerichtet auf Ihr Sortiment</li><li><Check size={14} aria-hidden="true" />In Ihrer Marke</li><li><Check size={14} aria-hidden="true" />Für Website, Beratung und Messe</li></ul>
+              <ul><li><Check size={14} aria-hidden="true" />Mit deinem Sortiment</li><li><Check size={14} aria-hidden="true" />In deinen Markenfarben</li><li><Check size={14} aria-hidden="true" />Für Website, Beratung und Messe</li></ul>
               <Link className="lp-textlink" to="/kontakt?thema=unternehmen">Demo anfragen →</Link>
             </article>
           </div>

@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import { PLANS, storeTier } from '@/lib/entitlements'
+import { AtelierBrand } from '@/ui/AtelierBrand'
+import { ArrowUpRight } from 'lucide-react'
 import { AccountLink } from '@/components/auth/AccountLink'
 import '@/styles/marketing.css'
 import '@/styles/signature.css'
@@ -15,6 +17,7 @@ export function Brand({ monogram = false }: { monogram?: boolean }) {
 export function MarketingLayout({ children, title, invitation }: { children: ReactNode; title?: string; /** ersetzt die Einladung oben im Footer (Startseite: Sie-Form) */ invitation?: ReactNode }) {
   const [menuOpen, setMenuOpen] = useState(false)
   const location = useLocation()
+  const landing = location.pathname === '/'
   const navId = useId()
   const menuButton = useRef<HTMLButtonElement>(null)
   useEffect(() => {
@@ -42,9 +45,13 @@ export function MarketingLayout({ children, title, invitation }: { children: Rea
   }, [menuOpen])
   return <div className={`oa-site${location.pathname === '/' ? ' oa-site--signature' : ''}`}>
     <a className="oa-skip" href="#main-content">Zum Inhalt springen</a>
-    <header className="oa-header"><div className="oa-wrap oa-header-inner"><Brand monogram={location.pathname === '/'} />
-      <nav id={navId} className={`oa-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Hauptnavigation">{navigation.map(([path, label]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}</nav>
+    <header className="oa-header"><div className="oa-wrap oa-header-inner">{landing ? <AtelierBrand/> : <Brand monogram />}
+      <nav id={navId} className={`oa-navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Hauptnavigation">{navigation.filter(([path])=>!landing || !['/ressourcen','/ueber-uns'].includes(path)).map(([path, label]) => <NavLink key={path} to={path} onClick={() => setMenuOpen(false)}>{label}</NavLink>)}
+        {landing && <a href="#unternehmen" onClick={()=>setMenuOpen(false)}>Für Unternehmen</a>}
+        {landing && <Link className="rh-menu-app" to="/app">Atelier öffnen ↗</Link>}
+      </nav>
       <AccountLink header />
+      {landing && <Link className="rh-open" to="/app">Atelier öffnen <ArrowUpRight size={16} aria-hidden/></Link>}
       <button ref={menuButton} className="oa-menu-button" aria-expanded={menuOpen} aria-controls={navId} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? 'Schließen' : 'Menü'}<span aria-hidden="true">{menuOpen ? '−' : '+'}</span></button>
     </div></header>
     <main id="main-content" tabIndex={-1}>{children}</main>
