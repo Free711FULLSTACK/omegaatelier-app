@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { createDemoPlan } from '@/data/demoPlan'
+import { TEMPLATES } from '@/data/templates'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUpRight, Box, Clock3, FileUp, Moon, PenLine, Play, Plus, ScanLine, Search, Sparkles, Sun } from 'lucide-react'
 import { useUIStore } from '@/store/useUIStore'
@@ -24,7 +24,10 @@ export function AtelierHome({latest,open,owner,create,billing,credits}: Props) {
   const toggle = useUIStore(s=>s.toggleTheme)
   const floor = latest?.floors.find(f=>f.id===latest.activeFloorId) ?? latest?.floors[0]
   const hasPlan = !!floor && (floor.walls.length>0 || floor.rooms.length>0)
-  const study=useMemo(()=>floor??createDemoPlan().floors[0],[floor])
+  const [sample,choose]=useState(0)
+  const studies=useMemo(()=>['studio','loft','house-bungalow'].map(id=>TEMPLATES.find(t=>t.id===id)!),[])
+  const project=useMemo(()=>latest??studies[sample].build(),[latest,studies,sample])
+  const study=floor??project.floors[0]
   const [flat,flatten]=useState(false)
   const themeLabel = dark ? 'Helle Darstellung' : 'Dunkle Darstellung'
   return <>
@@ -38,9 +41,9 @@ export function AtelierHome({latest,open,owner,create,billing,credits}: Props) {
     </div>
     <section className="at-home" data-plan={hasPlan} data-demo={!latest} aria-labelledby="at-home-title">
       <button className="at-proof" aria-pressed={flat} aria-label="Draufsicht" onClick={()=>flatten(!flat)}>
-        {!latest&&<img className="home-model" src="/atelier/demo-day.webp" alt=""/>}
+        {!latest&&<span className="proof-caption">{studies[sample].subtitle}</span>}
         {latest&&!hasPlan&&<span className="home-blank">Noch keine Wände</span>}
-        <PlanStudy floor={study}/>
+        <PlanStudy key={study.id} floor={study}/>
         <span><Box size={14} aria-hidden/>{flat?'Schrägansicht':'Draufsicht'}</span>
       </button>
       <div>
@@ -48,11 +51,16 @@ export function AtelierHome({latest,open,owner,create,billing,credits}: Props) {
         <h2 id="at-home-title">{latest ? latest.title || 'Ohne Titel' : <>Dein erster <em>Entwurf</em></>}</h2>
         <p>{latest && floor ? [floor.name, floor.rooms.length===1?'1 Raum':floor.rooms.length+' Räume',floor.furniture.length+' Möbel'].join(' · ')
           : 'Zeichne nach Maß oder beginne mit einer eingerichteten Vorlage.'}</p>
+        {!latest&&<div className="proof-picker" role="group" aria-label="Vorlage im Atelier">
+          {studies.map((t,i)=><button key={t.id} aria-pressed={i===sample} onClick={()=>choose(i)}>{t.name}</button>)}
+        </div>}
         <nav aria-label="Plan starten">
           {latest ? <>
             <button onClick={()=>open(latest)}>Entwurf fortsetzen <ArrowRight size={16} aria-hidden/></button>
+            <button onClick={()=>open(latest,'3d')}>In 3D ansehen</button>
             <button onClick={create}><Plus size={16} aria-hidden/>Neuer Entwurf</button>
           </> : <>
+            <button onClick={()=>open(studies[sample].build(),'3d')}>{studies[sample].name} in 3D <ArrowRight size={16}/></button>
             <Link to="/app/erstellen/raum">Zimmer <ArrowRight size={16} aria-hidden/></Link>
             <Link to="/app/erstellen/etage">Etage <ArrowRight size={16} aria-hidden/></Link>
             <Link to="/start"><Play size={14} aria-hidden/>Demo ansehen</Link>

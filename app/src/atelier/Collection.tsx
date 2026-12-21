@@ -112,6 +112,16 @@ export function Examples({open,home=false}:{open:OpenPlan; home?:boolean}){
   const cards=useMemo(()=>['house-bungalow','studio','apartment-2','loft','house-family'].map(id=>TEMPLATES.find(t=>t.id===id)!),[])
   const [selected,setSelected]=useState<typeof cards[number]|null>(null)
   const previews=useMemo(()=>cards.map(t=>t.build()),[cards])
+  const [level,setLevel]=useState(0)
+  const [furnished,setFurnished]=useState(true)
+  function start(mode:'2d'|'3d'){
+    if(!selected)return
+    const plan=selected.build()
+    plan.activeFloorId=plan.floors[level].id
+    if(!furnished)for(const floor of plan.floors)floor.furniture=[]
+    open(plan,mode)
+  }
+  const preview=selected?previews[cards.indexOf(selected)]:null
   const tabs = useSelectionMotion<HTMLDivElement>(people)
   const chips = useSelectionMotion<HTMLDivElement>(filter)
   return <>
@@ -130,19 +140,25 @@ export function Examples({open,home=false}:{open:OpenPlan; home?:boolean}){
       <div className="at-grid at-templates" key={filter}>
         {cards.map((t,i)=>{
           if(filter!=='Alle' && (filter==='Haus')!==t.tags.includes('haus')) return null
-          return <button className="at-card" key={t.id} onClick={()=>setSelected(t)} aria-haspopup="dialog">
+          return <button className="at-card" key={t.id} onClick={()=>{setLevel(0);setFurnished(true);setSelected(t)}} aria-haspopup="dialog">
             <div className="at-thumb"><PlanStudy floor={previews[i].floors[0]}/></div>
             <strong>{t.name}</strong><small>{t.subtitle}</small>
           </button>
         })}
       </div>
     </>}
-    {selected&&<AtelierDialog title={selected.name} close={()=>setSelected(null)}>
-      <div className="at-thumb large"><PlanStudy floor={previews[cards.indexOf(selected)].floors[0]}/></div>
+    {selected&&preview&&<AtelierDialog title={selected.name} close={()=>setSelected(null)}>
+      <div className="at-thumb large"><PlanStudy key={level} floor={furnished?preview.floors[level]:{...preview.floors[level],furniture:[]}}/></div>
+      <div className="example-options">
+        {preview.floors.length>1&&<select aria-label="Startebene" value={level} onChange={e=>setLevel(Number(e.target.value))}>
+          {preview.floors.map((f,i)=><option value={i} key={f.id}>{f.name}</option>)}
+        </select>}
+        <label><input type="checkbox" checked={furnished} onChange={e=>setFurnished(e.target.checked)}/>Möbel übernehmen</label>
+      </div>
       <p>{selected.subtitle}</p>
       <div className="at-row">
-        <button className="at-pill" onClick={()=>open(selected.build(),'2d')}>In 2D bearbeiten <ArrowUpRight size={16}/></button>
-        <button className="at-pill alt" onClick={()=>open(selected.build(),'3d')}>In 3D ansehen</button>
+        <button className="at-pill" onClick={()=>start('2d')}>In 2D bearbeiten <ArrowUpRight size={16}/></button>
+        <button className="at-pill alt" onClick={()=>start('3d')}>In 3D ansehen</button>
       </div>
     </AtelierDialog>}
   </>

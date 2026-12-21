@@ -27,6 +27,8 @@ import { MATERIALS } from '@/data/materials'
 import '@/styles/app-tokens.css'
 import './workspace.css'
 import './home.css'
+import './project-entry.css'
+import './folio.css'
 const SmartHome=lazy(()=>import('./SmartHome'))
 const PrivateHome=lazy(()=>import('@/components/twin/PrivateHome'))
 const ShortcutsPage=lazy(()=>import('@/pages/Shortcuts'))
