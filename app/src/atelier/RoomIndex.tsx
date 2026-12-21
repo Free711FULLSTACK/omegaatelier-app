@@ -10,8 +10,8 @@ const number = new Intl.NumberFormat('de-DE',{maximumFractionDigits:1})
 const index = (i:number) => String(i + 1).padStart(2,'0')
 
 /** Both views navigate the same measured polygons. Never add outdoor area to the interior. */
-export function RoomIndex({floor,desktop,current,visit,model}:{
-  floor:Floor; desktop:boolean; current?:string; visit:(id?:string)=>void; model:boolean
+export function RoomIndex({floor,desktop,current,visit,model,inactive}:{
+  floor:Floor; desktop:boolean; current?:string; visit:(id?:string)=>void; model:boolean; inactive:boolean
 }){
   const [open,setOpen]=useState(false)
   const [preview,setPreview]=useState('')
@@ -72,7 +72,7 @@ export function RoomIndex({floor,desktop,current,visit,model}:{
     </>:<p>Zeichne einen geschlossenen Raum. Hier erscheinen seine Fläche und der Ausschnitt im Plan.</p>}
     <div className="index-caption"><span>{floor.furniture.length} Möbel</span><span>{floor.devices.length} Geräte</span></div>
   </>
-  if(desktop)return <aside className="room-index" aria-label="Raumübersicht">{content}</aside>
+  if(desktop)return <aside className="room-index" aria-label="Raumübersicht" ref={node=>{if(node)node.inert=inactive}}>{content}</aside>
   return <>
     <button className="index-toggle" aria-label="Raumübersicht" aria-haspopup="dialog" onClick={()=>setOpen(true)}>
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>

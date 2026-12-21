@@ -99,6 +99,11 @@ for(const [width,height,deviceScaleFactor] of sizes){
         assert.deepEqual(errors,[])
         continue
       }
+      if(width<1024){
+        const [index,clock,controls]=await Promise.all(['.index-toggle','.day-clock','.at-camera'].map(s=>page.locator(s).boundingBox()))
+        const separate=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y
+        assert.ok(separate(index,clock)&&separate(clock,controls)&&separate(index,controls),'room, light and camera controls clear')
+      }
       await shot('model')
       await camera.click()
       await shot('shots')
@@ -156,6 +161,7 @@ for(const [width,height,deviceScaleFactor] of sizes){
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('r')
       assert.match(await page.locator('.at-placement strong').innerText(),/90°/)
+      if(width>=1024)assert.ok(await page.locator('.room-index').evaluate(el=>el.inert))
       await shot('placing')
       await click('Platzieren')
       await click('Möbel verschieben')

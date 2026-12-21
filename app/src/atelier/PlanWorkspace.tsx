@@ -32,6 +32,7 @@ import '@/styles/app-tokens.css'
 import './workspace-3d.css'
 import './drawing.css'
 import './workbench.css'
+import { AtelierMark } from '@/ui/AtelierBrand'
 import { Daylight } from './Daylight'
 import { RoomIndex } from './RoomIndex'
 const Scene=lazy(()=>import('@/components/3d/ThreeDView').then(m=>({default:m.ThreeDView})))
@@ -439,7 +440,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
     <header className="at-head v2">
       <div className="at-head-l">
         <button className="at-head-x" aria-label="Entwurf schließen" title="Entwurf schließen" onClick={close}><ArrowLeft size={18}/></button>
-        <span className="at-wordmark" aria-hidden="true"><b>Ω</b></span>
+        <span className="at-wordmark" aria-hidden="true"><AtelierMark/></span>
         <button className="at-head-name" title="Projekt: Name, Teilen, Export" onClick={()=>setPanel('menu')}><span>{doc.title||'Ohne Titel'}</span><ChevronDown size={14}/></button>
       </div>
       <nav className="at-head-nav ui-selection" ref={header} aria-label="Bereiche">
@@ -455,7 +456,7 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         <button className="at-project" onClick={()=>setPanel('menu')} aria-label="Projekt">{desk?<><Folder size={17}/>Projekt</>:<MoreHorizontal size={19}/>}</button>
       </div>
     </header>
-    {indexed&&!finish&&!placement&&<RoomIndex floor={floor} desktop={desk} visit={visit} model={tabletop} current={tabletop?focus.room:detail}/>}
+    {indexed&&!finish&&(desk||!placement)&&<RoomIndex inactive={!!placement} floor={floor} desktop={desk} visit={visit} model={tabletop} current={tabletop?focus.room:detail}/>}
     {view==='2d'&&<PlanTools floor={floor} desktop={desk} tool={s.tool} choose={chooseTool}
       photo={fotoplan} togglePhoto={()=>setFotoplan(v=>{localStorage.setItem('omega.fotoplan',v?'0':'1');return !v})}
       devices={photoDevices} toggleDevices={()=>setPhotoDevices(v=>!v)}

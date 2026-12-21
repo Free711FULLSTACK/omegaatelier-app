@@ -9,7 +9,9 @@
   background:none; border:none; --selection-color:#ffffff12; --selection-edge:inset 0 -2px var(--apricot);
 }
 .at-editor .at-head.v2 .at-head-nav button {border-radius:5px 5px 0 0; color:#d5d4ce}
-.at-editor .at-head.v2 .at-head-nav button[aria-pressed=true],.at-editor .at-wordmark b {color:var(--apricot)}
+.at-editor .at-head.v2 .at-head-nav button[aria-pressed=true] {color:var(--apricot)}
+.at-editor .at-head.v2 .at-wordmark svg {display:block;width:28px;height:28px;color:var(--apricot)}
+.at-editor.view-3d .at-views.ui-selection {--selection-color:#ffbf9426;--selection-edge:inset 0 0 0 1px #ffc59966}
 .at-editor .at-head.v2 .at-save .ok {background:var(--apricot)}
 .at-editor .at-head.v2 .at-project {border-radius:var(--instrument)}
 .at-editor .at-head.v2 .at-save {color:#cccac5}
@@ -108,7 +110,11 @@
 .at-editor .finish-compare button[aria-pressed=true] {background:var(--carbon);color:var(--chalk)}
 .finish-bench .finish-tray {background:var(--carbon);border-radius:16px}
 .finish-actions button:disabled {opacity:.48;cursor:default}
-.at-editor.view-3d.desk .at-tools.bottom.right button.at-add {background:var(--apricot);border-radius:11px}
+.at-editor.view-3d .at-tools.bottom.right button.at-add,.at-editor.view-3d.desk .at-tools.bottom.right button.at-add {
+  background:var(--apricot);color:var(--carbon);border-radius:11px;box-shadow:none
+}
+.at-editor.view-3d .at-tools.bottom.right button.at-add:hover {background:#ffe0cc}
+.room-index[inert] {opacity:.72}
 .at-editor .day-clock {position:absolute;display:flex;gap:8px;align-items:center;justify-content:center;left:calc(var(--rail) + 18px);top:144px;z-index:11;color:white;background:var(--carbon);font:500 13px var(--oa-measure);padding:0 12px;border-radius:12px;height:43px}
 .day-clock svg {color:var(--apricot)}
 .at-editor .at-scrim:has(.day-study) {backdrop-filter:none;background:#0001;align-items:end;justify-content:center;padding-bottom:max(18px,env(safe-area-inset-bottom))}
@@ -124,9 +130,15 @@
 }
 @media(max-width:620px) {
   .at-editor.view-3d.indexed .at-camera {left:auto;right:9px;transform:none;top:calc(var(--head) + 66px)}
-  .at-editor .day-clock {left:85px;gap:4px;padding-inline:8px;font-size:11px}
+  .at-editor .day-clock {left:82px;gap:4px;padding-inline:8px;font-size:11px}
   .at-editor .day-clock svg {width:23px}
   .at-editor.view-3d .at-camera span {max-width:calc(100vw - 280px)}
+}
+@media(max-width:370px) {
+  .at-editor .day-clock {left:76px;padding-inline:9px}
+  .at-editor .day-clock svg,.at-editor.indexed .at-camera button:first-child svg:first-child {display:none}
+  .at-editor.indexed.view-3d .at-camera span {max-width:calc(100vw - 227px)}
+  .at-editor.indexed .at-camera button:first-child {padding-inline:7px;gap:4px}
 }
 @media(max-height:500px) {
   .at-editor .finish-compare button {padding:6px 12px}
