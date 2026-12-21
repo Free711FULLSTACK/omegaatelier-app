@@ -222,6 +222,7 @@
 @keyframes at-trace { from { stroke-dashoffset:1 } }
 
 .oa-app .at-home { background:var(--oa-graphite) }
+.at-home[data-demo=true] .at-proof { overflow:clip }
 .at-home .home-model { width:100%; height:100%; position:absolute; object-fit:cover; mask-image:linear-gradient(90deg,transparent,#000 18%) }
 .at-home[data-demo=true] .at-proof[aria-pressed=false] .at-study,.at-proof[aria-pressed=true] .home-model { opacity:0 }
 .oa-app .at-home h2 em { font:italic 500 1em var(--oa-display); color:var(--oa-verdigris) }
@@ -247,7 +248,7 @@
 }
 @media(prefers-reduced-motion:no-preference){
   .at-home .home-model { transition:opacity .52s var(--ui-ease),scale .75s var(--ui-ease) }
-  .at-proof:is(:hover,:focus-visible) .home-model { scale:1.05 }
+  @media(hover:hover) { .at-proof:is(:hover,:focus-visible) .home-model { scale:1.05 } }
   .at-proof .at-study { transition:opacity .5s,transform .85s var(--ui-ease) }
   .floor-options>* { animation:ui-appear var(--oa-enter) var(--ui-ease) backwards }
   .floor-options>:nth-child(2) { animation-delay:65ms }
