@@ -44,10 +44,10 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 4. **P1 · 3D, Einrichtung und Licht** — integriert
    - Detailgeometrie und Oberflächen für nahe Perspektiven, begrenzte Kosten in großen Modellen, kontrollierbare Kamerafahrten, präzises Platzieren. Material- und Lichtwahl mit sichtbarem Ziel.
    - Abnahme durch Nahbilder, Tageszeit- und Materialwechsel, Tastaturplatzierung, Abbruch, Rundgang, Lageplan, WebGL-Ausfall und Messung der Bildabstände. Ziel 16,7 ms bei 60 Hz. Einschränkungen protokollieren.
-5. **P1 · Mein Atelier und /start** — läuft
+5. **P1 · Mein Atelier und /start** — integriert
    - In den ersten Sekunden klar zu Zimmer, Etage, Vorlage, leerer Zeichnung, Demo und letztem Entwurf. Aussagekräftige maßstäbliche Vorschauen und geführte Übergänge.
    - Abnahme von Desktop bis 320 px anhand der echten Pfade einschließlich Suche ohne Ergebnis, Rückkehr, Speichern, Tastatur und Wiederaufnahme.
-6. **P1 · Landingpage und Film** — geplant
+6. **P1 · Landingpage und Film** — läuft
    - Film, Regler, Rundgang und interaktive Architektur aufeinander abstimmen. Typografische Hierarchie, eigene Navigation und Übergänge bis zum Seitenende.
    - Abnahme mit sichtbaren WebGL-Bildern, Pause, Replay, Kapiteln, Fassade, Sonnenstand, Tastatur, reduziertem Modus, Grafik-Fallback und Sichtprüfung auf Desktop und Mobilgeräten.
 7. **P0 · Integration und Freigabevorbereitung** — geplant
@@ -61,9 +61,10 @@ Die obigen Abnahmekriterien gelten weiter. Jeder größere Stand durchläuft die
 - [x] **P0 / 1** · HANDOFF vollständig gelesen, Verlauf ab 17fcf9c und Diff geprüft. 12 geänderte Produktdateien und 2 neue Quellen, außerdem lokaler Export und Entwürfe. Der letzte Header-Block liegt vollständig vor. Alte Fehlprotokolle für 844 × 390, 320 px und Kameraleiste erneut prüfen.
 - [x] **P1 / 2–3 · zuerst** · Zeichen- und Ebenenlogik, Beschriftungen, Tastaturkonflikte, Auswahl und leere Ebene prüfen. Kurze Fenster, Fokus und Dialoge im Screenshot prüfen, Zeichentest samt Rückgängig bis zum zweiten Raum grün. Schmale Kopfzeile separat kontrollieren. Danach Bestand in funktionalen Commits sichern.
 - [x] **P1 / 4** · Kameraleisten und Platzierung auf kurzen Displays freihalten. Reale Nahbilder der Demo als Grundlage für konstruktive Details und Materialwahl. Akzeptiert, wenn Platzieren, Drehen, Abbrechen, Material, Tageszeit und Kamerarückkehr mit und ohne Bewegung funktionieren. WebGL, Lageplan und Leistung quantifizieren.
-- [ ] **P1 / 5** · Start, Atelier und Entwurfswahl anhand der Bilder schärfen. Erreichbarkeit von Demo, Vorlagen, Import und Wiederaufnahme bis 320 px, Tab-Reihenfolge, Kontrast, Fehleingaben und lokale Persistenz im Browser prüfen.
+- [x] **P1 / 5** · Start, Atelier und Entwurfswahl anhand der Bilder schärfen. Erreichbarkeit von Demo, Vorlagen, Import und Wiederaufnahme bis 320 px, Tab-Reihenfolge, Kontrast, Fehleingaben und lokale Persistenz im Browser prüfen.
 - [ ] **P1 / 6** · Villa, Film, Zeit und Rundgang als eine Abfolge prüfen. Übergang, sichtbare Bildziele, Typografie, mobiles Layout und Bewegungsreduktion bis zum Abschluss gestalten. Abnahme per Interaktion, Grafik-Ausfall, Sichtvergleich und Frame-Messung.
 - [ ] **P0 / 7** · Abschließender Produktionsbuild mit lokalen Medien, Browserproben, Fehler- und Lizenzkontrolle. HANDOFF mit konkreter Release-Liste, Messgrenzen und Folgearbeiten aktualisieren. Remote-Stand abgleichen.
 
 - 2974555, f6cad8c · Vier Zeichengrößen inkl. Querformat, Maßdialog, Platzierung, Abbruch, Fokus und Rückgängig geprüft. 2D-Screenshots unter /tmp/oa18/r/twoD/drawing-browser. Typen, Lint, acht Fachprüfungen, Build grün. Vite meldete nach parallelen SSR-Tests 504 beim dynamischen Import. Weitere Browserläufe deshalb am Build auf 5264.
 - 3D · Kamera → Möbelstudio verwendet den Editor-Kontext. Stoff und Holz werden erst beim Übernehmen gespeichert. Keder und wiederverwendete Polstergeometrien, Einzelwand getrennt vom Raum. 1440, 390 und 320 px mit Stoffwahl, Verwerfen, Bett, Abend, Platzierung und Undo im neuen verify-furnishing-browser geprüft. Mobil sind Nordansicht und Rückkehr wieder erreichbar. Der Admin-Test benötigt Vite-Quellmodule und lief mit eigenem Cache auf 5265. Rundgang spielte bei einzelnen Wiederholungen mobil nicht ab, separater Nachtest bei 390 und 320 erfolgreich. Strang 6 bekommt einen Wiederholungsweg.
+- 46f2453 · Direktwahl Zimmer oder Etage, neue Etagenroute, Vorlagen und Import. Demo bei Tag und am Abend aus dem eigenen Renderer, abwechselnd mit der Vektorzeichnung. Vergleich unter /tmp/oa18/r/entry. Die Ursache des Filmabbruchs ist ein sporadischer Dekodierfehler nach erfolgreichem WebM-Abruf. Wechsel auf MP4 mit einmaligem Ausweichformat und manuellem Wiederholen.
