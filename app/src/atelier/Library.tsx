@@ -1,12 +1,3 @@
-/**
- * Bibliothek am linken Rand des 2D-Editors (Claude, Runde 8/9 · EPIC E4, Zielbild Nico).
- *
- * Aufbau wie im Mockup: Reiter Bibliothek | Favoriten, Suche, Raum-Chips, dann Abschnitte
- * „Möbel" (kompakte Bildkacheln aus der eigenen Engine), „Räume (Vorlagen)" (fertige Räume
- * mit Wänden in einem Schritt), „Bauelemente" (Wand, Tür, Fenster, Treppe) und „Smart Home".
- * Klicken → im Plan absetzen (Möbel/Geräte) bzw. in der Bildmitte einfügen (Räume);
- * Ziehen auf den Plan → an der Ablagestelle (`LIBRARY_DND`). Nur am Desktop (ab 1024 px).
- */
 import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useMemo, useState, type DragEvent, type ReactNode } from 'react'
 import { AppWindow, ChevronDown, DoorOpen, PenLine, Search, Star, X } from 'lucide-react'
@@ -121,10 +112,10 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
   const tile = (f: Furn) => (
     <div key={f.id} className="at-lib-tile" draggable onDragStart={drag('furniture:' + f.id)} title={`${f.name} · ${size(f.size[0], f.size[1])} — klicken und im Plan absetzen oder auf den Plan ziehen`}>
       <button className="at-lib-tile-hit" onClick={() => onPick(f.id, false)} aria-label={`${f.name} einsetzen`}>
-        <CatalogThumb kind="furniture" id={f.id} size={f.size} px={64} />
+        <CatalogThumb kind="furniture" id={f.id} size={f.size} px={96} />
       </button>
       <button className="at-lib-star" aria-pressed={fav.includes(f.id)} aria-label={fav.includes(f.id) ? `${f.name} aus Favoriten entfernen` : `${f.name} zu Favoriten`} onClick={() => star(f.id)}><Star size={12} /></button>
-      <span>{f.name}</span>
+      <span>{f.name}</span><small>{size(f.size[0],f.size[1])}</small>
     </div>
   )
   return (
@@ -143,10 +134,10 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
           {ROOMS.map((c) => <button key={c} aria-pressed={chip === c} onClick={() => setChip(c)}>{c}</button>)}
         </div>
       )}
-      <div className="at-lib-list">
+      <div className="at-lib-list" key={tab+chip}>
         {(tab === 'fav' && !fav.length) && <p className="at-lib-empty">Noch keine Favoriten. Stern an einer Kachel antippen.</p>}
         {furn.length > 0 && (
-          <Section title="Möbel" open={open.moebel} onToggle={() => toggle('moebel')}>
+          <Section title="Möbel" open={!!q||open.moebel} onToggle={() => toggle('moebel')}>
             <div className="at-lib-grid4">{shown.map(tile)}</div>
             {tab === 'bib' && chip === 'Alle' && !q && (
               <button className="at-lib-more" onClick={() => setAllFurn((v) => !v)}>{allFurn ? 'Weniger anzeigen' : `Alle ${furn.length} Möbel anzeigen`}</button>
@@ -154,7 +145,7 @@ export function Library({ unit, onPick, onTool, onRoom, onClose }: {
           </Section>
         )}
         {rooms.length > 0 && (
-          <Section title="Räume (Vorlagen)" open={open.raeume} onToggle={() => toggle('raeume')}>
+          <Section title="Räume (Vorlagen)" open={!!q||open.raeume} onToggle={() => toggle('raeume')}>
             <div className="at-lib-grid3">
               {rooms.map((r) => (
                 <button key={r.key} className="at-lib-room" draggable onDragStart={drag(`room:${r.w}x${r.d}:${r.name}`)} onClick={() => onRoom(r)} title={`${r.name} ${size(r.w, r.d)} — mit Wänden einfügen oder auf den Plan ziehen`}>

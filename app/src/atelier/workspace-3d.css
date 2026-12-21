@@ -100,3 +100,115 @@
     background:#17181b; -webkit-backdrop-filter:none; backdrop-filter:none;
   }
 }
+
+/* The model takes the entire viewport. Put the navigation at the edge,
+   with one central tray for actions that change the scene. */
+.at-editor {
+  --studio-pane:rgba(20,30,34,.91);
+  --studio-hairline:#e6ffff2c; --studio-accent:#bcf1e4;
+  --studio-shadow:inset 0 1px 0 #ffffff17,0 12px 30px #040c1026,0 2px 6px #03090922;
+  font-family:var(--ui-face); --app-accent:#247568; --app-cta:#195c56;
+}
+.at-editor :is(h2,h3) { font-family:var(--ui-face); font-weight:600 }
+.at-editor.desk .at-head.v2 { background:#141e22; padding-inline:16px; border-bottom:1px solid #fff1 }
+.at-editor .at-head.v2 .at-head-name {
+  display:flex; align-items:center; gap:7px; color:#f2f6f7; font-size:15px; font-weight:580; letter-spacing:-.02em;
+  border:0; overflow:hidden; padding-inline:7px;
+}
+.at-editor .at-head.v2 .at-head-name svg { flex:none }
+.at-editor .at-wordmark { margin:0 }
+.at-editor .at-wordmark b { font-size:27px; color:#d5eee9 }
+.at-editor .at-head.v2 .at-head-nav { border-radius:17px; padding:4px; background:#0b141879; border:1px solid #ffffff17; gap:1px }
+.at-editor .at-head.v2 .at-head-nav button { border-radius:13px; font-size:14px; min-height:36px; font-weight:540; padding:0 15px; color:#c2ced1 }
+.at-editor .at-head.v2 .at-head-nav button svg { color:inherit }
+.at-editor .at-head-nav,.at-editor .at-views,.at-editor .at-lib-chips {
+  --selection-color:linear-gradient(180deg,#425b60,#34494c); --selection-edge:inset 0 0 0 1px #bdeae138,inset 0 1px #ffffff26,0 2px 6px #07171966;
+}
+.at-editor .at-head.v2 .at-head-nav button[aria-pressed=true],
+.at-editor .at-lib-chips button[aria-pressed=true],
+:root .at-editor.view-3d .at-views button[aria-pressed=true] { color:#effffb; background:none }
+.at-editor .at-head.v2 .at-save { font-size:12px; color:#bcd1d1 }
+.at-editor .at-head.v2 .at-save .ok { width:15px; height:15px; background:#9ee3d6; color:#173133 }
+.at-editor .at-head .at-project { background:#ffffff0f; border:1px solid #ffffff1f; border-radius:13px; margin-left:6px; color:#fff }
+.at-editor .at-head.v2 .at-head-r button { color:#e7eded }
+.at-editor.desk .at-apprail { background:#141e22; padding-inline:6px }
+.at-editor .at-apprail button { color:#c5d3d4; font-weight:540; font-size:12px }
+.at-editor .at-apprail button[aria-pressed=true] { background:#294247; box-shadow:inset 0 0 0 1px #d5f5f229; color:#effefa }
+.at-editor .at-apprail button[aria-pressed=true] svg { color:var(--studio-accent) }
+.at-editor.desk .at-lib { background:linear-gradient(165deg,#213036,#131e23 85%) }
+.at-editor .at-lib-tabs2 button[aria-selected=true],.at-editor .at-ctool .grp button[aria-pressed=true],.at-editor .at-bview button[aria-pressed=true] { color:var(--studio-accent); border-color:currentColor }
+.at-editor :is(.at-bview,.at-bzoom,.at-ctool .grp,.at-ctool .sel,.at-inspector) { background:var(--studio-pane); border-color:var(--studio-hairline) }
+.at-editor.view-3d { background:#233238 }
+.at-editor.desk.view-3d .at-stage { inset:0 }
+.at-editor.desk.view-3d .at-head.v2 {
+  height:68px; background:linear-gradient(#0d171cdc,#132126c4); border-color:var(--studio-hairline);
+  -webkit-backdrop-filter:blur(24px) saturate(135%); backdrop-filter:blur(24px) saturate(135%);
+}
+.at-editor.view-3d .at-tools,.at-editor.view-3d .at-views,.at-camera {
+  background:var(--studio-pane); border:1px solid var(--studio-hairline); padding:5px; gap:3px;
+  box-shadow:var(--studio-shadow); border-radius:19px; color:#edf9f7;
+  -webkit-backdrop-filter:blur(24px) saturate(148%); backdrop-filter:blur(24px) saturate(148%);
+}
+.at-editor.view-3d.desk .at-views { top:84px; right:22px; left:auto; transform:none }
+.at-editor.view-3d.desk .at-views button,.at-camera button {
+  min-height:35px; display:flex; justify-content:center; align-items:center; gap:7px;
+  border-radius:13px; font-weight:500; color:#e0eaea; padding:6px 12px; font-size:13px;
+}
+.at-camera { display:flex; position:absolute; z-index:12; left:22px; top:84px; align-items:center }
+.at-camera button:hover { background:#ffffff14 }
+.at-camera span { max-width:18vw; white-space:nowrap; text-overflow:ellipsis; overflow:hidden }
+.at-camera button+button { padding:0 9px; color:var(--studio-accent) }
+.at-shot-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; margin-top:14px }
+.at-shot-list button {
+  display:flex; align-items:center; gap:12px; padding:13px 10px; text-align:left; font-size:14px; font-weight:570; overflow-wrap:anywhere;
+  min-height:62px; border-radius:15px; border:1px solid var(--app-line); background:var(--app-surface); color:var(--app-ink);
+}
+.at-shot-list svg { width:34px; height:34px; flex:none; color:var(--app-accent) }
+.at-shot-list :is(button:hover,button[aria-pressed=true]) { border-color:var(--app-accent); background:var(--surface) }
+.at-editor.view-3d.desk .at-tools.bottom.right { padding:7px; bottom:22px; border-radius:23px }
+.at-editor.view-3d.desk .at-tools.bottom.right button { padding:0 15px; min-height:46px; gap:8px; font-size:14px; font-weight:540; color:#edf4f3; border-radius:16px }
+.at-editor.view-3d.desk .at-tools.bottom.right button.at-add { color:#132621; background:linear-gradient(155deg,#f3fff9,#bee9df); box-shadow:inset 0 1px 0 #fff; font-weight:630 }
+.at-editor.view-3d .at-tools.bottom button svg { color:inherit }
+.at-editor.view-3d.desk .at-site-note { top:86px; max-width:42vw }
+.at-editor .at-dialog { border-radius:24px }
+.at-editor .at-swatches button i { border-radius:13px; box-shadow:inset 0 1px 3px #ffffff50,inset 0 -3px 4px #0001,0 3px 7px #0001 }
+.at-editor .at-swatches button { overflow-wrap:anywhere }
+.at-lens { display:none }
+@media(max-width:1023px) {
+  .at-editor.view-3d .at-views { top:max(64px,calc(59px + env(safe-area-inset-top))) }
+  .at-camera { left:50%; transform:translateX(-50%); top:max(116px,calc(111px + env(safe-area-inset-top))); padding:3px; white-space:nowrap }
+  .at-camera span { max-width:48vw }
+  .at-camera button { min-height:34px; font-size:12px }
+  .at-editor.view-3d .at-tools.bottom.right { right:7px; max-width:calc(100vw - 83px); padding:4px; scrollbar-width:thin }
+  .at-editor.view-3d .at-tools.bottom.right button { flex:none }
+}
+@media(max-width:600px) {
+  .at-editor.view-3d .at-tools.bottom.right button { padding-inline:6px; font-size:10px }
+  .at-editor.view-3d .at-tools.bottom.right button:first-child[aria-label="Raumassistent öffnen"] { display:none }
+  .at-editor.view-3d .at-tools.bottom.left button { min-width:48px }
+}
+@media(max-height:520px) and (max-width:1023px) {
+  .at-editor.view-3d .at-views { left:auto; right:8px; transform:none }
+  .at-camera { left:8px; transform:none; top:66px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .at-editor .at-lens { display:block; pointer-events:none; position:absolute; inset:0; z-index:4; background:radial-gradient(ellipse at center,#203d4244,#071012d9); animation:at-expose .62s cubic-bezier(.15,.83,.3,1) both }
+  .at-editor :is(.at-apprail,.at-lib-grid4,.at-lib-grid3,.at-cat-grid,.at-shot-list,.at-swatches)>:is(button,.at-lib-tile):nth-child(-n+10) {
+    animation:at-cascade .46s var(--spring-panel) calc(var(--seq,0)*32ms) backwards;
+  }
+  .at-editor :is(.at-apprail,.at-lib-grid4,.at-lib-grid3,.at-cat-grid,.at-shot-list,.at-swatches)>:nth-child(2){--seq:1}
+  .at-editor :is(.at-apprail,.at-lib-grid4,.at-lib-grid3,.at-cat-grid,.at-shot-list,.at-swatches)>:nth-child(3){--seq:2}
+  .at-editor :is(.at-apprail,.at-lib-grid4,.at-lib-grid3,.at-cat-grid,.at-shot-list,.at-swatches)>:nth-child(4){--seq:3}
+  .at-editor .at-apprail>:nth-child(n+5){--seq:4}
+  .at-editor .at-apprail>:nth-child(n+7){--seq:5}
+  .at-editor .at-apprail>:nth-child(n+9){--seq:6}
+  .at-editor .at-camera { animation:ui-appear .6s .12s var(--ui-ease) backwards }
+  .at-editor .at-sunrise { animation:at-rise .69s var(--ui-ease) }
+  .at-editor :is(.at-head,.at-apprail,.at-tools,.at-views,.at-ctool,.at-camera,.at-shot-list,.at-swatches) button :is(svg,i) { transition:transform .39s var(--spring-pop) }
+  .at-editor :is(.at-head,.at-tools,.at-views,.at-apprail,.at-camera,.at-ctool,.at-shot-list) button:enabled:hover svg { transform:translateY(-2px) scale(1.13) }
+  .at-editor .at-swatches button:hover i { transform:translateY(-3px) scale(1.04) }
+  .at-editor .at-add:hover svg { transform:rotate(90deg) }
+}
+@keyframes at-cascade { from { opacity:0; translate:0 11px; scale:.91 } }
+@keyframes at-expose { from { opacity:1 } to { opacity:0 } }
+@keyframes at-rise { from { transform:translateY(7px) rotate(-82deg); opacity:.15 } }

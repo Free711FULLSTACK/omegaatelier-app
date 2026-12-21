@@ -45,10 +45,6 @@
 }
 .oa-app .at-sidebar nav { gap:4px }
 .oa-app .at-sidebar nav>:is(a,button) { border-radius:14px; font-weight:500; color:var(--app-ink-2) }
-.oa-app .at-sidebar nav>a:nth-child(8) { border:0; padding-block:10px; margin-top:17px }
-.oa-app .at-sidebar nav>a:nth-child(8)::after {
-  content:""; position:absolute; inset:-11px 8px auto; height:1px; background:var(--app-line);
-}
 .oa-app .at-sidebar nav>:is(a,button) svg { flex:none }
 .oa-app .at-sidebar nav>:is(a,button):hover { background:var(--nav-tint) }
 :root .oa-app :is(.at-mobile,.at-sidebar nav) a[aria-current=page] {
@@ -62,29 +58,6 @@
 .at-main .at-chips.ui-selection { width:fit-content; margin:0 auto 0 0 }
 .at-main :is(.at-tabs,.at-chips).ui-selection button { background:none; min-height:34px; font-size:14px; font-weight:550; color:var(--app-ink-2) }
 .at-main :is(.at-tabs,.at-chips).ui-selection button:is(:hover,[aria-pressed=true]) { color:var(--app-ink) }
-.oa-app .at-home { border-radius:26px; box-shadow:0 12px 30px #172e2410,inset 0 0 0 1px #ffffff18 }
-.oa-app .at-home[data-plan=true]::before {
-  content:""; position:absolute; inset:0; z-index:-1;
-  background:radial-gradient(#ffe8b948 .85px,transparent 1px) center / 18px 18px;
-  mask-image:radial-gradient(ellipse at 75% 48%,#000,transparent 58%);
-}
-.oa-app .at-home h2 { color:#fff; font-size:clamp(39px,4vw,60px); font-weight:400 }
-.oa-app .at-home .at-pill { font-weight:600 }
-.oa-app .at-home nav>:last-child { border:1px solid #fff5; padding-inline:16px; border-radius:25px; background:#0f211944; text-decoration:none }
-.oa-app .at-quick { margin-block:18px 32px; gap:12px }
-.oa-app .at-quick>* {
-
-  background:var(--surface); border-radius:18px; border-color:var(--app-line);
-  box-shadow:var(--ui-edge),var(--ui-lift); font-weight:600; letter-spacing:-.015em; min-height:72px;
-}
-.at-quick>:first-child { --tone:var(--quick-green) }
-.at-quick>:nth-child(2) { --tone:var(--quick-blue) }
-.at-quick>:nth-child(3) { --tone:var(--quick-purple) }
-.at-quick>:nth-child(4) { --tone:var(--quick-gold) }
-.at-quick>:nth-child(5) { --tone:var(--quick-teal) }
-.oa-app .at-quick>*:hover { background:var(--surface); border-color:color-mix(in srgb,var(--tone) 40%,transparent) }
-.at-quick svg:first-child { color:var(--tone); background:color-mix(in srgb,var(--tone) 11%,transparent); width:36px; height:36px; padding:8px; border-radius:12px }
-.at-quick svg:last-child { color:var(--app-ink-2) }
 .oa-app :is(.at-new,.at-room,.at-empty,.at-panel,.at-note,.at-shapes button,.at-create-grid a>img,.at-upload) { border-radius:18px }
 .oa-app .at-shapes button,.oa-app :is(.at-panel,.at-empty,.at-new) { background:var(--surface); box-shadow:var(--ui-lift) }
 .oa-app .at-grid { align-items:start; gap:16px }
@@ -160,7 +133,7 @@
   }
   .oa-app .at-home { animation:ui-pop .55s var(--ui-ease) backwards }
   .oa-app .at-home>div { animation:ui-appear .52s .08s var(--ui-ease) backwards }
-  .oa-app .at-home img { animation:at-reframe 2.3s var(--ui-ease) backwards }
+
   .at-main .at-grid>:nth-child(-n+6),.oa-app .at-quick>* {
     animation:ui-appear .42s var(--delay,0s) var(--ui-ease) backwards;
   }
@@ -176,7 +149,7 @@
     .oa-app :is(.at-quick>*,.at-templates .at-card,.at-shapes button):hover { translate:0 -3px }
   }
 }
-@keyframes at-reframe { from {scale:1.07} }
+
 @media (prefers-reduced-transparency:reduce) {
   :root .oa-app .at-mobile { background:var(--surface); -webkit-backdrop-filter:none; backdrop-filter:none }
 }

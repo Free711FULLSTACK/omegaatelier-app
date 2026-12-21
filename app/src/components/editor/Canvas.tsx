@@ -425,7 +425,12 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       ctx.fillStyle = theme.paper
       // Use --bg from root for the canvas background outside the paper
       const bg = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#0A0A0B'
-      ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#f5f5f1" : bg
+      if(photo && atelier){
+        const paper=ctx.createRadialGradient(w*.49,h*.46,0,w*.5,h*.5,Math.hypot(w,h)*.59)
+        paper.addColorStop(0,'#2c3c42')
+        paper.addColorStop(1,'#101a20')
+        ctx.fillStyle=paper
+      }else ctx.fillStyle = photo ? '#0f0f10' : atelier ? "#edf1ef" : bg
       ctx.fillRect(0, 0, w, h)
 
       // Paper — soft drop-shadow + linen tint
@@ -1155,14 +1160,14 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         // Maßketten außen: Gesamtmaß oben und links, Teilmaße aus den Fassaden-
         // wänden unten und rechts (wie im Zielbild).
         const pts = floor.walls.flatMap((wl) => [wl.a, wl.b])
-        if (pts.length >= 2 && z > 0.12) {
+        if ((dimensions || !atelier) && pts.length >= 2 && z > 0.12) {
           const minX = Math.min(...pts.map((p) => p.x)), maxX = Math.max(...pts.map((p) => p.x))
           const minY = Math.min(...pts.map((p) => p.y)), maxY = Math.max(...pts.map((p) => p.y))
           const edge = (sel: (wl: Wall) => boolean, key: 'x' | 'y', lo: number, hi: number) =>
             [...new Set([lo, hi, ...floor.walls.filter(sel).flatMap((wl) => [wl.a[key], wl.b[key]])])].sort((p, q) => p - q)
           const bottom = edge((wl) => Math.abs(wl.a.y - maxY) < 1 && Math.abs(wl.b.y - maxY) < 1, 'x', minX, maxX)
           const right = edge((wl) => Math.abs(wl.a.x - maxX) < 1 && Math.abs(wl.b.x - maxX) < 1, 'y', minY, maxY)
-          const gap = 26 + 18 * z
+          const gap = Math.min(26 + 18 * z, Math.max(10, w * .047))
           ctx.strokeStyle = 'rgba(244,240,232,0.78)'
           ctx.fillStyle = '#f4f0e8'
           ctx.lineWidth = 1
@@ -1220,16 +1225,20 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         ctx.save()
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        for (const room of floor.rooms) {
+        // The active room has first choice of space. Keep labels inside their own rooms.
+        const placed: {x:number; y:number; w:number; h:number}[] = []
+        const active = selection.type === 'room' ? selection.ids[0] : undefined
+        const ordered = active ? [...floor.rooms].sort((a,b) => Number(b.id === active) - Number(a.id === active)) : floor.rooms
+        for (const room of ordered) {
           if ((room.zoneType ?? 'indoor') === 'outdoor' || room.polygon.length < 3) continue
           const pts = room.polygon.map((p) => worldToScreen(p))
           if (selection.type === 'room' && selection.ids.includes(room.id)) {
             ctx.beginPath()
             pts.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)))
             ctx.closePath()
-            ctx.fillStyle = 'rgba(214,174,116,0.12)'
+            ctx.fillStyle = 'rgba(83,212,191,0.15)'
             ctx.fill()
-            ctx.strokeStyle = '#ebcb92'
+            ctx.strokeStyle = '#65e8d2'
             ctx.lineWidth = 2
             ctx.stroke()
           }
@@ -1239,23 +1248,32 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
           const name = room.name
           const area = AREA_FMT.format(roomAreaM2(room.polygon)) + ' m²'
           const big = z0chip >= 0.55
-          const f1 = big ? 14 : 12, f2 = big ? 13 : 11
-          ctx.font = `500 ${f1}px "Inter", -apple-system, system-ui, sans-serif`
+          const compact = z0chip < .33 && room.id !== active
+          const f1 = compact ? 11 : big ? 14 : 12, f2 = big ? 13 : 11
+          ctx.font = `500 ${f1}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           const w1 = ctx.measureText(name).width
-          ctx.font = `400 ${f2}px "Inter", -apple-system, system-ui, sans-serif`
+          ctx.font = `400 ${f2}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           const w2 = ctx.measureText(area).width
-          const bw = Math.max(w1, w2) + (big ? 26 : 20), bh = big ? 44 : 36
+          const bw = compact ? w1 + 11 : Math.max(w1, w2) + (big ? 26 : 20)
+          const bh = compact ? 22 : big ? 44 : 36
+          const y = [0, -bh*.6, bh*.6, -bh-3, bh+3].map(dy => p.y+dy).find(y =>
+            (y === p.y || pointInPolygon({x:p.x,y},pts)) &&
+            !placed.some(l => Math.abs(l.x-p.x) < (l.w+bw)/2+3 && Math.abs(l.y-y) < (l.h+bh)/2+3))
+          if (y === undefined) continue
+          p.y = y
+          placed.push({x:p.x, y, w:bw, h:bh})
           ctx.save()
           ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 10; ctx.shadowOffsetY = 2
-          ctx.fillStyle = 'rgba(24,22,20,0.74)'
+          ctx.fillStyle = 'rgba(16,28,33,0.84)'
           roundRect(ctx, p.x - bw / 2, p.y - bh / 2, bw, bh, 7)
           ctx.fill()
           ctx.restore()
           ctx.fillStyle = '#f6f2ea'
-          ctx.font = `500 ${f1}px "Inter", -apple-system, system-ui, sans-serif`
-          ctx.fillText(name, p.x, p.y - (big ? 9 : 7))
+          ctx.font = `500 ${f1}px "Instrument Sans", -apple-system, system-ui, sans-serif`
+          ctx.fillText(name, p.x, p.y - (compact ? 0 : big ? 9 : 7))
+          if (compact) continue
           ctx.fillStyle = '#e6dfd3'
-          ctx.font = `400 ${f2}px "Inter", -apple-system, system-ui, sans-serif`
+          ctx.font = `400 ${f2}px "Instrument Sans", -apple-system, system-ui, sans-serif`
           ctx.fillText(area, p.x, p.y + (big ? 10 : 9))
         }
         ctx.restore()
@@ -1265,7 +1283,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       // Möbel sie nicht verdecken (Claude, 22.11.2026). Hat ein Raum schon ein
       // eigenes Raum-Label (Ebene „Beschriftungen“), gilt das: kein zweites
       // Namensschild darüber — vorher stand dort z. B. „Hau[HWR]schaft“.
-      if (atelier && !photo) {
+      if (atelier && !photo && floor.layers.labels) {
         const labs = floor.layers.labels ? floor.labels : []
         for (const room of floor.rooms) {
           if ((room.zoneType ?? 'indoor') === 'outdoor' || room.polygon.length < 3) continue
@@ -1569,20 +1587,22 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
         }
       }
 
-      // HUD
-      ctx.fillStyle = 'rgba(174, 185, 201, 0.5)'
-      ctx.font = '10px JetBrains Mono, monospace'
-      ctx.textAlign = 'left'
-      const zoomPct = (viewportRef.current.zoom * 100).toFixed(0)
-      const counts = `${floor.devices.length}D · ${floor.furniture.length}F · ${floor.walls.length}W`
-      ctx.fillText(`${floor.name} · ${zoomPct}% · ${counts}`, 14, h - 14)
-      // Mouse cm position (right-aligned)
-      if (mouseRef.current) {
-        ctx.textAlign = 'right'
-        ctx.fillText(
-          `x ${Math.round(mouseRef.current.x)} cm  y ${Math.round(mouseRef.current.y)} cm`,
-          w - 14, h - 14,
-        )
+      if (!atelier) {
+        // HUD
+        ctx.fillStyle = 'rgba(174, 185, 201, 0.5)'
+        ctx.font = '10px JetBrains Mono, monospace'
+        ctx.textAlign = 'left'
+        const zoomPct = (viewportRef.current.zoom * 100).toFixed(0)
+        const counts = `${floor.devices.length}D · ${floor.furniture.length}F · ${floor.walls.length}W`
+        ctx.fillText(`${floor.name} · ${zoomPct}% · ${counts}`, 14, h - 14)
+        // Mouse cm position (right-aligned)
+        if (mouseRef.current) {
+          ctx.textAlign = 'right'
+          ctx.fillText(
+            `x ${Math.round(mouseRef.current.x)} cm  y ${Math.round(mouseRef.current.y)} cm`,
+            w - 14, h - 14,
+          )
+        }
       }
     }
 
@@ -1593,7 +1613,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
       if (rafRef.current) cancelAnimationFrame(rafRef.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [doc, floor, atelier, dimensions, size.w, size.h, tool, wallStart, terraceStart, measureStart, measureEnd, hoverDevice, hoverFurn, isDragging, isRotating, isResizing, selection.ids.join(','), selection.type, unit, photoDevices])
+  }, [doc, floor, atelier, dimensions, photo, size.w, size.h, tool, wallStart, terraceStart, measureStart, measureEnd, hoverDevice, hoverFurn, isDragging, isRotating, isResizing, selection.ids.join(','), selection.type, unit, photoDevices])
 
   // Force redraw on state changes
   useEffect(() => {
@@ -2007,7 +2027,7 @@ export function OmegaFloorCanvas({ cursors, publishCursor, atelier = false, dime
   const lastFitKey = useRef<string>('')
   useEffect(() => {
     if (!floor || !size.w || !size.h) return
-    const key = `${doc?.id}:${floor.id}:${Math.round(size.w)}x${Math.round(size.h)}`
+    const key = `${atelier?"studio:":""}${doc?.id}:${floor.id}:${Math.round(size.w)}x${Math.round(size.h)}`
     if (lastFitKey.current === key) return
     lastFitKey.current = key
     const saved=atelier && sessionStorage.getItem('omega.viewport.'+key)

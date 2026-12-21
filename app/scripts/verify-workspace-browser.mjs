@@ -48,18 +48,21 @@ async function run(browser, width, height, reducedMotion) {
   }
   try {
     await page.goto(origin.origin)
-    await page.locator('.oa-cover h1').waitFor()
+    await page.locator('.rh h1').waitFor()
+    await page.locator('.villa canvas, .villa-fallback').waitFor()
     await page.evaluate(async () => { await document.fonts.ready; await document.querySelector('.oa-cover-art img').decode() })
-    await checkWidth('body,.oa-cover-copy,.oa-header-inner,.oa-entry,.lp-plans')
+    await checkWidth('body,.rh,.villa,.oa-cover-copy,.oa-header-inner,.oa-entry,.lp-plans')
     assert.equal(await page.locator('.oa-entry a').count(),4)
     assert.equal(downloads.some(path => /\.(webm|mp4)$/.test(path)),false)
     const metrics = await page.evaluate(() => ({
       fcp: Math.round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime || 0),
       transferKiB: Math.round(performance.getEntriesByType('resource').reduce((n,r) => n+r.transferSize,0)/1024),
     }))
-    await page.waitForFunction(() => document.getAnimations().every(animation =>
-      !animation.effect?.target?.closest('.oa-cover') || animation.playState === 'finished'))
     await shot('landing')
+    await page.locator('.oa-cover').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}))
+    await page.waitForFunction(() => document.getAnimations().every(animation =>
+      !animation.effect?.target?.closest('.oa-cover') || animation.playState === 'finished' ||
+      animation.effect?.getTiming().iterations === Infinity))
     for (const link of ['Tageslicht testen','Fassaden vergleichen']) {
       const pin = role('link',link)
       const bounds = await pin.locator('span').boundingBox()
@@ -100,11 +103,9 @@ async function run(browser, width, height, reducedMotion) {
     })
     await page.locator('#unternehmen a[href*="thema=unternehmen"]').waitFor()
     await page.locator('.oa-cover-actions a[href="/app"]').click()
-    if (reducedMotion === 'no-preference') {
-      await page.locator('.atelier-intro').waitFor()
-      await page.waitForTimeout(760)
-      await shot('intro')
-    }
+    await page.locator('.at-home').waitFor()
+    assert.equal(await page.locator('.membership,.atelier-intro').count(),0)
+    await press('Pro & Credits')
     await page.locator('.membership').waitFor()
     assert.equal(await page.locator('.atelier-intro').count(),0)
     await page.waitForTimeout(450)
@@ -122,7 +123,7 @@ async function run(browser, width, height, reducedMotion) {
     await checkWidth('.at-account,.at-main,.at-mobile')
     await shot('workspace')
     await checkWidth('.at-home,.at-quick')
-    assert.equal(await page.locator('.at-quick a').getAttribute('href'),'/saugroboter')
+    assert.equal(await page.locator('.at-quick a[href^="/saugroboter"]').getAttribute('href'),'/saugroboter')
     if (width < 768) {
       const dock = await page.locator('.at-mobile').boundingBox()
       const bubble = await page.locator('.omega-side-bubble__trigger').boundingBox()
@@ -171,9 +172,6 @@ async function run(browser, width, height, reducedMotion) {
     await shot('houses')
     await press('Wohnen')
     assert.deepEqual(await cards.allTextContents(),['Studio','2-Zimmer-Wohnung','Loft'])
-    await press('Personen')
-    assert.equal(await cards.count(),0)
-    await press('Designs')
     const studio = page.locator('.at-templates button').first()
     await studio.focus()
     await page.keyboard.press('Enter')

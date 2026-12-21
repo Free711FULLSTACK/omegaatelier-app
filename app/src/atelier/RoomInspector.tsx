@@ -4,14 +4,14 @@
  * Aufbau wie im Mockup: Name, Fläche; Boden, Wände, Decke als Materialzeilen mit Kachel,
  * Auswahlliste (▾, direkt hier wählen) und Stift (große Material-Leiste); aufklappbar Maße,
  * Objekte, Raumklima, Smart Home (Hauptschalter + Beleuchtung, Heizung, Beschattung);
- * unten „In 3D und Rendering öffnen".
+ * unten „In 3D ansehen".
  *
  * Alles wirkt: Licht schaltet Decken-/Lichtleisten-/Möbelleuchten des Raums in 3D und im
  * Fotoplan (`room.lightsOff`) und `on` der Leuchten in der aktiven Szene; Heizung schaltet die
  * Klimageräte des Raums (`on`, Solltemperatur), Beschattung die Behänge (Position 0/100).
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { ArrowRight, Blinds, ChevronDown, ChevronRight, Lightbulb, LayoutPanelTop, Minus, MoreVertical, Pencil, Plus, Thermometer, Trash2 } from 'lucide-react'
+import { X, ArrowRight, Blinds, ChevronDown, ChevronRight, Lightbulb, LayoutPanelTop, Minus, MoreVertical, Pencil, Plus, Thermometer, Trash2 } from 'lucide-react'
 import type { DeviceModeState, Floor, PlacedDevice, Point, Room } from '@/types'
 import { MATERIALS } from '@/data/materials'
 import { FURNITURE } from '@/data/furniture'
@@ -174,6 +174,7 @@ export function RoomInspector({ floor, roomId, onMaterial, onRename, onClose, on
             <button className="danger" onClick={() => { setMenu(false); remove(); onClose() }}><Trash2 size={14} />Raum löschen (Wände bleiben)</button>
           </span>}
         </span>
+        <button aria-label="Raumeigenschaften schließen" onClick={onClose}><X size={17}/></button>
       </header>
       <label className="at-insp-row"><span>Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur() }} />
@@ -210,7 +211,7 @@ export function RoomInspector({ floor, roomId, onMaterial, onRename, onClose, on
           <div className="at-insp-line" data-off={!info.blinds.length}><Blinds size={15} /><span>Beschattung{info.blinds.length ? ` · ${info.blinds.length}` : ' · keine'}</span><Switch on={info.shut} label={info.shut ? 'Beschattung öffnen' : 'Beschattung schließen'} disabled={!info.blinds.length} onClick={() => setShut(!info.shut)} /></div>
         </Fold>
       </div>
-      <button className="at-insp-cta" onClick={onOpen3D}>In 3D und Rendering öffnen <ArrowRight size={16} /></button>
+      <button className="at-insp-cta" onClick={onOpen3D}>In 3D ansehen <ArrowRight size={16} /></button>
     </aside>
   )
 }
