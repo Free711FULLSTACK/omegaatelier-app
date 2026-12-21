@@ -142,7 +142,12 @@
   .lp-plate-plan{transform:translate(18px,-18px) scale(.27);border-radius:10px;box-shadow:0 24px 50px rgba(0,0,0,.28)}
 }
 /* Runde 15 · Vorher-Nachher auf der Platte: Plan ↔ 3D per Regler */
-.lp-plate-frame.is-compare .lp-plate-plan:not(.lp-cmp-plan){opacity:0;transition:opacity .2s var(--lp-ease)}
+.lp-plate-frame.is-compare .lp-plate-render{animation:none}
+.lp-plate-frame.is-compare .lp-plate-plan:not(.lp-cmp-plan){display:none}
+@starting-style {
+  .lp-plate-frame.is-revealing .lp-cmp-clip{clip-path:inset(0)}
+  .lp-plate-frame.is-revealing .lp-cmp-handle{left:100%}
+}
 .lp-cmp-clip{position:absolute;inset:0;clip-path:inset(0 calc(100% - var(--split,50%)) 0 0)}
 .lp-cmp-plan{animation:none!important;transform:none!important;border-radius:0!important;box-shadow:none!important}
 .lp-cmp-plan .lp-wall{animation:none;stroke-dashoffset:0}

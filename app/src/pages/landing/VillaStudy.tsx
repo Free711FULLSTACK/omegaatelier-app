@@ -57,8 +57,8 @@ export function VillaStudy() {
         }}/>
       <div className="villa-tools">
         <span><MoveHorizontal size={15}/>Zum Drehen ziehen</span>
-        <button type="button" aria-pressed={values.inside} aria-label="Erdgeschoss zeigen" onClick={()=>set(v=>({...v,inside:!v.inside,open:false}))}>
-          <Scan size={16}/> <span>Erdgeschoss</span>
+        <button type="button" aria-pressed={values.inside} aria-label="Erdgeschoss zeigen" title="Erdgeschoss zeigen" onClick={()=>set(v=>({...v,inside:!v.inside,open:false}))}>
+          <Scan size={16}/> <span>Erdgeschoss</span><abbr aria-hidden="true">EG</abbr>
         </button>
         <button type="button" aria-pressed={values.open} onClick={()=>set(v=>({...v,inside:false,open:!v.open}))}>
           <Layers size={16}/> {label}

@@ -114,38 +114,35 @@ function ComparePlate() {
   const reduced = useReducedMotion()
   const [compare, setCompare] = useState(reduced)
   const [split, setSplit] = useState(reduced ? 50 : 100)
-  /** Nur das einmalige Aufziehen des Reglers ist animiert — beim Ziehen folgt die Kante dem Finger direkt. */
   const [revealing, setRevealing] = useState(false)
-  const fig = useRef<HTMLElement>(null)
   useEffect(() => {
-    if (reduced) { setCompare(true); setSplit(50); return }
-    const el = fig.current
-    if (!el) return
-    // Start erst, wenn das Intro tatsächlich gelaufen ist (die Platte pausiert außerhalb des Sichtfelds).
-    const plan = el.querySelector('.lp-plate-plan:not(.lp-cmp-plan)')
-    const timers: number[] = []
-    // animationend bubbelt auch von den Wandlinien hoch — nur das Ende des Plan-Schrumpfens zählt.
-    const go = (e: Event) => {
-      if (e.target !== plan || (e as AnimationEvent).animationName !== 'lp-key') return
-      plan?.removeEventListener('animationend', go)
-      setCompare(true); setRevealing(true)
-      timers.push(window.setTimeout(() => setSplit((v) => (v === 100 ? 50 : v)), 60))
-      timers.push(window.setTimeout(() => setRevealing(false), 60 + 400))
+    if (reduced && !compare) {
+      setCompare(true)
+      setSplit(50)
     }
-    plan?.addEventListener('animationend', go)
-    return () => { plan?.removeEventListener('animationend', go); timers.forEach((t) => window.clearTimeout(t)) }
-  }, [reduced])
-  // Klassen am Rahmen, nicht an der figure: useReveal setzt dort `is-in` imperativ, React würde es beim Re-Render löschen.
+  }, [reduced, compare])
+
+  function show(value: number) {
+    setCompare(true)
+    setRevealing(!reduced)
+    setSplit(value)
+  }
+  // An explicit choice can end the drawing at any time. A late animation
+  // event must never move the slider after a user has taken control.
   return (
-    <figure ref={fig} className="lp-plate lp-rv">
-      <div className={`lp-plate-frame${compare ? ' is-compare' : ''}${revealing ? ' is-revealing' : ''}`} style={{ ['--split' as string]: `${split}%` } as CSSProperties}>
+    <figure className="lp-plate lp-rv">
+      <div className={`lp-plate-frame${compare ? ' is-compare' : ''}${revealing && !reduced ? ' is-revealing' : ''}`}
+        onAnimationEnd={event => {
+          if (!compare && event.animationName === 'lp-key') show(50)
+        }}
+        style={{ ['--split' as string]: `${split}%` } as CSSProperties}>
         <Picture name="haus-tag" className="lp-plate-render" alt="Dasselbe Haus als 3D-Puppenhaus bei Tageslicht in OmegaAtelier" />
         <PlanDrawing className="lp-plate-plan" />
         {compare && (
           <>
             <div className="lp-cmp-clip" aria-hidden="true"><PlanDrawing className="lp-plate-plan lp-cmp-plan" /></div>
-            <span className="lp-cmp-tag lp-cmp-tag--a" aria-hidden="true">Grundriss</span>
-            <span className="lp-cmp-tag lp-cmp-tag--b" aria-hidden="true">3D</span>
+            {split >= 40 && <span className="lp-cmp-tag lp-cmp-tag--a" aria-hidden="true">Grundriss</span>}
+            {split <= 80 && <span className="lp-cmp-tag lp-cmp-tag--b" aria-hidden="true">3D</span>}
             <span className="lp-cmp-handle" aria-hidden="true"><i /></span>
             <input
               className="lp-cmp-range" type="range" min={0} max={100} step={1} value={split}
@@ -157,10 +154,13 @@ function ComparePlate() {
         )}
       </div>
       <figcaption><span>Bungalow · 142 m²</span>
-        {compare&&<div className="lp-views" role="group" aria-label="Ansicht vergleichen">
-          {['Plan','Vergleich','3D'].map((name,i)=><button key={name} aria-pressed={split===100-50*i}
-            onClick={()=>{setRevealing(!reduced);setSplit(100-50*i)}}>{name}</button>)}
-        </div>}
+        <div className="lp-views" role="group" aria-label="Ansicht vergleichen">
+          {(['Plan', 'Vergleich', '3D'] as const).map((name, i) => {
+            const value = 100 - 50 * i
+            return <button key={name} type="button" aria-pressed={compare && split === value}
+              onClick={() => show(value)}>{name}</button>
+          })}
+        </div>
       </figcaption>
     </figure>
   )

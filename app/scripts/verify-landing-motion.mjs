@@ -182,9 +182,13 @@ async function run(browser, width, height, reduced = false, blocked = false) {
     await jump('.lp-plate')
     const views=page.getByRole('group',{name:'Ansicht vergleichen'})
     const split=page.getByRole('slider',{name:'Vergleich Grundriss und 3D-Ansicht'})
+    if (width!==1440) {
+      await page.waitForFunction(()=>document.querySelector('.lp-cmp-range')?.value==='50')
+    }
     for (const [label,value] of [['3D','0'],['Plan','100'],['Vergleich','50']]) {
       await views.getByRole('button',{name:label,exact:true}).click()
       assert.equal(await split.inputValue(),value)
+      assert.equal(await page.locator('.lp-cmp-tag').count(),value==='50'?2:1)
     }
     await split.press('ArrowRight')
     assert.equal(await split.inputValue(),'51')

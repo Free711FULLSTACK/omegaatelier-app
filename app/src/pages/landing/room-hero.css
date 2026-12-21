@@ -21,13 +21,13 @@
 .oa-site--signature .rh-open:hover { background:#ffffff20 }
 .rh {
   color:#fff; position:relative; isolation:isolate; overflow:hidden; padding:88px 0 clamp(32px,4vw,64px);
-  background:radial-gradient(ellipse at 74% 42%,#353632 0%,transparent 53%),#121313;
+  background:#111b1d;
   font-family:"Instrument Sans",Inter,sans-serif;
 }
 .rh::before {
   content:''; pointer-events:none; position:absolute; inset:0; z-index:-1;
-  background:linear-gradient(90deg,transparent 65px,#aa9cfa10 66px),linear-gradient(transparent 65px,#aa9cfa10 66px);
-  background-size:66px 66px; mask-image:radial-gradient(ellipse at 74% 46%,#000,transparent 57%);
+  background-image:linear-gradient(90deg,#c6f5e916 1px,transparent 1px),linear-gradient(#c6f5e916 1px,transparent 1px);
+  background-size:52px 52px; mask-image:radial-gradient(ellipse at 74% 44%,#000,transparent 56%);
 }
 .rh-main {
   display:grid; grid-template-columns:45% 55%; align-items:center;
@@ -35,6 +35,7 @@
   padding-block:clamp(24px,3vw,60px) clamp(32px,3.8vw,64px);
 }
 .rh-copy { position:relative; z-index:1; padding-bottom:1.75vw }
+.rh-kicker i { width:32px; height:1px; background:currentColor }
 .rh-kicker {
   display:flex; align-items:center; gap:10px; color:#e1bf9a; font-weight:560;
   font-size:clamp(11px,.88vw,14px); letter-spacing:.135em; text-transform:uppercase;
@@ -44,37 +45,35 @@
   color:#fbfbff; letter-spacing:-.069em; text-wrap:nowrap;
 }
 .oa-site .lp .rh h1 em {
-  display:block; font:italic 400 .95em/1.17 "Bodoni Moda",Georgia,serif; color:#e7c39b; letter-spacing:-.052em;
+  display:block; font:italic 400 .95em/1.17 "Bodoni Moda",Georgia,serif; color:var(--oa-verdigris); letter-spacing:-.052em;
 }
 .rh-lead { max-width:min(38vw,460px); font-size:clamp(16px,1.36vw,22px); line-height:1.6; letter-spacing:-.018em; color:#c1c0bf; text-wrap:pretty }
 .rh-actions { display:flex; gap:13px; margin-block:clamp(23px,2.5vw,39px) 18px }
 .rh-actions a {
   display:inline-flex; align-items:center; justify-content:center; gap:10px; border-radius:17px;
   min-height:54px; padding-inline:23px; white-space:nowrap; font-size:15px; font-weight:570; letter-spacing:-.02em;
-  background:linear-gradient(175deg,#ffffff13,#ffffff08); border:1px solid #ffffff2e;
+  background:none; border:1px solid #ffffff2e;
   box-shadow:0 4px 12px #08032018,inset 0 1px #ffffff10;
 }
 .rh-actions a:first-child {
-  background:#f4efe5; color:#141515; box-shadow:inset 0 1px 0 white,0 5px 16px #0003; gap:17px;
+  background:var(--oa-verdigris); color:var(--oa-ink); box-shadow:inset 0 1px 0 white,0 5px 16px #0003; gap:17px;
 }
 .rh-actions a:hover { filter:brightness(1.13) }
 .rh-meta { display:flex; align-items:center; gap:6px; font-size:13px; color:#abaab0; letter-spacing:-.015em }
 .rh-meta svg { color:#d8b287 }
 .rh-meta svg+svg { margin-left:12px }
 .oa-entry {
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:relative; padding:10px;
-  border:1px solid #ffffff1c; border-radius:26px;
-  background:#ffffff04;
-  box-shadow:inset 0 1px 1px #ffffff0a,0 12px 32px #0001;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); position:relative; padding-block:10px;
+  border-block:1px solid #ffffff1c;
 }
 .oa-entry a {
   position:relative; border-radius:17px; padding:18px clamp(14px,1.6vw,28px); display:flex; gap:15px; align-items:center;
-  font:580 clamp(15px,1.2vw,20px)/1.3 "Instrument Sans",Inter,sans-serif; letter-spacing:-.025em; --jewel:#f3c08e;
+  font:580 clamp(15px,1.2vw,20px)/1.3 "Instrument Sans",Inter,sans-serif; letter-spacing:-.025em;
 }
 .oa-entry a+a:before { content:''; position:absolute; inset:20% auto 20% 0; width:1px; background:#fff2 }
 .oa-entry i {
   display:grid; place-items:center; flex:none; width:46px; height:46px; border-radius:15px;
-  color:#e3c3a2; background:#e2bb9012; border:1px solid #e2bb9024;
+  color:var(--oa-verdigris);
 }
 .oa-entry span { display:block; font-size:13px; font-weight:420; margin-top:5px; color:#aeadaa; letter-spacing:-.015em }
 .oa-entry a>svg { margin-left:auto; color:#b2b1ab; flex:none }
@@ -111,15 +110,15 @@
   .oa-site--signature .oa-login { font-size:13px }
   .oa-site--signature .oa-menu-button { padding-left:13px; font-size:13px!important }
   .rh { padding-top:calc(68px + env(safe-area-inset-top)) }
-  .rh-main { display:flex; flex-direction:column; padding-block:32px 26px; gap:23px }
+  .rh-main { display:flex; flex-direction:column; padding-block:20px 26px; gap:17px }
   .rh-copy { text-align:center }
   .rh-kicker,.rh-actions,.rh-meta { justify-content:center }
   .rh-kicker { font-size:10px; gap:7px; letter-spacing:.12em }
   .oa-site .lp .rh h1 { font-size:clamp(38px,11.4vw,68px); margin:14px 0 }
   .rh-lead { margin-inline:auto; max-width:39ch; text-wrap:balance; font-size:15px; line-height:1.5 }
-  .rh-actions { margin-block:20px 12px }
+  .rh-actions { margin-block:15px 12px }
   .rh-actions a,.rh-actions a:first-child { padding:0 clamp(13px,4.2vw,24px); min-height:48px; font-size:14px }
-  .oa-entry { border-radius:20px; padding:5px }
+  .oa-entry { padding-block:5px }
   .oa-entry a { gap:10px; padding:11px; font-size:14px }
   .oa-entry i { width:36px; height:36px; border-radius:12px }
   .oa-entry i svg { width:19px }
@@ -151,11 +150,11 @@
 .villa-tools,.villa-bar,.villa-bar>*,.villa-tools>* { display:flex; align-items:center }
 .villa-tools { position:absolute; top:0; right:6%; left:6%; gap:8px; font-size:12px; color:#d5d4ce }
 .villa-tools>span { gap:7px; margin-right:auto; color:#bbbcb8 }
-.villa-tools button { gap:7px; border:1px solid #ffffff25; background:#1b1c1bbb; padding-inline:12px; border-radius:13px; min-height:40px }
-.villa-tools button[aria-pressed=true],.villa-tools button:hover { color:#ffe0b6; background:#433d32 }
+.villa-tools button { gap:7px; border:1px solid #ffffff25; background:#142327eb; padding-inline:12px; border-radius:13px; min-height:40px }
+.villa-tools button[aria-pressed=true],.villa-tools button:hover { color:var(--oa-verdigris); background:#26453e }
 .villa-bar {
   margin-top:-1.5%; justify-self:center; z-index:1; min-height:56px; padding:5px 14px 5px 18px; gap:20px;
-  max-width:95%; border:1px solid #ffffff29; border-radius:19px; background:#252625e8;
+  max-width:95%; border:1px solid #ffffff29; border-radius:19px; background:#142327eb;
   box-shadow:0 12px 28px #0004,inset 0 1px #fff1; font-size:13px; color:#e4e3de;
 }
 .villa-bar label { gap:12px; min-width:0 }
@@ -217,36 +216,25 @@
   .oa-site--signature .oa-header .omega-wordmark>span { width:30px; height:30px; font-size:24px }
 }
 
-/* The scale of the model sets the rhythm of the opening spread. */
-.oa-site--signature .rh { background:#111b1d }
-.rh::before {
-  background-image:linear-gradient(90deg,#c6f5e916 1px,transparent 1px),linear-gradient(#c6f5e916 1px,transparent 1px);
-  background-size:52px 52px; mask-image:radial-gradient(ellipse at 74% 44%,#000,transparent 56%);
-}
-.rh-kicker i { width:32px; height:1px; background:currentColor }
-.oa-site .lp .rh h1 em { color:var(--oa-verdigris) }
-.rh .rh-actions a { background:none }
-.rh .rh-actions a:first-child { background:var(--oa-verdigris); color:var(--oa-ink) }
-.rh .oa-entry { border-inline:0; border-radius:0; background:none; box-shadow:none; padding-inline:0 }
-.oa-entry i { color:var(--oa-verdigris); background:none; border:none }
-.villa-tools button,.villa-bar { background:#142327eb }
-.villa-tools button:hover,.villa-tools button[aria-pressed=true] { color:var(--oa-verdigris); background:#26453e }
 .villa-caption { position:absolute; bottom:65px; font:500 11px var(--oa-measure); letter-spacing:.04em; color:white; background:#142327ed; padding:6px 12px; border-radius:9px }
 .villa-bar button { min-width:38px }
+.villa-tools abbr { display:none }
 .villa:before { content:""; position:absolute; inset:0; pointer-events:none; z-index:-1; background:radial-gradient(ellipse closest-side,#aa97683b,transparent) }
 .villa[data-night=true]:before { opacity:.15 }
 @media(max-width:1300px) {
   .villa-tools>span { font-size:0 }
-  .villa-tools>button:first-of-type span { display:none }
+
 }
 @media(max-width:760px) {
   .villa-tools>span { font-size:11px }
   .villa-caption { bottom:53px; font-size:10px }
   .rh::before { mask-image:radial-gradient(ellipse at 50% 63%,#000,transparent 44%); background-size:35px 35px }
-  .rh-main { padding-top:20px; gap:17px }
-  .rh-actions { margin-top:15px }
 }
-@media(max-width:435px) { .villa-tools>span { font-size:0 } }
+@media(max-width:530px) { .villa-tools>span { font-size:0 } }
+@media(max-width:390px), (min-width:761px) and (max-width:880px) {
+  .villa-tools>button:first-of-type span { display:none }
+  .villa-tools abbr { display:inline; text-decoration:none }
+}
 @media(max-width:365px) {
   .villa-tools button { padding-inline:8px; min-width:36px }
   .villa-bar { gap:8px; padding-inline:8px }
@@ -259,7 +247,7 @@
   .villa:before { transition:opacity .8s }
   .villa-caption { animation:ui-appear var(--oa-enter) .25s var(--ui-ease) backwards }
   .oa-entry a:is(:hover,:focus-visible) i path { stroke-dasharray:1; animation:rh-mark .7s var(--ui-ease) }
-  .rh .rh-actions a:first-child:hover { transform:translateY(-2px); box-shadow:0 6px 22px #0005 }
+  .rh .rh-actions a:first-child:hover { box-shadow:0 6px 22px #0005 }
   .rh .rh-actions a:last-child:hover svg { rotate:120deg }
   .rh .rh-actions a:last-child svg { transition:rotate .44s var(--ui-ease) }
 }
