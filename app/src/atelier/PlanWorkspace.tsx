@@ -10,7 +10,7 @@ import { CATEGORY_LABELS } from '@/lib/constants'
 import { OmegaFloorCanvas, type OmegaFloorCanvasProps } from '@/components/editor/Canvas'
 import { usePlanStore } from '@/store/usePlanStore'
 import { useUIStore } from '@/store/useUIStore'
-import { MATERIALS } from '@/data/materials'
+import { SurfaceBook } from './SurfaceBook'
 import { FURNITURE } from '@/data/furniture'
 import { DEVICES } from '@/data/devices'
 import { roomTypes } from '@/data/roomTypes'
@@ -19,7 +19,7 @@ import { de } from '@/i18n/de'
 import {WallProposals} from './WallProposals'
 import { FirstRoom, PieceControls } from './PlanInstruments'
 import { PlanTools, drawingTools } from './PlanTools'
-import { RoomInspector, swatch, type MaterialTab } from './RoomInspector'
+import { RoomInspector, type MaterialTab } from './RoomInspector'
 import { Library, ROOM_PRESETS } from './Library'
 import type { PlacedFurniture, Point, Tool } from '@/types'
 import { uuid, pointInPolygon } from '@/lib/utils'
@@ -585,10 +585,8 @@ export function PlanWorkspace({save,advanced,share,exportFile,...canvasProps}:Pr
         </div>
       </div>}
       {panel==='help'&&<p>Zeichne per Klick von Ecke zu Ecke. Klicke erneut auf den Startpunkt, um den Raum zu schließen. Esc beendet den Wandzug. Mit dem Mausrad zoomst du, mit gedrückter Leertaste verschiebst du die Ansicht.</p>}
-      {(panel==='floor'||panel==='wall'||panel==='ceiling')&&<><div className="at-tabs">{(['floor','wall','ceiling'] as const).map(k=><button key={k} aria-pressed={k===panel} onClick={()=>setPanel(k)}>{k==='floor'?'Boden':k==='wall'?'Wände':'Decke'}</button>)}</div>{selectedWall&&panel==='wall'?<p>Ausgewählte Wand</p>:floor.rooms.length>1&&<select aria-label="Raum" value={targetRoom?.id} onChange={e=>setRoomId(e.target.value)}>{floor.rooms.map(r=><option key={r.id} value={r.id}>{r.name}</option>)}</select>}
-        {!targetRoom&&!(panel==='wall'&&selectedWall)?<p>Schließe zuerst einen Raum oder wähle eine Wand.</p>:<div className="at-swatches">{MATERIALS.filter(m=>m.surfaces.includes(panel)).map(m=><button key={m.id}
-          aria-pressed={m.id===(panel==='floor'?targetRoom?.floorMaterialId??'floor-oak-parquet':panel==='wall'?selectedWall?.materialId??targetRoom?.wallMaterialId??'wall-plaster':targetRoom?.ceilingMaterialId??'ceiling-white')}
-          onClick={()=>material(panel,m.id)}><i style={swatch(m.id)}><Check size={18}/></i>{m.name}</button>)}</div>}</>}
+      {(panel==='floor'||panel==='wall'||panel==='ceiling')&&<SurfaceBook surface={panel} select={setPanel}
+        rooms={floor.rooms} room={targetRoom} chooseRoom={setRoomId} wall={selectedWall} apply={material}/>}
       {panel==='light'&&<div className="at-links">{[[8,'Morgenlicht'],[15,'Tageslicht'],[19,'Abendlicht'],[23,'Nacht']] .map(([h,l])=><button key={h} onClick={()=>{setHour(Number(h));setPanel(null);setGuide(4)}}>{l}</button>)}</div>}
       {panel==='catalog'&&<><div className="at-tabs">{['Möbel','Smart Home','Bauteile'].map(k=><button key={k} aria-pressed={k===catalog} onClick={()=>{setCatalog(k);setTerm('')}}>{k}</button>)}</div>
         {catalog==='Bauteile'?<div className="at-links">{(['door','window'] as const).map(k=><button key={k} onClick={()=>{

@@ -1,0 +1,38 @@
+.at-editor .at-dialog:has(.sample-book) {width:min(100%,804px)}
+.at-editor .sample-target {
+  display:flex;align-items:center;gap:12px;min-height:50px;margin:12px 0 18px;font-weight:550;overflow-wrap:anywhere
+}
+.at-editor .sample-target select {min-width:0;width:min(56%,265px);font-size:16px}
+.sample-target small {font:500 12px/1.45 var(--oa-measure);color:var(--app-ink-2)}
+.sample-book {display:grid;grid-template-columns: minmax(0, .9fr) minmax(0,1.3fr);gap:30px}
+.sample-proof {align-self:start;position:sticky;top:0}
+.sample-plates,.sample-tools {display:flex;gap:6px}
+.sample-plates figure {margin:0;flex:1;min-width:0}
+.sample-plates i {display:block;height:clamp(170px,30dvh,290px);border:1px solid #0001;border-radius:6px}
+.sample-plates figcaption {font-size:15px;line-height:1.35;font-weight:580;margin-block:12px 18px;overflow-wrap:anywhere}
+.sample-plates figcaption:first-line {font:500 12px/1.8 var(--oa-measure);color:var(--app-ink-2)}
+.at-editor .sample-tools button {border:1px solid var(--app-line);min-height:44px;flex:auto;border-radius:var(--instrument);font-size:14px}
+.at-editor .sample-tools button:last-child {color:var(--chalk);background:var(--carbon)}
+.at-editor .sample-tools button:last-child:hover:enabled {background:var(--rust)}
+.sample-tools button:disabled {opacity:.5}
+.at-editor .sample-book .at-swatches {margin:0;gap:16px 12px;align-content:start}
+.at-editor .sample-book .at-swatches button {display:block;min-width:0;overflow-wrap:anywhere;align-self:start;line-height:1.3}
+.at-editor .sample-book .at-swatches i {margin-bottom:7px;box-shadow:inset 0 0 0 1px #0001}
+@media(max-width:760px) {
+  .sample-book {grid-template-columns:100%;gap:16px}
+  .sample-proof {position:static}
+  .sample-book[data-compare=false] .sample-plates {display:none}
+  .sample-plates i {height:clamp(68px,11dvh,125px)}
+  .sample-plates figcaption {margin:4px 0 8px;font-size:13px}
+  .at-editor .sample-target {margin:8px 0;gap:8px}
+  .at-editor .sample-target small {font-size:11px}
+  .at-editor .sample-book .at-swatches {gap:11px}
+  .at-editor .at-dialog .sample-book .at-swatches button i {height:clamp(45px,7dvh,76px)}
+}
+@media(max-width:400px) {
+  .at-editor .sample-book .at-swatches {grid-template-columns:1fr 1fr}
+  .at-editor .sample-book[data-compare=true] .at-swatches {max-height:34dvh;overflow-y:auto;padding:5px}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .sample-plates i {animation:proof-in .32s var(--unfold)}
+}

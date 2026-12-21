@@ -33,12 +33,17 @@ function perimeterM(pts: Point[]) {
   for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; l += Math.hypot(q.x - p.x, q.y - p.y) }
   return l / 100
 }
-/** Kachel für ein Material: Farbe plus angedeutetes Muster (Dielen, Fliesen …). */
+// Small colour maps from the same procedural texture generators as the model.
+const samples: Record<string,string> = {
+  'floor-oak-parquet':'parquet','floor-walnut-parquet':'walnut','floor-oak-herringbone':'herringbone',
+  'floor-vinyl-light':'vinylLight','floor-vinyl-dark':'vinylDark','floor-slate':'slate',
+  'floor-carpet-warm':'carpet','floor-concrete':'concrete','wall-concrete':'concrete',
+  'wall-wallpaper':'wallpaper','wall-plaster':'plaster','ceiling-plaster':'plaster',
+}
 export function swatch(id?: string): CSSProperties {
-  if (id === 'floor-oak-herringbone') return { backgroundImage: 'url(/marketing/plan/swatch-fischgraet.webp)', backgroundSize: 'cover' }
-  if (id === 'floor-slate') return { backgroundImage: 'url(/marketing/plan/swatch-schiefer.webp)', backgroundSize: 'cover' }
   const m = MATERIALS.find((x) => x.id === id)
   const c = m?.color ?? '#d9d4ca'
+  if(id&&samples[id])return {backgroundColor:c,backgroundImage:'url(/atelier/samples/'+samples[id]+'.webp)',backgroundSize:'cover',backgroundPosition:'center'}
   const line = 'rgba(0,0,0,.16)'
   const pat = m?.pattern === 'planks' ? `repeating-linear-gradient(0deg, transparent 0 9px, ${line} 9px 10px)`
     : m?.pattern === 'tiles' ? `repeating-linear-gradient(0deg, transparent 0 13px, ${line} 13px 14px), repeating-linear-gradient(90deg, transparent 0 13px, ${line} 13px 14px)`
