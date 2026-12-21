@@ -181,7 +181,7 @@ async function run(browser, width, height, reducedMotion) {
     assert.ok(await studio.evaluate(el=>el === document.activeElement))
     await role('link','Demo ansehen').click()
     await page.locator('.start-print svg').waitFor()
-    await checkWidth('.omega-start,.start-actions,.start-choices')
+    await checkWidth('.omega-start,.omega-start header,.start-actions,.start-choices')
     await shot('start')
     for (const mode of ['Plan','Tag','Abend']) {
       const choice=role('group','Vorschau der Demo-Wohnung').getByRole('button',{name:mode,exact:true})

@@ -1,3 +1,4 @@
+import { AtelierBrand } from '@/ui/AtelierBrand'
 import { ProjectEntry } from '@/atelier/ProjectEntry'
 import { useSelectionMotion } from '@/ui/useSelectionMotion'
 import { useMemo, useRef, useState } from 'react'
@@ -60,7 +61,7 @@ export function StartScreen() {
   const floor = demo.floors[0]
   return <div className="omega-start">
     <header>
-      <Link to="/" className="start-brand" aria-label="Omega Atelier – Startseite"><b aria-hidden>Ω</b>Omega Atelier</Link>
+      <AtelierBrand/>
       {__HAS_PROMO__ && <Promo/>}
       <AccountLink className="start-account"/>
     </header>
