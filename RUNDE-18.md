@@ -32,10 +32,10 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 
 ## Reihenfolge, Abnahme und Nachweise
 
-1. **P0 · Bestand isolieren und sichern** — gesichert, Browser-Nachprüfung läuft
+1. **P0 · Bestand isolieren und sichern** — gesichert und geprüft
    - Übergabe und Historie ab 17fcf9c gelesen. Offene Arbeit nach Abhängigkeiten prüfen, alle benötigten Quellen inkl. OFL erfassen. ZIP, ungenutzte Bilder und lokale Daten bleiben außen vor.
    - Abnahme durch Start des lokalen Vite-Servers, Sichtung von Vorher-Bildern für Desktop und Telefon, statische Prüfungen, Browserwege und Build. Übernommene Arbeit in zusammenhängenden Commits sichern.
-2. **P1 · Gestaltung und Bedienung** — Grundlage integriert
+2. **P1 · Gestaltung und Bedienung** — integriert
    - Ein gemeinsames System für Schrift, Abstände, Kontrast, Kanten, Ebenen und zeitlich abgestimmte Übergänge. Architektonische Zeichnungen, Materialproben und echte Projektdaten prägen die Bedienung.
    - Abnahme an hellen und dunklen Flächen, mit Hover, Druck, Tastaturfokus, reduziertem Bewegungsumfang und kleinen Touchscreens. Keine Schleifen außerhalb sichtbarer Bereiche.
 3. **P1 · Editor und 2D** — geprüft
@@ -47,10 +47,10 @@ Nach den großen Integrationsschritten die unter 7 genannten Prüfungen und Brow
 5. **P1 · Mein Atelier und /start** — integriert
    - In den ersten Sekunden klar zu Zimmer, Etage, Vorlage, leerer Zeichnung, Demo und letztem Entwurf. Aussagekräftige maßstäbliche Vorschauen und geführte Übergänge.
    - Abnahme von Desktop bis 320 px anhand der echten Pfade einschließlich Suche ohne Ergebnis, Rückkehr, Speichern, Tastatur und Wiederaufnahme.
-6. **P1 · Landingpage und Film** — läuft
+6. **P1 · Landingpage und Film** — geprüft
    - Film, Regler, Rundgang und interaktive Architektur aufeinander abstimmen. Typografische Hierarchie, eigene Navigation und Übergänge bis zum Seitenende.
    - Abnahme mit sichtbaren WebGL-Bildern, Pause, Replay, Kapiteln, Fassade, Sonnenstand, Tastatur, reduziertem Modus, Grafik-Fallback und Sichtprüfung auf Desktop und Mobilgeräten.
-7. **P0 · Integration und Freigabevorbereitung** — geplant
+7. **P0 · Integration und Freigabevorbereitung** — läuft
    - Nach jedem größeren integrierten Schritt in app/ typecheck, lint, verify:robot, verify:homerun, verify:robopath, Browserprüfungen und build. Zusätzlich Atelier, Assistenz, Smart Home, Lageplan und Produktionsvorschau. Nur isolierte Browser mit synthetischen Roboterdaten. Keine Gerätebefehle, kein Deployment, keine Dienständerungen.
    - Abnahme durch Nachher-Bilder, Vergleich mit Vorher, Prüfung von Konsolen- und Grafikfehlern, Medien und Schriften, git diff --check und synchrones main. Vor jedem Push git pull --rebase. HANDOFF mit Quellen, Risiken, „Was live ginge“ und Runde 19 abschließen.
 
@@ -62,9 +62,12 @@ Die obigen Abnahmekriterien gelten weiter. Jeder größere Stand durchläuft die
 - [x] **P1 / 2–3 · zuerst** · Zeichen- und Ebenenlogik, Beschriftungen, Tastaturkonflikte, Auswahl und leere Ebene prüfen. Kurze Fenster, Fokus und Dialoge im Screenshot prüfen, Zeichentest samt Rückgängig bis zum zweiten Raum grün. Schmale Kopfzeile separat kontrollieren. Danach Bestand in funktionalen Commits sichern.
 - [x] **P1 / 4** · Kameraleisten und Platzierung auf kurzen Displays freihalten. Reale Nahbilder der Demo als Grundlage für konstruktive Details und Materialwahl. Akzeptiert, wenn Platzieren, Drehen, Abbrechen, Material, Tageszeit und Kamerarückkehr mit und ohne Bewegung funktionieren. WebGL, Lageplan und Leistung quantifizieren.
 - [x] **P1 / 5** · Start, Atelier und Entwurfswahl anhand der Bilder schärfen. Erreichbarkeit von Demo, Vorlagen, Import und Wiederaufnahme bis 320 px, Tab-Reihenfolge, Kontrast, Fehleingaben und lokale Persistenz im Browser prüfen.
-- [ ] **P1 / 6** · Villa, Film, Zeit und Rundgang als eine Abfolge prüfen. Übergang, sichtbare Bildziele, Typografie, mobiles Layout und Bewegungsreduktion bis zum Abschluss gestalten. Abnahme per Interaktion, Grafik-Ausfall, Sichtvergleich und Frame-Messung.
+- [x] **P1 / 6** · Villa, Film, Zeit und Rundgang als eine Abfolge prüfen. Übergang, sichtbare Bildziele, Typografie, mobiles Layout und Bewegungsreduktion bis zum Abschluss gestalten. Abnahme per Interaktion, Grafik-Ausfall, Sichtvergleich und Frame-Messung.
 - [ ] **P0 / 7** · Abschließender Produktionsbuild mit lokalen Medien, Browserproben, Fehler- und Lizenzkontrolle. HANDOFF mit konkreter Release-Liste, Messgrenzen und Folgearbeiten aktualisieren. Remote-Stand abgleichen.
 
 - 2974555, f6cad8c · Vier Zeichengrößen inkl. Querformat, Maßdialog, Platzierung, Abbruch, Fokus und Rückgängig geprüft. 2D-Screenshots unter /tmp/oa18/r/twoD/drawing-browser. Typen, Lint, acht Fachprüfungen, Build grün. Vite meldete nach parallelen SSR-Tests 504 beim dynamischen Import. Weitere Browserläufe deshalb am Build auf 5264.
 - 3D · Kamera → Möbelstudio verwendet den Editor-Kontext. Stoff und Holz werden erst beim Übernehmen gespeichert. Keder und wiederverwendete Polstergeometrien, Einzelwand getrennt vom Raum. 1440, 390 und 320 px mit Stoffwahl, Verwerfen, Bett, Abend, Platzierung und Undo im neuen verify-furnishing-browser geprüft. Mobil sind Nordansicht und Rückkehr wieder erreichbar. Der Admin-Test benötigt Vite-Quellmodule und lief mit eigenem Cache auf 5265. Rundgang spielte bei einzelnen Wiederholungen mobil nicht ab, separater Nachtest bei 390 und 320 erfolgreich. Strang 6 bekommt einen Wiederholungsweg.
 - 46f2453 · Direktwahl Zimmer oder Etage, neue Etagenroute, Vorlagen und Import. Demo bei Tag und am Abend aus dem eigenen Renderer, abwechselnd mit der Vektorzeichnung. Vergleich unter /tmp/oa18/r/entry. Die Ursache des Filmabbruchs ist ein sporadischer Dekodierfehler nach erfolgreichem WebM-Abruf. Wechsel auf MP4 mit einmaligem Ausweichformat und manuellem Wiederholen.
+
+- 2f8872a, 8fe86b4, f1272df · Überstand beim Wechsel vom Desktop zum Telefon behoben. Villa mit freigelegtem Erdgeschoss, Dach und Inneneinrichtung, Einstieg über /start, Hausfilm und Grundriss, Vergleich mit Direktwahl, Tarifkontraste. Screenshots unter /tmp/oa18/r/web-before und web-after sowie final/landing-motion. Simulierter Decoderfehler nach dem Kapitelsprung behält die Pause und setzt im zweiten Format in der Küche fort. Hero bei 1440, 390 und 320 px jeweils 16,7 ms Median, p95 17,6–17,7 ms. Fallback auf Standbild bei fehlendem WebGL und Kontextverlust geprüft.
+- Integration · In app/dist alle 232 Dateien aus Schriften, Produktbildern, Modell-, Textur-, Katalog-, Promo- und Vendor-Verzeichnissen mit ihren Quellen verglichen. Das interne Landing-Labor ist wie in vite.config.ts vorgesehen ausgeschlossen. Noch offen sind die isolierten Bewegungsmessungen im Editor, die Abschlussprüfung nach dem Feinschliff und die Übergabe.
