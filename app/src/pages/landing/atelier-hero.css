@@ -183,3 +183,4 @@
 }
 @media (prefers-reduced-motion:reduce) {
 }
+.oa-site :is(.oa-tour-error,.ps-film-error) button { display:inline-block; text-decoration:underline; text-underline-offset:3px; pointer-events:auto; min-height:44px }

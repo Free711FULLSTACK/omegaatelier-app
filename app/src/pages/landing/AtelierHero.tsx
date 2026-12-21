@@ -1,3 +1,4 @@
+import { useFilmRecovery } from './useFilmRecovery'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
@@ -18,7 +19,7 @@ function Tour() {
   const film = useRef<HTMLVideoElement>(null)
   const [paused, setPaused] = useState(true)
   const [painted, setPainted] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const {events,failed,retry}=useFilmRecovery()
   const [size] = useState(() => matchMedia('(max-width: 900px)').matches ? 960 : 1600)
   useEffect(() => {
     const node = film.current
@@ -37,17 +38,16 @@ function Tour() {
       node.pause()
     }
   }, [])
-  if (failed) return <p className="oa-tour-error" role="status">Film nicht verfügbar. Das Titelbild bleibt sichtbar.</p>
   return <>
-    <video muted playsInline ref={film} preload="none" data-painted={painted} aria-hidden="true"
-      onPlaying={() => { setPainted(true); setPaused(false) }} onEnded={() => setPaused(true)} onPause={() => setPaused(true)} onError={() => setFailed(true)}>
-      <source src={`/marketing/hero/film-${size}.webm`} type="video/webm" />
+    <video muted playsInline ref={film} {...events} preload="none" data-painted={painted&&!failed} aria-hidden="true"
+      onPlaying={() => { setPainted(true); setPaused(false) }} onEnded={() => setPaused(true)} onPause={e=>{events.onPause(e);setPaused(true)}}>
       <source src={`/marketing/hero/film-${size}.mp4`} type="video/mp4" />
+      <source src={`/marketing/hero/film-${size}.webm`} type="video/webm" />
     </video>
-    <button className="oa-tour-control" aria-label={paused ? 'Film abspielen' : 'Film pausieren'}
-      onClick={() => paused ? void film.current?.play().catch(() => setFailed(true)) : film.current?.pause()}>
+    {failed?<p className="oa-tour-error" role="status">Film unterbrochen. <button onClick={()=>{if(film.current)retry(film.current)}}>Erneut versuchen</button></p>:<button className="oa-tour-control" aria-label={paused ? 'Film abspielen' : 'Film pausieren'}
+      onClick={() => paused ? void film.current?.play().catch(() => setPaused(true)) : film.current?.pause()}>
       {paused ? <Play size={18} /> : <Pause size={18} />}
-    </button>
+    </button>}
   </>
 }
 

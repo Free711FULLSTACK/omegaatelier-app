@@ -1,3 +1,4 @@
+import { useFilmRecovery } from './useFilmRecovery'
 /**
  * PlanShowcase — „Grundriss im Bild“ auf der Startseite (Claude, Runde 7).
  *
@@ -397,7 +398,7 @@ function Rundgang({ reduced, narrow, departure, floor }: {
   const progress = useRef<HTMLSpanElement>(null)
   const [playing, setPlaying] = useState(false)
   const [painted, setPainted] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const {events,failed,retry}=useFilmRecovery()
   const [chapter, setChapter] = useState(0)
   const auto = useRef(!reduced)
   const visible = useRef(false)
@@ -507,13 +508,13 @@ function Rundgang({ reduced, narrow, departure, floor }: {
     <div className="ps-walk" id="ps-panel" role="tabpanel" aria-labelledby="ps-tab-rundgang">
       <div className="ps-film" style={{ backgroundImage: `url(${poster})` }}>
         <video ref={video} muted playsInline loop preload="metadata" poster={poster} data-painted={painted && !failed}
-          onPlaying={() => { setPlaying(true); setPainted(true) }} onPause={() => setPlaying(false)}
-          onSeeked={() => setPainted(true)} onError={e => { if (e.target === e.currentTarget) setFailed(true) }}
+          {...events} onPlaying={() => { setPlaying(true); setPainted(true) }} onPause={e=>{events.onPause(e);setPlaying(false)}}
+          onSeeked={() => setPainted(true)}
           aria-label="Rundgang durch den Bungalow in der Ich-Perspektive">
+          <source src={`${DIR}walk-${size}.mp4`} type="video/mp4" />
           <source src={`${DIR}walk-${size}.webm`} type="video/webm" />
-          <source src={`${DIR}walk-${size}.mp4`} type="video/mp4" onError={() => setFailed(true)} />
         </video>
-        {failed ? <p className="ps-film-error" role="status">Rundgang derzeit nicht verfügbar.</p> : <>
+        {failed ? <p className="ps-film-error" role="status">Rundgang unterbrochen. <button onClick={()=>{if(video.current)retry(video.current)}}>Erneut versuchen</button></p> : <>
           <button className="ps-play" onClick={toggle} aria-label={playing ? 'Rundgang anhalten' : 'Rundgang abspielen'}>
             {playing ? <Pause size={18} /> : <Play size={18} fill="currentColor" />}
           </button>
