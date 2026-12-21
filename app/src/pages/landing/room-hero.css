@@ -211,3 +211,8 @@
 }
 @keyframes villa-turn { from { transform:rotate(-180deg) } }
 @keyframes villa-type { from { opacity:.15; transform:translateY(.45em); clip-path:inset(0 0 100%) } to { clip-path:inset(-10%) } }
+@media(max-width:365px){
+  .oa-site--signature .oa-header-inner { gap:6px; width:92% }
+  .oa-site--signature .oa-header .omega-wordmark { font-size:15px; gap:5px }
+  .oa-site--signature .oa-header .omega-wordmark>span { width:30px; height:30px; font-size:24px }
+}

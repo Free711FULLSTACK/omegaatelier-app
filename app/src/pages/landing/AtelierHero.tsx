@@ -74,7 +74,7 @@ export function AtelierHero() {
     <section className="oa-cover" id="architektur" aria-labelledby="house-title" data-view={index}
       onTouchStart={e => {
         const t = e.touches[0]
-        swipe.current = e.touches.length === 1 && !(e.target as Element).closest('a,button,input') ? { x:t.clientX, y:t.clientY } : null
+        swipe.current = e.touches.length === 1 && !(e.target as Element).closest('a:not(.oa-study-link),button,input') ? { x:t.clientX, y:t.clientY } : null
       }}
       onTouchCancel={() => { swipe.current = null }}
       onTouchEnd={e => {
